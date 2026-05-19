@@ -1,0 +1,89 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-bg: 0 0 0;
+    --color-surface: 10 10 10;
+    --color-surface-hover: 22 22 22;
+    --color-border: 47 51 54;
+    --color-fg: 231 233 234;
+    --color-muted: 113 118 123;
+    --color-accent: 29 155 240;
+    --color-accent-soft: 13 39 57;
+    --color-danger: 244 33 46;
+    --color-danger-soft: 32 9 20;
+    --color-success: 0 186 124;
+    --color-warning: 255 173 51;
+    --radius-card: 1rem;
+    --shadow-elevated: 0 4px 32px rgba(0, 0, 0, 0.6);
+  }
+
+  html {
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+      "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif,
+      "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
+      "Noto Color Emoji";
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: rgb(var(--color-bg));
+    color: rgb(var(--color-fg));
+  }
+
+  *:focus-visible {
+    outline: 2px solid rgb(var(--color-accent));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+@layer components {
+  .x-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-white px-5 py-2 text-sm font-semibold text-black transition-colors duration-150 hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .x-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-white/20 bg-transparent px-5 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-white/5;
+  }
+
+  .x-btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-red-500/40 px-5 py-2 text-sm font-semibold text-red-400 transition-colors duration-150 hover:bg-red-500/10;
+  }
+
+  .x-card {
+    @apply rounded-2xl border border-white/10 bg-black;
+  }
+
+  .x-divider {
+    @apply border-white/10;
+  }
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+}
+
+@keyframes like-burst {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.45); }
+  70% { transform: scale(0.85); }
+  100% { transform: scale(1); }
+}
+
+.animate-like-burst {
+  animation: like-burst 360ms ease-out;
+}

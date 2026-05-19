@@ -1,0 +1,31 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: odin-book-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: odin_book
+      POSTGRES_USER: odin_book
+      POSTGRES_PASSWORD: odin_book
+    ports:
+      - "5432:5432"
+    volumes:
+      - odin-book-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odin_book -d odin_book"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: odin-book-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - odin-book-redis-data:/data
+
+volumes:
+  odin-book-postgres-data:
+  odin-book-redis-data:

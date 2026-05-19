@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+**/coverage
+**/playwright-report
+**/test-results
+**/.git
+**/*.md
+*:Zone.Identifier
+*Zone.Identifier

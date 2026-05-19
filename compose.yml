@@ -1,0 +1,65 @@
+# Full stack: Postgres + Redis + API + static frontend (nginx).
+# Usage: docker compose up --build
+# API: http://localhost:3000  •  UI: http://localhost:8080
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: odin_book
+      POSTGRES_USER: odin_book
+      POSTGRES_PASSWORD: odin_book
+    ports:
+      - "5432:5432"
+    volumes:
+      - odin-book-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odin_book -d odin_book"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - odin-book-redis-data:/data
+
+  backend:
+    build:
+      context: .
+      dockerfile: odin-book-backend/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://odin_book:odin_book@postgres:5432/odin_book
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      CLIENT_URL: http://localhost:8080,http://localhost:5173
+      NODE_ENV: production
+      PORT: "3000"
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  frontend:
+    build:
+      context: .
+      dockerfile: odin-book-frontend/Dockerfile
+      args:
+        VITE_API_URL: http://localhost:3000
+        VITE_TOKEN: odin_book_token
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  odin-book-postgres-data:
+  odin-book-redis-data:

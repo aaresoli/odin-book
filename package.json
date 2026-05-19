@@ -1,0 +1,12 @@
+{
+  "name": "odin-book",
+  "private": true,
+  "type": "module",
+  "description": "Portfolio-grade Twitter/X clone — monorepo root scripts",
+  "scripts": {
+    "test:backend": "npm --prefix odin-book-backend run typecheck && npm --prefix odin-book-backend test",
+    "test:frontend": "npm --prefix odin-book-frontend run lint && npm --prefix odin-book-frontend run typecheck && npm --prefix odin-book-frontend run test -- --run",
+    "build:frontend": "VITE_API_URL=http://localhost:3000 VITE_TOKEN=odin_book_token npm --prefix odin-book-frontend run build",
+    "test:all": "npm run test:backend && npm run test:frontend && npm run build:frontend"
+  }
+}

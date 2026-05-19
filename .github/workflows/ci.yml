@@ -1,0 +1,151 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: odin_book
+          POSTGRES_PASSWORD: odin_book
+          POSTGRES_DB: odin_book
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U odin_book -d odin_book"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+    env:
+      DATABASE_URL: postgresql://odin_book:odin_book@localhost:5432/odin_book
+      REDIS_URL: redis://localhost:6379
+      JWT_SECRET: ci-test-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: odin-book-backend/package-lock.json
+      - name: Install backend
+        run: npm ci
+        working-directory: odin-book-backend
+      - name: Typecheck backend
+        run: npm run typecheck
+        working-directory: odin-book-backend
+      - name: Test backend
+        run: npm test
+        working-directory: odin-book-backend
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: odin-book-frontend/package-lock.json
+      - name: Install frontend
+        run: npm ci
+        working-directory: odin-book-frontend
+      - name: Lint frontend
+        run: npm run lint
+        working-directory: odin-book-frontend
+      - name: Typecheck frontend
+        run: npm run typecheck
+        working-directory: odin-book-frontend
+      - name: Test frontend
+        run: npm run test -- --run
+        working-directory: odin-book-frontend
+      - name: Build frontend
+        env:
+          VITE_API_URL: http://localhost:3000
+          VITE_TOKEN: odin_book_token
+        run: npm run build
+        working-directory: odin-book-frontend
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: odin_book
+          POSTGRES_PASSWORD: odin_book
+          POSTGRES_DB: odin_book
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U odin_book -d odin_book"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+    env:
+      DATABASE_URL: postgresql://odin_book:odin_book@localhost:5432/odin_book
+      REDIS_URL: redis://localhost:6379
+      JWT_SECRET: e2e-secret
+      CLIENT_URL: http://localhost:5173
+      E2E_BASE_URL: http://localhost:5173
+      VITE_API_URL: http://localhost:3000
+      VITE_TOKEN: odin_book_token
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install backend
+        run: npm ci
+        working-directory: odin-book-backend
+      - name: Migrate & seed
+        run: npx prisma migrate deploy && npm run db:seed
+        working-directory: odin-book-backend
+      - name: Install frontend
+        run: npm ci
+        working-directory: odin-book-frontend
+      - name: Install e2e
+        run: npm ci
+        working-directory: e2e
+      - name: Install Playwright browsers
+        run: npx playwright install chromium --with-deps
+        working-directory: e2e
+      - name: Run E2E (start servers + playwright)
+        run: |
+          set -e
+          cd odin-book-backend
+          nohup npm run dev > /tmp/odin-backend.log 2>&1 &
+          echo $! > /tmp/odin-backend.pid
+          cd ../odin-book-frontend
+          nohup npm run dev -- --host 127.0.0.1 --port 5173 > /tmp/odin-frontend.log 2>&1 &
+          echo $! > /tmp/odin-frontend.pid
+          cd ..
+          ok=0
+          for i in $(seq 1 90); do
+            if curl -sf http://127.0.0.1:3000/health >/dev/null && curl -sf http://127.0.0.1:5173/ >/dev/null; then
+              ok=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ok" != 1 ]; then
+            echo "--- backend log ---"
+            tail -n 200 /tmp/odin-backend.log || true
+            echo "--- frontend log ---"
+            tail -n 200 /tmp/odin-frontend.log || true
+            exit 1
+          fi
+          cd e2e && npm test

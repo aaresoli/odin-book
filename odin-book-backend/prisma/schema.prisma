@@ -1,0 +1,223 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
+
+model User {
+  id  String @id @default(uuid())
+  email String @unique
+  username String 
+  handler String @unique
+  password String
+  about String?
+  banner String?
+  bannerPublicId String?
+  avatar String?
+  avatarPublicId String?
+  createdAt DateTime @default(now())
+  posts Post[]
+  followers Follows[] @relation("following")
+  following Follows[] @relation("followers")
+  likes Like[]
+  reposts Repost[]
+  bookmarks Bookmark[]
+  notifications Notification[]
+  actedNotifications Notification[] @relation("NotificationActor")
+  sentMessages Message[] @relation("SentMessages")
+  receivedMessages Message[] @relation("ReceivedMessages")
+  mutedUsers Mute[] @relation("MutedUsers")
+  mutedByUsers Mute[] @relation("MutedByUsers")
+  blockedUsers Block[] @relation("BlockedUsers")
+  blockedByUsers Block[] @relation("BlockedByUsers")
+  submittedReports Report[] @relation("SubmittedReports")
+  receivedReports Report[] @relation("ReceivedReports")
+
+
+  @@index([username])
+  @@index([handler])
+}
+
+model Post {
+  id String @id @default(uuid())
+  content String?
+  media Media[] 
+  author User @relation(references: [id], fields: [authorId])
+  authorId  String
+  likes Like[] 
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  reposts Repost[]
+  parentId String?
+  parent Post? @relation("Replies", fields: [parentId], references: [id])
+  replies Post[] @relation("Replies")
+  quotedPostId String?
+  quotedPost Post? @relation("QuotedPosts", fields: [quotedPostId], references: [id])
+  quotedByPosts Post[] @relation("QuotedPosts")
+  bookmarks Bookmark[]
+  notifications Notification[]
+  reports Report[]
+  viewCount Int @default(0)
+
+  @@index([authorId])
+  @@index([createdAt])
+  @@index([parentId, createdAt])
+  @@index([quotedPostId])
+}
+
+
+
+model Follows {
+  follower User @relation("followers", fields: [followerId], references: [id])
+  followerId String
+  following User @relation("following", fields: [followingId], references: [id])
+  followingId String
+
+  @@id([followerId, followingId])
+
+}
+
+
+model Like {
+  user User @relation(fields: [userId], references: [id])
+  userId String
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId String
+
+  @@id([userId, postId])
+
+}
+
+model Repost {
+  id        String   @id @default(uuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId    String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, postId])
+}
+
+
+model Bookmark {
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId    String
+  createdAt DateTime @default(now())
+
+  @@id([userId, postId])
+}
+
+
+
+
+model Media {
+  id String @id @default(uuid())
+  url String
+  type MediaType
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId String
+  createdAt DateTime @default(now())
+  urlPublicId String?
+
+}
+
+
+
+
+model Notification {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields: [userId], references: [id])
+  type NotificationType
+  content String
+  isRead Boolean @default(false)
+  createdAt DateTime @default(now())
+  relatedUserId String?
+  actor User? @relation("NotificationActor", fields: [relatedUserId], references: [id])
+  post Post? @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId String?
+
+  @@index([userId])
+  @@index([createdAt])
+  @@index([postId]) 
+}
+
+model Message {
+  id String @id @default(uuid())
+  content String
+  senderId String
+  sender User @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  recipientId String
+  recipient User @relation("ReceivedMessages", fields: [recipientId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  isRead Boolean @default(false)
+
+  @@index([senderId, createdAt])
+  @@index([recipientId, createdAt])
+}
+
+model Mute {
+  muterId String
+  muter User @relation("MutedUsers", fields: [muterId], references: [id], onDelete: Cascade)
+  mutedUserId String
+  mutedUser User @relation("MutedByUsers", fields: [mutedUserId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([muterId, mutedUserId])
+}
+
+model Block {
+  blockerId String
+  blocker User @relation("BlockedUsers", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedUserId String
+  blockedUser User @relation("BlockedByUsers", fields: [blockedUserId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([blockerId, blockedUserId])
+}
+
+model Report {
+  id String @id @default(uuid())
+  reporterId String
+  reporter User @relation("SubmittedReports", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetUserId String?
+  targetUser User? @relation("ReceivedReports", fields: [targetUserId], references: [id], onDelete: Cascade)
+  postId String?
+  post Post? @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reason String
+  createdAt DateTime @default(now())
+
+  @@index([reporterId, createdAt])
+  @@index([targetUserId])
+  @@index([postId])
+}
+
+
+enum MediaType {
+  IMAGE
+  VIDEO 
+  GIF
+}
+
+enum NotificationType {
+  LIKE
+  REPOST 
+  FOLLOW 
+  REPLY
+  MENTION
+}
+

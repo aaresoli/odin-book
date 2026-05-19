@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title>Odin Book Logo</title>
+  <rect width="128" height="128" rx="28" fill="#000000" />
+  <path
+    d="M31 28h21.5l15.4 22.2L86.2 28H98L73.6 60.1 102 100H80.5L63.1 75.4 45.8 100H34l24.1-33.7z"
+    fill="#ffffff"
+  />
+</svg>
