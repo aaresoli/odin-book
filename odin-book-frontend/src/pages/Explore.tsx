@@ -69,7 +69,7 @@ export default function Explore() {
     <>
       <header className="sticky top-0 z-10 flex h-16 items-center border-b border-white/10 bg-black/80 p-4 backdrop-blur">
         <div className="relative w-full">
-          <Search size={16} className="absolute left-3 top-3" color="#71767B" />
+          <Search size={16} className="absolute left-3 top-3 text-muted" />
           <input
             type="search"
             aria-label="Search Odin Book"
@@ -77,12 +77,12 @@ export default function Explore() {
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
             placeholder="Search users or posts"
-            className="h-10 w-full rounded-full border border-gray-secondary bg-black px-9 text-sm text-white outline-none placeholder:text-gray-secondary focus:border-btn-blue"
+            className="h-10 w-full rounded-full border border-muted bg-black px-9 text-sm text-white outline-none placeholder:text-muted focus:border-accent"
           />
         </div>
       </header>
 
-      <main>
+      <div>
         {isSearching && (status === "pending" || isUsersLoading) && (
           <PostSkeletonLoader />
         )}
@@ -105,15 +105,15 @@ export default function Explore() {
                     className="flex w-full items-center justify-between px-4 py-3 text-left hover:bg-white/5"
                   >
                     <div>
-                      <div className="text-sm text-gray-secondary">Trending</div>
+                      <div className="text-sm text-muted">Trending</div>
                       <div className="font-semibold text-white">
                         #{topic.tag}
                       </div>
-                      <div className="text-sm text-gray-secondary">
+                      <div className="text-sm text-muted">
                         {topic.count} {topic.count === 1 ? "post" : "posts"}
                       </div>
                     </div>
-                    <TrendingUp size={18} className="text-gray-secondary" />
+                    <TrendingUp size={18} className="text-muted" />
                   </Link>
                 </li>
               ))}
@@ -151,7 +151,7 @@ export default function Explore() {
                         <span className="text-sm font-bold text-white hover:underline">
                           {u.username}
                         </span>
-                        <span className="text-sm text-gray-secondary">
+                        <span className="text-sm text-muted">
                           {formatHandle(u.handler)}
                         </span>
                       </div>
@@ -173,7 +173,7 @@ export default function Explore() {
           </h2>
         )}
         {hasNoResults && (
-          <div className="px-4 py-10 text-center text-gray-secondary">
+          <div className="px-4 py-10 text-center text-muted">
             No users or posts matched that search.
           </div>
         )}
@@ -188,7 +188,7 @@ export default function Explore() {
             emptyText=""
           />
         )}
-      </main>
+      </div>
     </>
   );
 }

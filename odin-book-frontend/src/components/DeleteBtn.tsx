@@ -94,7 +94,7 @@ export default function DeleteBtn({
             setShowDropdown((prev) => !prev);
           }}
         >
-          <MoreHorizontal className="text-gray-secondary" size={18} />
+          <MoreHorizontal className="text-muted" size={18} />
         </button>
 
         {showDropdown && (
@@ -131,10 +131,10 @@ export default function DeleteBtn({
             onChange={(event) => setDraft(event.target.value)}
             maxLength={MAX_POST_LENGTH}
             rows={5}
-            className="w-full resize-none rounded-2xl border border-white/10 bg-zinc-900 p-4 text-[15px] text-white outline-none focus:border-btn-blue"
+            className="w-full resize-none rounded-2xl border border-white/10 bg-zinc-900 p-4 text-[15px] text-white outline-none focus:border-accent"
             aria-label="Edit post content"
           />
-          <div className="flex items-center justify-between text-sm text-gray-secondary">
+          <div className="flex items-center justify-between text-sm text-muted">
             <span>{MAX_POST_LENGTH - draft.length} characters left</span>
             <button
               type="submit"

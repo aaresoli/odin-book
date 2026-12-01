@@ -13,7 +13,7 @@ interface UserListProps {
 const UserList = ({ users, emptyText, showFollow = true }: UserListProps) => {
   if (users.length === 0 && emptyText) {
     return (
-      <div className="px-4 py-10 text-center text-sm text-gray-secondary">
+      <div className="px-4 py-10 text-center text-sm text-muted">
         {emptyText}
       </div>
     );
@@ -47,11 +47,11 @@ const UserList = ({ users, emptyText, showFollow = true }: UserListProps) => {
               <span className="truncate text-sm font-bold text-white hover:underline">
                 {u.username}
               </span>
-              <span className="truncate text-sm text-gray-secondary">
+              <span className="truncate text-sm text-muted">
                 {formatHandle(u.handler)}
               </span>
               {u.about && (
-                <span className="truncate text-sm text-gray-secondary">
+                <span className="truncate text-sm text-muted">
                   {u.about}
                 </span>
               )}

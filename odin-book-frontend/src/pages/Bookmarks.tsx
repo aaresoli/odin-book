@@ -39,15 +39,14 @@ export default function Bookmarks() {
             Bookmarks
           </h1>
           {user && (
-            <span className="text-[13px] leading-tight text-gray-secondary">
+            <span className="text-[13px] leading-tight text-muted">
               {formatHandle(user.handler)}
             </span>
           )}
           <div className="relative mt-4 w-full">
             <Search
               size={16}
-              className="absolute left-3 top-3"
-              color="#71767B"
+              className="absolute left-3 top-3 text-muted"
             />
             <input
               type="search"
@@ -56,12 +55,12 @@ export default function Bookmarks() {
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
               placeholder="Search bookmarks"
-              className="h-10 w-full rounded-full border border-gray-secondary bg-black px-9 text-sm text-white outline-none placeholder:text-gray-secondary focus:border-btn-blue"
+              className="h-10 w-full rounded-full border border-muted bg-black px-9 text-sm text-white outline-none placeholder:text-muted focus:border-accent"
             />
           </div>
         </div>
       </header>
-      <main>
+      <div>
         {status === "error" && (
           <div className="flex justify-center pt-12 text-sm text-red-400">
             {error?.message || "Could not load bookmarks"}
@@ -80,7 +79,7 @@ export default function Bookmarks() {
             emptyText="No bookmarks yet"
           />
         )}
-      </main>
+      </div>
     </>
   );
 }

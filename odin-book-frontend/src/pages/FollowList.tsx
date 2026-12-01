@@ -44,13 +44,13 @@ export default function FollowList() {
         </button>
         <div className="flex flex-col">
           <h1 className="text-[21px] font-bold capitalize text-white">{mode}</h1>
-          <span className="text-[13px] text-gray-secondary">@{handler}</span>
+          <span className="text-[13px] text-muted">@{handler}</span>
         </div>
       </header>
-      <main>
+      <div>
         {query.isLoading ? (
           <div className="flex justify-center py-10">
-            <Loader2 className="h-5 w-5 animate-spin text-gray-secondary" />
+            <Loader2 className="h-5 w-5 animate-spin text-muted" />
           </div>
         ) : (
           <>
@@ -66,7 +66,7 @@ export default function FollowList() {
               <button
                 type="button"
                 onClick={() => query.fetchNextPage()}
-                className="x-btn-secondary mx-auto my-6 flex"
+                className="btn-secondary mx-auto my-6 flex"
                 disabled={query.isFetchingNextPage}
               >
                 {query.isFetchingNextPage ? "Loading..." : "Load more"}
@@ -74,7 +74,7 @@ export default function FollowList() {
             )}
           </>
         )}
-      </main>
+      </div>
     </>
   );
 }

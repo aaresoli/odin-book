@@ -92,18 +92,18 @@ export default function Notifications() {
               aria-selected={tab === id}
               onClick={() => setTab(id)}
               className={`relative h-10 capitalize transition hover:bg-white/5 ${
-                tab === id ? "font-bold text-white" : "text-gray-secondary"
+                tab === id ? "font-bold text-white" : "text-muted"
               }`}
             >
               {id}
               {tab === id && (
-                <span className="absolute inset-x-1/4 bottom-0 h-1 rounded-full bg-btn-blue" />
+                <span className="absolute inset-x-1/4 bottom-0 h-1 rounded-full bg-accent" />
               )}
             </button>
           ))}
         </nav>
       </header>
-      <main>
+      <div>
         <VirtualizedPostList
           items={filtered}
           renderItem={renderNotification}
@@ -113,7 +113,7 @@ export default function Notifications() {
           endText="You're all caught up"
           emptyText="No notifications yet"
         />
-      </main>
+      </div>
     </>
   );
 }

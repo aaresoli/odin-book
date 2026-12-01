@@ -29,7 +29,7 @@ const Footer = ({
     );
   }
   if (!hasNextPage && endText) {
-    return <div className="py-6 text-center text-gray-secondary">{endText}</div>;
+    return <div className="py-6 text-center text-muted">{endText}</div>;
   }
   return null;
 };
@@ -45,7 +45,7 @@ export default function VirtualizedPostList<T>({
 }: VirtualizedPostListProps<T>) {
   if (!items.length && !isFetchingNextPage) {
     return (
-      <div className="py-10 text-center text-gray-secondary">{emptyText}</div>
+      <div className="py-10 text-center text-muted">{emptyText}</div>
     );
   }
 

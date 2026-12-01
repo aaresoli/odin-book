@@ -1,44 +1,57 @@
+import { Fragment } from "react";
 import { Modal } from "./ui/Modal";
-
-const SHORTCUTS: Array<{ keys: string; description: string }> = [
-  { keys: "n", description: "New post" },
-  { keys: "?", description: "Show / hide this help" },
-  { keys: "Esc", description: "Close dialogs and menus" },
-  { keys: "g h", description: "Go to Home" },
-  { keys: "g e", description: "Go to Explore" },
-  { keys: "g n", description: "Go to Notifications" },
-  { keys: "g m", description: "Go to Messages" },
-  { keys: "g b", description: "Go to Bookmarks" },
-  { keys: "g p", description: "Go to your profile" },
-];
+import { Switch } from "./ui/Switch";
+import { SHORTCUTS, useShortcutsPreference } from "../hooks/useKeyboardShortcuts";
 
 interface ShortcutsHelpProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-const ShortcutsHelp = ({ open, onOpenChange }: ShortcutsHelpProps) => (
-  <Modal
-    open={open}
-    onOpenChange={onOpenChange}
-    title="Keyboard shortcuts"
-    description="Move around faster without touching the mouse."
-    maxWidth="max-w-md"
-  >
-    <ul className="mt-4 divide-y divide-white/5">
-      {SHORTCUTS.map(({ keys, description }) => (
-        <li
-          key={keys}
-          className="flex items-center justify-between gap-4 py-2 text-sm"
-        >
-          <span className="text-gray-secondary">{description}</span>
-          <span className="rounded-md border border-white/10 bg-white/5 px-2 py-1 font-mono text-xs uppercase tracking-wide text-white">
-            {keys}
-          </span>
-        </li>
-      ))}
-    </ul>
-  </Modal>
+const Key = ({ children }: { children: string }) => (
+  <kbd className="inline-grid h-7 min-w-7 place-items-center rounded-md border border-border-strong bg-white/[0.06] px-2 font-sans text-xs font-semibold text-fg shadow-[inset_0_-1px_0_rgba(255,255,255,0.08)]">
+    {children}
+  </kbd>
 );
+
+const ShortcutsHelp = ({ open, onOpenChange }: ShortcutsHelpProps) => {
+  const [enabled, setEnabled] = useShortcutsPreference();
+
+  return (
+    <Modal
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Keyboard shortcuts"
+      description="Single-key shortcuts work anywhere outside a text field."
+      maxWidth="sm:max-w-md"
+    >
+      <Switch
+        className="mt-5 rounded-xl border border-border p-3"
+        checked={enabled}
+        onCheckedChange={setEnabled}
+        label="Use keyboard shortcuts"
+        description="Turn off if you use speech input or a screen reader."
+      />
+      <dl
+        className={`mt-4 divide-y divide-border ${enabled ? "" : "opacity-50"}`}
+        aria-label="Shortcut list"
+      >
+        {SHORTCUTS.map(({ keys, description }) => (
+          <div key={keys.join("+")} className="flex items-center justify-between gap-4 py-2.5">
+            <dt className="text-[15px] text-fg">{description}</dt>
+            <dd className="flex items-center gap-1.5 text-xs text-muted">
+              {keys.map((key, index) => (
+                <Fragment key={key}>
+                  {index > 0 && <span>then</span>}
+                  <Key>{key}</Key>
+                </Fragment>
+              ))}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Modal>
+  );
+};
 
 export default ShortcutsHelp;

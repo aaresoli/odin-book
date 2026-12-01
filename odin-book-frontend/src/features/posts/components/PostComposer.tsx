@@ -54,7 +54,7 @@ const MAX_CHARS = 300;
 const PostComposer = ({
   parentId,
   quotedPost,
-  placeholderText = "What is happening?!",
+  placeholderText = "What's on your mind?",
   showAvatar = true,
   containerClassName = "flex p-4 border-b border-white/10 gap-3 text-xl",
   onSuccess,
@@ -260,7 +260,7 @@ const PostComposer = ({
         <textarea
           ref={textareaRef}
           aria-label="Post content"
-          className="min-h-[64px] w-full resize-none overflow-hidden bg-transparent text-xl text-white outline-none placeholder:text-gray-secondary"
+          className="min-h-[64px] w-full resize-none overflow-hidden bg-transparent text-xl text-white outline-none placeholder:text-muted"
           rows={2}
           placeholder={placeholderText}
           value={postContent}
@@ -333,18 +333,18 @@ const PostComposer = ({
               type="button"
               onClick={onQuotedPostClear}
               aria-label="Remove quoted post"
-              className="absolute right-2 top-2 rounded-full p-1 text-gray-secondary hover:bg-white/10"
+              className="absolute right-2 top-2 rounded-full p-1 text-muted hover:bg-white/10"
             >
               <X size={16} />
             </button>
-            <div className="text-xs uppercase tracking-wide text-gray-secondary">
+            <div className="text-xs uppercase tracking-wide text-muted">
               Quoting
             </div>
             <div className="mt-1 flex items-center gap-2 text-sm">
               <span className="font-semibold text-white">
                 {quotedPost.author.username}
               </span>
-              <span className="text-gray-secondary">
+              <span className="text-muted">
                 @{quotedPost.author.handler}
               </span>
             </div>
@@ -360,7 +360,7 @@ const PostComposer = ({
           <div className="flex items-center gap-3">
             <label
               htmlFor="image-upload"
-              className="cursor-pointer rounded-full p-1.5 text-btn-blue hover:bg-blue-hover"
+              className="cursor-pointer rounded-full p-1.5 text-accent hover:bg-accent-soft"
               aria-label="Add media"
             >
               <ImageIcon size={18} />
@@ -377,7 +377,7 @@ const PostComposer = ({
             <button
               type="button"
               aria-label="Pick a GIF"
-              className="rounded-full p-1.5 text-btn-blue hover:bg-blue-hover"
+              className="rounded-full p-1.5 text-accent hover:bg-accent-soft"
               onClick={() => {
                 setShowGifPicker(!showGifPicker);
                 setShowEmojiPicker(false);
@@ -388,7 +388,7 @@ const PostComposer = ({
             <button
               type="button"
               aria-label="Add emoji"
-              className="rounded-full p-1.5 text-btn-blue hover:bg-blue-hover"
+              className="rounded-full p-1.5 text-accent hover:bg-accent-soft"
               onClick={() => {
                 setShowEmojiPicker(!showEmojiPicker);
                 setShowGifPicker(false);
@@ -401,7 +401,7 @@ const PostComposer = ({
               onClick={handleSaveDraft}
               disabled={!postContent.trim()}
               aria-label="Save draft"
-              className="rounded-full p-1.5 text-btn-blue hover:bg-blue-hover disabled:opacity-40"
+              className="rounded-full p-1.5 text-accent hover:bg-accent-soft disabled:opacity-40"
             >
               <Save size={18} />
             </button>
@@ -409,11 +409,11 @@ const PostComposer = ({
 
           <div className="flex items-center gap-3">
             {postContent.length > 0 && (
-              <span className="text-sm text-btn-blue">
+              <span className="text-sm text-accent">
                 {postContent.length}/{MAX_CHARS}
               </span>
             )}
-            <button type="submit" className="x-btn-primary" disabled={isSubmitDisabled}>
+            <button type="submit" className="btn-primary" disabled={isSubmitDisabled}>
               {createPostMutation.isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -432,8 +432,8 @@ const PostComposer = ({
               data={emojiData}
               onEmojiSelect={addEmoji}
               theme="dark"
-              set="x"
-              emojiButtonColors={["#1D9BF0"]}
+              set="native"
+              emojiButtonColors={["#F5B83D"]}
               emojiSize={20}
               perLine={8}
               previewPosition="none"
@@ -453,11 +453,11 @@ const PostComposer = ({
               onChange={(event) => setSearchTerm(event.target.value)}
               placeholder="Search GIFs"
               aria-label="Search GIFs"
-              className="mb-3 w-full rounded-lg bg-white/5 p-2 text-sm text-white outline-none placeholder:text-gray-secondary"
+              className="mb-3 w-full rounded-lg bg-white/5 p-2 text-sm text-white outline-none placeholder:text-muted"
             />
             <div className="grid grid-cols-3 gap-2">
               {!giphyClient && (
-                <div className="col-span-3 flex items-center justify-center py-6 text-sm text-gray-secondary">
+                <div className="col-span-3 flex items-center justify-center py-6 text-sm text-muted">
                   Loading GIF picker...
                 </div>
               )}

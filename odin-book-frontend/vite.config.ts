@@ -17,19 +17,16 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
+        // Only group what is genuinely shared and stable; everything else is
+        // split by Rollup along dynamic imports (routes, pickers, lightbox,
+        // Sentry), so first paint downloads only what the route needs.
         manualChunks(id) {
-          if (id.includes("@emoji-mart") || id.includes("@giphy")) {
-            return "post-composer-vendors";
+          if (!id.includes("node_modules")) return undefined;
+          if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|@remix-run\/router)\//.test(id)) {
+            return "react-vendor";
           }
-          if (id.includes("framer-motion")) {
-            return "motion";
-          }
-          if (id.includes("@radix-ui")) {
-            return "radix";
-          }
-          if (id.includes("node_modules")) {
-            return "vendor";
-          }
+          if (/node_modules\/(@emoji-mart|emoji-mart)\//.test(id)) return "emoji";
+          if (/node_modules\/@giphy\//.test(id)) return "giphy";
           return undefined;
         },
       },

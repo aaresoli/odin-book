@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { LogoMark, Wordmark } from "./ui/Logo";
 
 interface AuthShellProps {
   title: string;
@@ -8,38 +9,44 @@ interface AuthShellProps {
 }
 
 const AuthShell = ({ title, subtitle, children, footer }: AuthShellProps) => (
-  <main className="flex min-h-screen flex-col bg-black text-white sm:flex-row">
-    <section className="relative hidden flex-1 items-center justify-center overflow-hidden bg-gradient-to-br from-black via-zinc-950 to-zinc-900 sm:flex">
-      <div className="absolute inset-0 opacity-50 mix-blend-screen">
-        <div className="absolute -left-32 top-10 h-72 w-72 rounded-full bg-btn-blue/40 blur-3xl" />
-        <div className="absolute right-0 top-1/2 h-80 w-80 rounded-full bg-purple-600/30 blur-3xl" />
-        <div className="absolute bottom-10 left-1/3 h-64 w-64 rounded-full bg-pink-500/30 blur-3xl" />
+  <div className="flex min-h-[100dvh] flex-col bg-black text-fg lg:flex-row">
+    <section
+      aria-label="About Odin Book"
+      className="relative hidden flex-1 overflow-hidden border-r border-border lg:flex lg:flex-col lg:justify-between lg:p-14"
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-40 -top-40 h-[720px] w-[720px] rounded-full bg-[radial-gradient(circle,rgb(var(--color-accent)/0.22),transparent_65%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 -right-24 opacity-[0.07]"
+      >
+        <LogoMark size={520} />
       </div>
-      <div className="relative max-w-sm px-12 text-white/90">
-        <img src="/logo.svg" alt="" className="mb-6 h-12 w-auto opacity-90" />
-        <p className="text-3xl font-semibold leading-tight">
-          The conversation is what makes it worth showing up.
+      <Wordmark className="relative" markSize={40} textClassName="text-[26px]" />
+      <div className="relative max-w-md">
+        <p className="text-[44px] font-extrabold leading-[1.05] tracking-[-0.035em] text-fg">
+          Thought and memory, out loud.
         </p>
-        <p className="mt-4 text-sm text-white/60">
-          Real-time posts, replies, bookmarks, and DMs — built end-to-end in
-          TypeScript and ready for prime time.
+        <p className="mt-5 text-[17px] leading-relaxed text-muted">
+          Post, reply, quote and message. Likes, replies and DMs arrive the
+          moment they happen.
         </p>
       </div>
+      <p className="relative text-sm text-muted">A full-stack TypeScript portfolio project.</p>
     </section>
-    <section className="flex flex-1 items-center justify-center px-6 py-12">
-      <div className="w-full max-w-md space-y-6">
-        <div className="flex flex-col items-center text-center sm:items-start sm:text-left">
-          <img src="/logo.svg" alt="Odin Book" className="mb-4 h-10 w-auto sm:hidden" />
-          <h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>
-          {subtitle && (
-            <p className="mt-2 text-sm text-gray-secondary">{subtitle}</p>
-          )}
-        </div>
-        {children}
-        {footer && <div className="text-center text-sm text-gray-secondary">{footer}</div>}
+
+    <main className="flex flex-1 items-center justify-center px-6 py-12 pb-[calc(3rem+var(--safe-bottom))] pt-[calc(3rem+var(--safe-top))]">
+      <div className="w-full max-w-[400px]">
+        <Wordmark className="mb-10 lg:hidden" markSize={36} />
+        <h1 className="text-[31px] font-extrabold leading-tight tracking-[-0.03em] text-fg">{title}</h1>
+        {subtitle && <p className="mt-2 text-[15px] text-muted">{subtitle}</p>}
+        <div className="mt-8">{children}</div>
+        {footer && <div className="mt-8 text-[15px] text-muted">{footer}</div>}
       </div>
-    </section>
-  </main>
+    </main>
+  </div>
 );
 
 export default AuthShell;

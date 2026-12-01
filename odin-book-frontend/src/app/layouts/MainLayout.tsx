@@ -2,14 +2,21 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 import LeftSidebar from "../../components/LeftSidebar";
 import RightSidebar from "../../components/RightSidebar";
 import MobileNav from "../../components/MobileNav";
+import ShortcutsHelp from "../../components/ShortcutsHelp";
+import { LogoMark } from "../../components/ui/Logo";
 import useRealtimeEvents from "../../hooks/useRealtimeEvents";
 import useKeyboardShortcuts from "../../hooks/useKeyboardShortcuts";
 import GlobalComposer from "../../features/posts/components/GlobalComposer";
 
+/**
+ * App shell: skip link → [banner: LeftSidebar] [main#content] [aside: RightSidebar].
+ * There is exactly one <main>; pages render <div>/<section> roots and their
+ * own <h1> (visually hidden where the design has no visible title).
+ */
 export default function MainLayout() {
   const location = useLocation();
   useRealtimeEvents();
-  useKeyboardShortcuts();
+  const { helpOpen, openHelp, setHelpOpen } = useKeyboardShortcuts();
 
   if (location.pathname === "/") {
     return <Navigate to="/home" replace />;
@@ -17,15 +24,31 @@ export default function MainLayout() {
 
   return (
     <>
-      <main className="mx-auto flex min-h-screen w-full max-w-[1280px] bg-black text-white">
-        <LeftSidebar />
-        <section className="min-w-0 flex-1 border-x border-white/10 bg-black pb-20 sm:max-w-[600px] sm:pb-0">
+      <a
+        href="#content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-skip focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:font-semibold focus:text-accent-fg"
+      >
+        Skip to content
+      </a>
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[1280px] justify-center bg-black text-fg">
+        <LeftSidebar onOpenShortcuts={openHelp} />
+        <main
+          id="content"
+          tabIndex={-1}
+          className="min-w-0 flex-1 overflow-x-clip border-border pb-[calc(3.5rem+var(--safe-bottom))] outline-none sm:max-w-[600px] sm:border-x sm:pb-0"
+        >
+          {location.pathname === "/home" && (
+            <div className="flex h-12 items-center justify-center pt-[var(--safe-top)] sm:hidden">
+              <LogoMark size={30} title="Odin Book" />
+            </div>
+          )}
           <Outlet />
-        </section>
+        </main>
         <RightSidebar />
-      </main>
-      <MobileNav />
+      </div>
+      <MobileNav onOpenShortcuts={openHelp} />
       <GlobalComposer />
+      <ShortcutsHelp open={helpOpen} onOpenChange={setHelpOpen} />
     </>
   );
 }
