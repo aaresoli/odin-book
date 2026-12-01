@@ -1,66 +1,133 @@
 import { z } from "zod";
+import {
+  MAX_ALT_LENGTH,
+  MAX_POST_LENGTH,
+  MAX_POST_MEDIA,
+  MAX_SEARCH_QUERY_LENGTH,
+  hashtagSchema,
+  makePaginationQuerySchema,
+  multilineTextSchema,
+  searchQueryTextSchema,
+  uuidSchema,
+} from "./common.js";
 
-export const MAX_POST_LENGTH = 300;
-export const MAX_POST_MEDIA = 4;
+export { MAX_ALT_LENGTH, MAX_POST_LENGTH, MAX_POST_MEDIA, reportSchema } from "./common.js";
 
 export const mediaTypeSchema = z.enum(["IMAGE", "VIDEO", "GIF"]);
+/** Media a client can upload itself (GIFs come from Giphy via `gif`). */
+export const uploadMediaTypeSchema = z.enum(["IMAGE", "VIDEO"]);
 
-export const mediaItemSchema = z.object({
-  url: z.string().url(),
-  type: mediaTypeSchema,
-  urlPublicId: z.string().nullable().optional(),
+const altSchema = multilineTextSchema(MAX_ALT_LENGTH, "Alt text");
+const dimensionSchema = z.number().int().min(1).max(20_000);
+
+/**
+ * A Cloudinary asset uploaded through `POST /api/uploads/sign`. The server
+ * checks the `odin-book/<me>/post/` prefix and builds the URL itself (D2).
+ */
+export const postMediaInputSchema = z.object({
+  publicId: z.string().trim().min(1).max(255),
+  type: uploadMediaTypeSchema,
+  alt: altSchema.optional(),
+  width: dimensionSchema.optional(),
+  height: dimensionSchema.optional(),
 });
 
+/** Giphy hosts only (giphy.com and its subdomains, e.g. media.giphy.com). */
+export const GIPHY_HOSTNAME = /^(?:[a-z0-9-]+\.)*giphy\.com$/;
+
+export const gifInputSchema = z.object({
+  url: z.url({ protocol: /^https$/, hostname: GIPHY_HOSTNAME, error: "GIF must be a Giphy URL" }),
+  alt: altSchema.optional(),
+  width: dimensionSchema.optional(),
+  height: dimensionSchema.optional(),
+});
+
+const postContentSchema = z
+  .string()
+  .trim()
+  .max(MAX_POST_LENGTH, { error: `Posts cannot exceed ${MAX_POST_LENGTH} characters` });
+
+/** `POST /api/post` body (JSON only). Empty content after trim counts as none. */
 export const createPostSchema = z
   .object({
-    content: z
-      .string()
-      .max(MAX_POST_LENGTH, `Posts cannot exceed ${MAX_POST_LENGTH} characters`)
-      .optional(),
-    parentId: z.string().uuid().optional(),
-    quotedPostId: z.string().uuid().optional(),
-    media: z.array(mediaItemSchema).max(MAX_POST_MEDIA).optional(),
-    gif: z.string().url().optional(),
+    content: postContentSchema.optional(),
+    parentId: uuidSchema.optional(),
+    quotedPostId: uuidSchema.optional(),
+    media: z.array(postMediaInputSchema).max(MAX_POST_MEDIA).optional(),
+    gif: gifInputSchema.optional(),
   })
-  .refine(
-    (value) =>
-      (value.content && value.content.trim().length > 0) ||
-      (value.media && value.media.length > 0) ||
-      Boolean(value.quotedPostId) ||
-      Boolean(value.gif),
-    {
-      message: "Posts must include content, media, or a quoted post",
-    },
-  );
+  .superRefine((value, ctx) => {
+    const mediaCount = (value.media?.length ?? 0) + (value.gif ? 1 : 0);
+    if (mediaCount > MAX_POST_MEDIA) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["media"],
+        message: `Posts can include at most ${MAX_POST_MEDIA} media items (GIF included)`,
+      });
+    }
+    if (!value.content && mediaCount === 0 && !value.quotedPostId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["content"],
+        message: "Posts must include content, media, a GIF, or a quoted post",
+      });
+    }
+  });
 
+/** `PATCH /api/post/:id` body. */
 export const editPostSchema = z.object({
   content: z
     .string()
     .trim()
-    .min(1, "Post content cannot be empty")
-    .max(MAX_POST_LENGTH, `Posts cannot exceed ${MAX_POST_LENGTH} characters`),
+    .min(1, { error: "Post content cannot be empty" })
+    .max(MAX_POST_LENGTH, { error: `Posts cannot exceed ${MAX_POST_LENGTH} characters` }),
 });
 
-export const reportSchema = z.object({
-  reason: z.string().min(2).max(280).optional(),
-});
-
-export const feedQuerySchema = z.object({
-  cursor: z.string().optional(),
-  limit: z.coerce.number().int().min(1).max(50).default(20),
-  feedType: z.enum(["for-you", "following"]).default("for-you"),
-});
-
+export const feedTypeSchema = z.enum(["for-you", "following"]);
 export const profileTabSchema = z.enum(["posts", "replies", "media", "likes"]);
 
-export const userPostsQuerySchema = z.object({
-  cursor: z.string().optional(),
-  limit: z.coerce.number().int().min(1).max(50).default(20),
+/** `GET /api/post?feedType&cursor&limit` */
+export const feedQuerySchema = makePaginationQuerySchema().extend({
+  feedType: feedTypeSchema.default("for-you"),
+});
+
+/** `GET /api/post/user/:handler?tab&cursor&limit` */
+export const userPostsQuerySchema = makePaginationQuerySchema().extend({
   tab: profileTabSchema.default("posts"),
 });
 
+/** `GET /api/post/:id/replies?cursor&limit` */
+export const repliesQuerySchema = makePaginationQuerySchema();
+
+/** `GET /api/post/search?query&cursor&limit` */
+export const postSearchQuerySchema = makePaginationQuerySchema().extend({
+  query: searchQueryTextSchema,
+});
+
+/** `GET /api/post/bookmarks?query&cursor&limit` (query optional, filters content). */
+export const bookmarksQuerySchema = makePaginationQuerySchema().extend({
+  query: z
+    .string()
+    .trim()
+    .max(MAX_SEARCH_QUERY_LENGTH)
+    .optional()
+    .transform((value) => (value ? value : undefined)),
+});
+
+/** `GET /api/post/tag/:tag` params. */
+export const hashtagParamsSchema = z.object({ tag: hashtagSchema });
+
+/** `GET /api/post/:id/likes/users` and `/reposts/users`. */
+export const postInteractionUsersQuerySchema = makePaginationQuerySchema();
+
+export type PostMediaInput = z.infer<typeof postMediaInputSchema>;
+export type GifInput = z.infer<typeof gifInputSchema>;
 export type CreatePostInput = z.infer<typeof createPostSchema>;
 export type EditPostInput = z.infer<typeof editPostSchema>;
-export type MediaItem = z.infer<typeof mediaItemSchema>;
+export type MediaType = z.infer<typeof mediaTypeSchema>;
+export type FeedType = z.infer<typeof feedTypeSchema>;
 export type ProfileTab = z.infer<typeof profileTabSchema>;
-export type FeedType = z.infer<typeof feedQuerySchema>["feedType"];
+export type FeedQuery = z.infer<typeof feedQuerySchema>;
+export type UserPostsQuery = z.infer<typeof userPostsQuerySchema>;
+export type PostSearchQuery = z.infer<typeof postSearchQuerySchema>;
+export type BookmarksQuery = z.infer<typeof bookmarksQuerySchema>;

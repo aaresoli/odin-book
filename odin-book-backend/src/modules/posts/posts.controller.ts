@@ -1,9 +1,7 @@
 import type { Request, Response } from "express";
 import { Prisma } from "@prisma/client";
-import {
-  createPostSchema,
-  type EditPostInput,
-} from "../../../../shared/schemas/posts.js";
+import { z } from "zod";
+import { MAX_POST_LENGTH, type EditPostInput } from "../../../../shared/schemas/posts.js";
 import cloudinary from "../../config/cloudinary.js";
 import prisma from "../../db/prisma.js";
 import { AppError } from "../../lib/AppError.js";
@@ -22,6 +20,26 @@ const authorSelect = {
 } as const;
 
 const MIN_SEARCH_QUERY_LENGTH = 2;
+
+// Legacy multipart create-post fields (gif as a URL string). Replaced by the
+// shared createPostSchema v2 when W2-A moves post creation to JSON.
+const legacyCreatePostSchema = z
+  .object({
+    content: z
+      .string()
+      .max(MAX_POST_LENGTH, `Posts cannot exceed ${MAX_POST_LENGTH} characters`)
+      .optional(),
+    parentId: z.string().uuid().optional(),
+    quotedPostId: z.string().uuid().optional(),
+    gif: z.string().url().optional(),
+  })
+  .refine(
+    (value) =>
+      (value.content && value.content.trim().length > 0) ||
+      Boolean(value.quotedPostId) ||
+      Boolean(value.gif),
+    { message: "Posts must include content, media, or a quoted post" },
+  );
 const TRENDING_CACHE_TTL_SECONDS = 60;
 const MAX_LIMIT = 50;
 const SEARCH_CURSOR_PREFIX = "offset:";
@@ -550,7 +568,7 @@ export const getTrendingTopics = async (req: Request, res: Response): Promise<vo
 };
 
 export const createPost = async (req: Request, res: Response): Promise<void> => {
-  const parsed = createPostSchema.safeParse({
+  const parsed = legacyCreatePostSchema.safeParse({
     content: req.body.content,
     parentId: req.body.parentId || undefined,
     quotedPostId: req.body.quotedPostId || undefined,
@@ -889,8 +907,11 @@ export const reportPost = async (req: Request, res: Response): Promise<void> => 
   const postId = param(req, "postId");
   const reason = (req.body?.reason as string) || "Post report";
 
-  const report = await prisma.report.create({
-    data: { reporterId: req.user.id, postId, reason },
+  // One report per (reporter, post): repeated reports are idempotent.
+  const report = await prisma.report.upsert({
+    where: { reporterId_postId: { reporterId: req.user.id, postId } },
+    create: { reporterId: req.user.id, postId, reason },
+    update: {},
   });
 
   res.status(201).json(report);

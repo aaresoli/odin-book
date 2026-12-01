@@ -2,6 +2,34 @@ import "dotenv/config";
 import { faker } from "@faker-js/faker";
 import bcrypt from "bcrypt";
 import prisma from "../src/db/prisma.js";
+import { createNotifications, type NotificationInput } from "../src/modules/notifications/notify.js";
+
+/**
+ * Destructive demo seed: wipes every table, then creates a realistic dataset.
+ * Post counters and hashtags come from database triggers.
+ *
+ * Refuses to run when NODE_ENV=production unless `--force` is passed (OPS-12).
+ */
+const describeTarget = (): string => {
+  try {
+    const url = new URL(process.env.DATABASE_URL ?? "");
+    return `${url.hostname}:${url.port || "5432"}${url.pathname}`;
+  } catch {
+    return "(DATABASE_URL not set or invalid)";
+  }
+};
+
+const guardEnvironment = () => {
+  const force = process.argv.includes("--force");
+  console.log(`Seed target: ${describeTarget()} (NODE_ENV=${process.env.NODE_ENV ?? "unset"})`);
+  if (process.env.NODE_ENV === "production" && !force) {
+    console.error(
+      "Refusing to seed: NODE_ENV=production and the seed deletes ALL data. " +
+        "Re-run with --force if you really mean it.",
+    );
+    process.exit(1);
+  }
+};
 
 const DEMO_EMAIL = "demo@example.com";
 const DEMO_PASSWORD = "123456789";
@@ -97,10 +125,30 @@ const ensureUser = async (input: {
   });
 };
 
+const IMAGE_ALTS = [
+  "Ocean waves breaking on a rocky shore",
+  "Over-ear headphones on a yellow background",
+  "Minimal desk setup with a laptop and a plant",
+  "City skyline at dusk with lights coming on",
+  "Vintage car parked on an empty street",
+  "Laptop with code on screen next to a coffee mug",
+];
+
+const QUOTE_TEMPLATES = [
+  "This. 100% this.",
+  "Adding to my reading list.",
+  "Strong agree, with one caveat: tests.",
+  "Saving this thread for the team.",
+];
+
+/** A random date between `from` and now. */
+const dateAfter = (from: Date): Date => faker.date.between({ from, to: new Date() });
+
 const main = async () => {
+  guardEnvironment();
   console.log("Seeding database...");
 
-  // Wipe in safe order
+  // Wipe (FKs cascade from User/Post, but be explicit).
   await prisma.report.deleteMany();
   await prisma.notification.deleteMany();
   await prisma.message.deleteMany();
@@ -110,6 +158,7 @@ const main = async () => {
   await prisma.repost.deleteMany();
   await prisma.like.deleteMany();
   await prisma.media.deleteMany();
+  await prisma.postHashtag.deleteMany();
   await prisma.post.deleteMany();
   await prisma.follows.deleteMany();
   await prisma.user.deleteMany();
@@ -119,7 +168,7 @@ const main = async () => {
     password: DEMO_PASSWORD,
     username: "Demo Account",
     handler: DEMO_HANDLE,
-    about: "Welcome to Odin Book — a portfolio X clone. This is the demo account.",
+    about: "Welcome to Odin Book — say hi, look around, post something. This is the demo account.",
     avatar: SAMPLE_AVATARS[0],
     banner: SAMPLE_BANNERS[0],
   });
@@ -156,6 +205,7 @@ const main = async () => {
     data: demoFollows.map((u) => ({
       followerId: demoUser.id,
       followingId: u.id,
+      createdAt: faker.date.recent({ days: 60 }),
     })),
     skipDuplicates: true,
   });
@@ -164,6 +214,7 @@ const main = async () => {
     data: others.slice(0, 18).map((u) => ({
       followerId: u.id,
       followingId: demoUser.id,
+      createdAt: faker.date.recent({ days: 60 }),
     })),
     skipDuplicates: true,
   });
@@ -179,6 +230,7 @@ const main = async () => {
       data: targets.map((target) => ({
         followerId: user.id,
         followingId: target.id,
+        createdAt: faker.date.recent({ days: 60 }),
       })),
       skipDuplicates: true,
     });
@@ -207,10 +259,16 @@ const main = async () => {
           ? {
               media: {
                 create: [
-                  {
-                    url: randomFrom(SAMPLE_POST_IMAGES),
-                    type: "IMAGE",
-                  },
+                  (() => {
+                    const index = Math.floor(Math.random() * SAMPLE_POST_IMAGES.length);
+                    return {
+                      url: SAMPLE_POST_IMAGES[index],
+                      type: "IMAGE" as const,
+                      alt: IMAGE_ALTS[index],
+                      width: 900,
+                      height: 600,
+                    };
+                  })(),
                 ],
               },
             }
@@ -221,34 +279,91 @@ const main = async () => {
   }
   console.log(`✓ ${posts.length} posts`);
 
+  const notifications: NotificationInput[] = [];
+  const handleToUserId = new Map(users.map((u) => [u.handler.toLowerCase(), u.id]));
+  for (const post of posts) {
+    for (const match of post.content?.matchAll(/@([A-Za-z0-9_]{2,15})/g) ?? []) {
+      const mentionedId = handleToUserId.get(match[1].toLowerCase());
+      if (mentionedId) {
+        notifications.push({
+          type: "MENTION",
+          recipientId: mentionedId,
+          actorId: post.authorId,
+          postId: post.id,
+          content: "mentioned you in a post",
+        });
+      }
+    }
+  }
+
   // Replies
+  let replyCount = 0;
   for (let i = 0; i < 90; i += 1) {
     const parent = randomFrom(posts);
     const author = randomFrom(users);
     if (author.id === parent.authorId) continue;
-    await prisma.post.create({
+    const reply = await prisma.post.create({
       data: {
         content: randomFrom(REPLY_TEMPLATES),
         authorId: author.id,
         parentId: parent.id,
-        createdAt: faker.date.between({ from: parent.createdAt, to: new Date() }),
+        createdAt: dateAfter(parent.createdAt),
       },
     });
+    notifications.push({
+      type: "REPLY",
+      recipientId: parent.authorId,
+      actorId: author.id,
+      postId: reply.id,
+      content: "replied to your post",
+    });
+    replyCount += 1;
   }
-  console.log("✓ replies");
+  console.log(`✓ ${replyCount} replies`);
+
+  // Quotes
+  for (let i = 0; i < 15; i += 1) {
+    const quoted = randomFrom(posts);
+    const author = randomFrom(users.filter((u) => u.id !== quoted.authorId));
+    const quote = await prisma.post.create({
+      data: {
+        content: randomFrom(QUOTE_TEMPLATES),
+        authorId: author.id,
+        quotedPostId: quoted.id,
+        createdAt: dateAfter(quoted.createdAt),
+      },
+    });
+    notifications.push({
+      type: "QUOTE",
+      recipientId: quoted.authorId,
+      actorId: author.id,
+      postId: quote.id,
+      content: "quoted your post",
+    });
+  }
+  console.log("✓ quotes");
 
   // Likes / reposts / bookmarks
   for (const post of posts) {
     const likers = faker.helpers.arrayElements(users, faker.number.int({ min: 0, max: 12 }));
     await prisma.like.createMany({
-      data: likers.map((u) => ({ userId: u.id, postId: post.id })),
+      data: likers.map((u) => ({ userId: u.id, postId: post.id, createdAt: dateAfter(post.createdAt) })),
       skipDuplicates: true,
     });
+    for (const liker of likers) {
+      notifications.push({
+        type: "LIKE",
+        recipientId: post.authorId,
+        actorId: liker.id,
+        postId: post.id,
+        content: "liked your post",
+      });
+    }
 
     if (Math.random() < 0.35) {
       const reposters = faker.helpers.arrayElements(users, faker.number.int({ min: 1, max: 4 }));
       await prisma.repost.createMany({
-        data: reposters.map((u) => ({ userId: u.id, postId: post.id })),
+        data: reposters.map((u) => ({ userId: u.id, postId: post.id, createdAt: dateAfter(post.createdAt) })),
         skipDuplicates: true,
       });
     }
@@ -256,12 +371,39 @@ const main = async () => {
     if (Math.random() < 0.25) {
       const bookmarkers = faker.helpers.arrayElements(users, faker.number.int({ min: 1, max: 3 }));
       await prisma.bookmark.createMany({
-        data: bookmarkers.map((u) => ({ userId: u.id, postId: post.id })),
+        data: bookmarkers.map((u) => ({ userId: u.id, postId: post.id, createdAt: dateAfter(post.createdAt) })),
         skipDuplicates: true,
       });
     }
   }
   console.log("✓ interactions");
+
+  // Notifications for the demo account (deduped, block/mute aware).
+  const follows = await prisma.follows.findMany({ where: { followingId: demoUser.id } });
+  for (const follow of follows) {
+    notifications.push({
+      type: "FOLLOW",
+      recipientId: demoUser.id,
+      actorId: follow.followerId,
+      content: "followed you",
+    });
+  }
+  const demoNotifications = notifications.filter((n) => n.recipientId === demoUser.id);
+  const nameById = new Map(users.map((u) => [u.id, u.username]));
+  const createdIds = await createNotifications(
+    prisma,
+    null,
+    demoNotifications.map((n) => ({ ...n, content: `${nameById.get(n.actorId)} ${n.content}` })),
+  );
+  // Spread notification times over the last week; mark older ones read.
+  for (const id of createdIds) {
+    const createdAt = faker.date.recent({ days: 7 });
+    await prisma.notification.update({
+      where: { id },
+      data: { createdAt, isRead: createdAt.getTime() < Date.now() - 2 * 24 * 3600 * 1000 },
+    });
+  }
+  console.log(`✓ ${createdIds.length} notifications for the demo account`);
 
   // Messages: demo <-> a couple of users
   for (const partner of others.slice(0, 3)) {

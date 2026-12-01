@@ -9,6 +9,7 @@
     "dev": "tsx watch src/server.ts",
     "typecheck": "tsc -p . --noEmit",
     "migrate": "prisma migrate deploy",
+    "db:check-drift": "prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url \"$SHADOW_DATABASE_URL\" --exit-code",
     "db:seed": "tsx scripts/seed.ts",
     "db:ensure-demo": "tsx scripts/ensure-demo-user.ts",
     "db:reset": "prisma migrate reset --force && npm run db:seed",
@@ -43,7 +44,7 @@
     "prisma": "^5.19.1",
     "rate-limit-redis": "^5.0.0",
     "redis": "^5.11.0",
-    "zod": "^3.23.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@flydotio/dockerfile": "^0.5.8",

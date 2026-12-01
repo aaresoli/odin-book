@@ -383,8 +383,11 @@ export const reportUser = async (req: Request, res: Response): Promise<void> => 
   const userId = param(req, "userId");
   const reason = (req.body?.reason as string) || "User report";
 
-  const report = await prisma.report.create({
-    data: { reporterId: req.user.id, targetUserId: userId, reason },
+  // One report per (reporter, user): repeated reports are idempotent.
+  const report = await prisma.report.upsert({
+    where: { reporterId_targetUserId: { reporterId: req.user.id, targetUserId: userId } },
+    create: { reporterId: req.user.id, targetUserId: userId, reason },
+    update: {},
   });
 
   res.status(201).json(report);
