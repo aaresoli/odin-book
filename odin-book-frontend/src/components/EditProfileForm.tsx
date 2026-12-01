@@ -102,7 +102,7 @@ const EditProfileForm = ({ onClose }: EditProfileFormProps) => {
           )}
         </button>
       </header>
-      <main>
+      <div>
         <div className="relative mt-2 h-52 bg-black">
           {(selectedBanner || user.banner) && (
             <img
@@ -191,7 +191,7 @@ const EditProfileForm = ({ onClose }: EditProfileFormProps) => {
           maxLength={100}
           isTextArea
         />
-      </main>
+      </div>
     </form>
   );
 };

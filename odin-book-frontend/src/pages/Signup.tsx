@@ -128,8 +128,8 @@ export default function SignUp() {
             </label>
             <div
               className={cn(
-                "flex rounded-lg border bg-white/[0.04] transition-colors focus-within:border-accent",
-                errors.handler ? "border-danger" : "border-border-strong",
+                "flex rounded-lg border bg-white/[0.04] transition-colors",
+                errors.handler ? "border-danger" : "border-border-strong focus-within:border-accent",
               )}
             >
               <span aria-hidden="true" className="flex items-center pl-3 text-muted">

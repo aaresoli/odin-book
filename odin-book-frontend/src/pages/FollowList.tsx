@@ -47,7 +47,7 @@ export default function FollowList() {
           <span className="text-[13px] text-muted">@{handler}</span>
         </div>
       </header>
-      <main>
+      <div>
         {query.isLoading ? (
           <div className="flex justify-center py-10">
             <Loader2 className="h-5 w-5 animate-spin text-muted" />
@@ -74,7 +74,7 @@ export default function FollowList() {
             )}
           </>
         )}
-      </main>
+      </div>
     </>
   );
 }

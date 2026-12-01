@@ -82,7 +82,7 @@ export default function Explore() {
         </div>
       </header>
 
-      <main>
+      <div>
         {isSearching && (status === "pending" || isUsersLoading) && (
           <PostSkeletonLoader />
         )}
@@ -188,7 +188,7 @@ export default function Explore() {
             emptyText=""
           />
         )}
-      </main>
+      </div>
     </>
   );
 }

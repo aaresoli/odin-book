@@ -60,7 +60,7 @@ export default function Bookmarks() {
           </div>
         </div>
       </header>
-      <main>
+      <div>
         {status === "error" && (
           <div className="flex justify-center pt-12 text-sm text-red-400">
             {error?.message || "Could not load bookmarks"}
@@ -79,7 +79,7 @@ export default function Bookmarks() {
             emptyText="No bookmarks yet"
           />
         )}
-      </main>
+      </div>
     </>
   );
 }

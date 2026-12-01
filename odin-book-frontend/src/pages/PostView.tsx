@@ -88,7 +88,7 @@ export default function PostView() {
         </button>
         <h1 className="text-[21px] font-bold text-white">Post</h1>
       </header>
-      <main>
+      <div>
         <Post post={parentPost} isParentPost parentPostId={parentPost.id} />
         {isAuthor && (
           <section className="grid grid-cols-2 gap-3 border-b border-white/10 p-4 text-sm text-muted md:grid-cols-4">
@@ -135,7 +135,7 @@ export default function PostView() {
           endText="No more replies"
           emptyText="No replies yet — be the first!"
         />
-      </main>
+      </div>
     </>
   );
 }

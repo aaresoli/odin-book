@@ -114,7 +114,7 @@ export default function Messages() {
   };
 
   return (
-    <main className="grid min-h-screen grid-cols-1 sm:grid-cols-[280px_1fr]">
+    <div className="grid min-h-screen grid-cols-1 sm:grid-cols-[280px_1fr]">
       <section className="border-r border-white/10">
         <header className="border-b border-white/10 p-4 text-xl font-bold text-white">
           Messages
@@ -341,6 +341,6 @@ export default function Messages() {
           </button>
         </form>
       </section>
-    </main>
+    </div>
   );
 }

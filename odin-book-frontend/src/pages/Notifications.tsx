@@ -103,7 +103,7 @@ export default function Notifications() {
           ))}
         </nav>
       </header>
-      <main>
+      <div>
         <VirtualizedPostList
           items={filtered}
           renderItem={renderNotification}
@@ -113,7 +113,7 @@ export default function Notifications() {
           endText="You're all caught up"
           emptyText="No notifications yet"
         />
-      </main>
+      </div>
     </>
   );
 }

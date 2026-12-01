@@ -115,7 +115,7 @@ export default function Profile() {
         </div>
       </Modal>
 
-      <main>
+      <div>
         <section className="relative">
           <div className="h-56 bg-zinc-800">
             {profile.banner && (
@@ -276,7 +276,7 @@ export default function Profile() {
           endText={`No more ${tab}`}
           emptyText={`@${profile.handler} hasn't posted ${tab} yet`}
         />
-      </main>
+      </div>
     </>
   );
 }
