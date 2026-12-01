@@ -1,0 +1,268 @@
+import express from "express";
+import request from "supertest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { buildApp } from "../../src/app.js";
+import prisma from "../../src/db/prisma.js";
+import { throttle, withRedisLock } from "../../src/lib/locks.js";
+import { createRateLimiter } from "../../src/lib/rateLimitFactory.js";
+import {
+  INSTANCE_ID,
+  getOnlineUsers,
+  publishRealtimeEvent,
+  registerPresence,
+  releasePresence,
+  resetLocalRealtimeState,
+  subscribeToRealtimeEvents,
+  type RealtimeMessage,
+} from "../../src/lib/realtime.js";
+import {
+  disconnectRedis,
+  getReadyCommandClient,
+  initRedis,
+  pingRedis,
+  waitForRedis,
+} from "../../src/lib/redis.js";
+import {
+  FLUSHING_VIEWS_PREFIX,
+  PENDING_VIEWS_KEY,
+  flushPendingViews,
+  getPendingViewCounts,
+  recordPostView,
+} from "../../src/lib/views.js";
+import { consumeTicket, issueTicket } from "../../src/modules/realtime/tickets.js";
+import { createTestUser } from "../helpers.js";
+import { waitUntil } from "./sse.js";
+
+/**
+ * Runs against a real Redis (default: DB index 7 of the local dev Redis). Set TEST_REDIS_URL to
+ * override, or TEST_REDIS_URL=skip to skip.
+ */
+const TEST_REDIS_URL = process.env.TEST_REDIS_URL ?? "redis://localhost:6379/7";
+const enabled = TEST_REDIS_URL !== "skip";
+
+const redis = () => {
+  const client = getReadyCommandClient();
+  if (!client) throw new Error("Redis not ready");
+  return client;
+};
+
+const createPost = async () => {
+  const author = await createTestUser();
+  const post = await prisma.post.create({ data: { authorId: author.id, content: "views" } });
+  return { author, post };
+};
+
+describe.runIf(enabled)("with Redis", () => {
+  beforeAll(async () => {
+    await disconnectRedis();
+    initRedis(TEST_REDIS_URL);
+    expect(await waitForRedis()).toBe(true);
+  });
+
+  beforeEach(async () => {
+    await redis().flushDb();
+  });
+
+  afterEach(() => {
+    resetLocalRealtimeState();
+  });
+
+  afterAll(async () => {
+    await redis().flushDb();
+    await disconnectRedis();
+  });
+
+  describe("view counting", () => {
+    it("dedupes per viewer per hour and skips the author", async () => {
+      const { author, post } = await createPost();
+      const viewer = await createTestUser();
+
+      expect(await recordPostView(post.id, viewer.id, { authorId: author.id })).toBe(true);
+      expect(await recordPostView(post.id, viewer.id, { authorId: author.id })).toBe(false);
+      expect(await recordPostView(post.id, author.id, { authorId: author.id })).toBe(false);
+      expect(await redis().ttl(`view:${post.id}:${viewer.id}`)).toBeGreaterThan(3500);
+      expect((await getPendingViewCounts([post.id])).get(post.id)).toBe(1);
+    });
+
+    it("flushes pending counts into Postgres atomically", async () => {
+      const { post } = await createPost();
+      const viewers = await Promise.all([createTestUser(), createTestUser(), createTestUser()]);
+      for (const viewer of viewers) await recordPostView(post.id, viewer.id);
+
+      expect(await flushPendingViews()).toBe(3);
+      expect((await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).viewCount).toBe(3);
+      expect(await redis().exists(PENDING_VIEWS_KEY)).toBe(0);
+      expect(await redis().keys(`${FLUSHING_VIEWS_PREFIX}*`)).toEqual([]);
+
+      // Views recorded after a flush go to a fresh pending hash and are not lost.
+      const late = await createTestUser();
+      await recordPostView(post.id, late.id);
+      expect(await flushPendingViews()).toBe(1);
+      expect((await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).viewCount).toBe(4);
+
+      // Nothing pending: no-op.
+      expect(await flushPendingViews()).toBe(0);
+    });
+
+    it("recovers counts left in a flushing key by a crashed run and ignores unknown posts", async () => {
+      const { post } = await createPost();
+      await redis().hSet(`${FLUSHING_VIEWS_PREFIX}crashed`, { [post.id]: "5", "00000000-0000-0000-0000-000000000000": "2" });
+      await flushPendingViews();
+      expect((await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).viewCount).toBe(5);
+      expect(await redis().exists(`${FLUSHING_VIEWS_PREFIX}crashed`)).toBe(0);
+    });
+
+    it("runs on a single instance at a time (lock)", async () => {
+      const { post } = await createPost();
+      const viewer = await createTestUser();
+      await recordPostView(post.id, viewer.id);
+      await redis().set("lock:views:flush", "someone-else", { PX: 10_000 });
+      expect(await flushPendingViews()).toBe(0);
+      expect(await redis().hGet(PENDING_VIEWS_KEY, post.id)).toBe("1");
+      await redis().del("lock:views:flush");
+      expect(await flushPendingViews()).toBe(1);
+    });
+  });
+
+  describe("locks and throttles", () => {
+    it("withRedisLock excludes concurrent runners and releases afterwards", async () => {
+      let inner: Awaited<ReturnType<typeof withRedisLock>> | undefined;
+      const outer = await withRedisLock("test", 5_000, async () => {
+        inner = await withRedisLock("test", 5_000, async () => "inner");
+        return "outer";
+      });
+      expect(outer).toEqual({ acquired: true, result: "outer" });
+      expect(inner).toEqual({ acquired: false });
+      expect(await redis().exists("lock:test")).toBe(0);
+    });
+
+    it("throttle allows one call per window", async () => {
+      expect(await throttle("typing:a:b", 1_000)).toBe(true);
+      expect(await throttle("typing:a:b", 1_000)).toBe(false);
+      expect(await throttle("typing:a:c", 1_000)).toBe(true);
+    });
+  });
+
+  describe("tickets", () => {
+    it("are stored hashed in Redis, expire in 60 s and are single-use", async () => {
+      const ticket = await issueTicket("user-1");
+      const keys = await redis().keys("rt:ticket:*");
+      expect(keys).toHaveLength(1);
+      expect(keys[0]).not.toContain(ticket);
+      expect(await redis().ttl(keys[0])).toBeGreaterThan(55);
+      expect(await consumeTicket(ticket)).toBe("user-1");
+      expect(await consumeTicket(ticket)).toBeNull();
+    });
+  });
+
+  describe("pub/sub and presence", () => {
+    it("delivers published events through Redis", async () => {
+      const received: RealtimeMessage[] = [];
+      const unsubscribe = subscribeToRealtimeEvents("user-x", (message) => received.push(message));
+      // The pattern subscription is established asynchronously; publish until it arrives.
+      await waitUntil(async () => {
+        if (received.length === 0) await publishRealtimeEvent("user-x", "message:typing", { fromUserId: "user-y" });
+        await new Promise((r) => setTimeout(r, 30));
+        return received.length > 0;
+      });
+      expect(received[0]).toEqual({ event: "message:typing", payload: { fromUserId: "user-y" } });
+      unsubscribe();
+    });
+
+    it("ref-counts presence across tabs and instances", async () => {
+      expect(await registerPresence("p1")).toBe(true);
+      expect(await registerPresence("p1")).toBe(false);
+      expect(await getOnlineUsers(["p1", "p2"])).toEqual(["p1"]);
+      expect(await releasePresence("p1")).toBe(false);
+      expect(await releasePresence("p1")).toBe(true);
+      expect(await getOnlineUsers(["p1"])).toEqual([]);
+
+      // Another live instance holds a stream for p2 → not "came online" / not "went offline" here.
+      await redis().hSet("presence:user:p2", "other-instance", String(Date.now() + 60_000));
+      expect(await getOnlineUsers(["p2"])).toEqual(["p2"]);
+      expect(await registerPresence("p2")).toBe(false);
+      expect(await redis().hGet("presence:user:p2", INSTANCE_ID)).toBeTruthy();
+      expect(await releasePresence("p2")).toBe(false);
+
+      // A crashed instance's entry expires by timestamp.
+      await redis().hSet("presence:user:p3", "dead-instance", String(Date.now() - 1));
+      expect(await getOnlineUsers(["p3"])).toEqual([]);
+    });
+  });
+
+  describe("rate limiting", () => {
+    it("counts in Redis so limits are shared across instances", async () => {
+      const makeApp = () => {
+        const app = express();
+        app.use(createRateLimiter({ name: "shared-test", windowMs: 60_000, limit: 2 }));
+        app.get("/", (_req, res) => {
+          res.json({ ok: true });
+        });
+        return app;
+      };
+      const one = makeApp();
+      const two = makeApp();
+      expect((await request(one).get("/")).status).toBe(200);
+      expect((await request(two).get("/")).status).toBe(200);
+      expect((await request(one).get("/")).status).toBe(429);
+      expect((await redis().keys("rl:shared-test:*")).length).toBe(1);
+    });
+  });
+
+  it("/health/ready reports Redis ok", async () => {
+    const res = await request(buildApp()).get("/health/ready");
+    expect(res.body).toEqual({ status: "ok", db: "ok", redis: "ok" });
+  });
+});
+
+describe("with Redis configured but unreachable", () => {
+  beforeAll(async () => {
+    await disconnectRedis();
+    initRedis("redis://127.0.0.1:1");
+  });
+
+  afterAll(async () => {
+    resetLocalRealtimeState();
+    await disconnectRedis();
+  });
+
+  it("degrades instead of failing", async () => {
+    expect(getReadyCommandClient()).toBeNull();
+    expect(await pingRedis()).toBe("error");
+
+    const { post } = await createPost();
+    const viewer = await createTestUser();
+    expect(await recordPostView(post.id, viewer.id)).toBe(false);
+    expect(await flushPendingViews()).toBe(0);
+
+    // Realtime falls back to in-process delivery.
+    const received: RealtimeMessage[] = [];
+    const unsubscribe = subscribeToRealtimeEvents("local-user", (m) => received.push(m));
+    await publishRealtimeEvent("local-user", "notification", { notificationId: "n" });
+    expect(received).toHaveLength(1);
+    unsubscribe();
+
+    // Tickets and throttles use memory.
+    const ticket = await issueTicket("local-user");
+    expect(await consumeTicket(ticket)).toBe("local-user");
+    expect(await throttle("k", 1_000)).toBe(true);
+    expect(await throttle("k", 1_000)).toBe(false);
+
+    // Rate limiting still works (memory) and never 500s.
+    const app = express();
+    app.use(createRateLimiter({ name: "down-test", windowMs: 60_000, limit: 1 }));
+    app.get("/", (_req, res) => {
+      res.json({ ok: true });
+    });
+    expect((await request(app).get("/")).status).toBe(200);
+    expect((await request(app).get("/")).status).toBe(429);
+
+    // The API keeps serving; readiness reports Redis as degraded but stays 200.
+    const api = buildApp({ rateLimits: true });
+    const ready = await request(api).get("/health/ready");
+    expect(ready.status).toBe(200);
+    expect(ready.body).toEqual({ status: "degraded", db: "ok", redis: "error" });
+    const login = await request(api).post("/api/auth/login").send({ email: "x@example.com", password: "whatever1" });
+    expect(login.status).toBe(401);
+  });
+});

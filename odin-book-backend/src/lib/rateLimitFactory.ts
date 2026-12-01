@@ -57,7 +57,12 @@ export class FallbackStore implements Store {
 
   init(options: Options): void {
     this.memory.init(options);
-    this.redis.init(options);
+    // RedisStore.init eagerly loads its Lua scripts; when Redis is down at boot that promise
+    // rejects. The store reloads scripts on first use, so the failure only needs swallowing
+    // (an unhandled rejection would crash the process).
+    Promise.resolve(this.redis.init(options)).catch((error: unknown) => {
+      logger.debug({ err: error }, "Rate-limit scripts not loaded yet; will load on first use");
+    });
   }
 
   private useRedis(): boolean {
