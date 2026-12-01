@@ -88,7 +88,6 @@ export default function LeftSidebar({ onOpenShortcuts }: LeftSidebarProps) {
 
       <DropdownMenu.Root>
         <DropdownMenu.Trigger
-          aria-label={`Account menu for ${user.username}`}
           title="Account"
           className="mb-3 mt-4 flex w-full items-center justify-center gap-3 rounded-full p-2 text-left transition-colors hover:bg-white/[0.08] data-[state=open]:bg-white/[0.08] xl:justify-start xl:p-3"
         >
@@ -103,8 +102,9 @@ export default function LeftSidebar({ onOpenShortcuts }: LeftSidebarProps) {
           ) : (
             <AvatarIcon size={40} />
           )}
-          <span className="hidden min-w-0 flex-1 flex-col leading-tight xl:flex">
-            <span className="truncate text-[15px] font-bold text-fg">{user.username}</span>
+          <span className="sr-only">Account menu, </span>
+          <span className="sr-only min-w-0 flex-1 flex-col leading-tight xl:not-sr-only xl:flex">
+            <span className="truncate text-[15px] font-bold text-fg">{user.username}</span>{" "}
             <span className="truncate text-[15px] text-muted">{formatHandle(user.handler)}</span>
           </span>
           <MoreHorizontal size={18} aria-hidden="true" className="hidden shrink-0 text-fg xl:block" />
