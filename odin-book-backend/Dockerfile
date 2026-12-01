@@ -6,9 +6,7 @@
 # upsert are a separate one-shot step (Fly `release_command`, compose `migrate`
 # service):  node_modules/.bin/prisma migrate deploy && node dist/odin-book-backend/scripts/ensure-demo-user.js
 
-ARG NODE_IMAGE=node:22.23-alpine
-
-FROM ${NODE_IMAGE} AS deps
+FROM node:22.23-alpine AS deps
 RUN apk add --no-cache openssl
 WORKDIR /app/odin-book-backend
 COPY odin-book-backend/package.json odin-book-backend/package-lock.json ./
@@ -28,7 +26,7 @@ RUN npx prisma generate \
   && npm prune --omit=dev --no-audit --no-fund \
   && npm cache clean --force
 
-FROM ${NODE_IMAGE} AS runtime
+FROM node:22.23-alpine AS runtime
 RUN apk add --no-cache openssl tini
 ENV NODE_ENV=production \
     PORT=3000 \

@@ -4,10 +4,7 @@
 #     --build-arg VITE_API_URL=https://api.example.com -t odin-book-web .
 # Runtime env: API_ORIGIN (optional; defaults to the VITE_API_URL origin) — see docs/deployment.md.
 
-ARG NODE_IMAGE=node:22.23-alpine
-ARG NGINX_IMAGE=nginxinc/nginx-unprivileged:1.29-alpine
-
-FROM ${NODE_IMAGE} AS deps
+FROM node:22.23-alpine AS deps
 WORKDIR /app/odin-book-frontend
 COPY odin-book-frontend/package.json odin-book-frontend/package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
@@ -29,7 +26,7 @@ WORKDIR /app/odin-book-frontend
 RUN npm run build \
   && node -e 'console.log(new URL(process.env.VITE_API_URL).origin)' > /tmp/api-origin
 
-FROM ${NGINX_IMAGE} AS runtime
+FROM nginxinc/nginx-unprivileged:1.29-alpine AS runtime
 # Our server block replaces the stock one; it is rendered from a template at start.
 USER root
 RUN rm -f /etc/nginx/conf.d/default.conf
