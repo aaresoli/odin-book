@@ -1,0 +1,36 @@
+#!/bin/sh
+# Sourced by the nginx image's /docker-entrypoint.sh before templates are rendered.
+# Computes the variables used by security-headers.conf.template:
+#   API_ORIGIN  – origin(s) of the API (space-separated). Defaults to the origin of the
+#                 VITE_API_URL the bundle was built with (/etc/nginx/odin/api-origin).
+#   CSP_UPGRADE – "; upgrade-insecure-requests" when every API origin is https
+#                 (override with CSP_UPGRADE_INSECURE_REQUESTS=on|off).
+# Exits non-zero (container fails to start) on an invalid value rather than serving
+# a broken policy.
+
+if [ -z "${API_ORIGIN:-}" ] && [ -r /etc/nginx/odin/api-origin ]; then
+  API_ORIGIN=$(cat /etc/nginx/odin/api-origin)
+fi
+
+if [ -z "${API_ORIGIN:-}" ]; then
+  echo "10-odin-csp: ERROR: API_ORIGIN is empty" >&2
+  exit 1
+fi
+
+all_https=1
+for origin in $API_ORIGIN; do
+  if ! printf '%s' "$origin" | grep -Eq '^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?$'; then
+    echo "10-odin-csp: ERROR: invalid API_ORIGIN entry '$origin' (expected scheme://host[:port], no path)" >&2
+    exit 1
+  fi
+  case "$origin" in https://*) ;; *) all_https=0 ;; esac
+done
+
+case "${CSP_UPGRADE_INSECURE_REQUESTS:-auto}" in
+  on) CSP_UPGRADE="; upgrade-insecure-requests" ;;
+  off) CSP_UPGRADE="" ;;
+  *) if [ "$all_https" = 1 ]; then CSP_UPGRADE="; upgrade-insecure-requests"; else CSP_UPGRADE=""; fi ;;
+esac
+
+export API_ORIGIN CSP_UPGRADE
+echo "10-odin-csp: connect-src API origin(s): $API_ORIGIN"

@@ -1,0 +1,10 @@
+# Security headers for the SPA. ${API_ORIGIN} and ${CSP_UPGRADE} are set by
+# /docker-entrypoint.d/10-odin-csp.envsh before templates are rendered.
+# Keep the policy in sync with odin-book-frontend/vercel.json
+# (.github/scripts/check-csp.mjs fails CI when they drift).
+add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://res.cloudinary.com https://images.unsplash.com https://*.giphy.com; media-src 'self' blob: https://res.cloudinary.com https://*.giphy.com; connect-src 'self' ${API_ORIGIN} https://api.cloudinary.com https://api.giphy.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'${CSP_UPGRADE}" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header X-Frame-Options "DENY" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+add_header Cross-Origin-Opener-Policy "same-origin" always;
