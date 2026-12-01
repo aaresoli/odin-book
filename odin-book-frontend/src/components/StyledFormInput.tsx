@@ -25,14 +25,14 @@ const StyledFormInput = ({
   return (
     <div
       className={`mt-6 flex flex-col rounded-md border px-3 py-1 transition-colors duration-200 ${
-        isFocused ? "border-btn-blue" : "border-white/20"
+        isFocused ? "border-accent" : "border-white/20"
       } ${isTextArea ? "h-20" : "h-14"} ${error ? "border-red-500" : ""}`}
     >
       <div className="flex justify-between">
         <label
           htmlFor={id}
           className={`transition-colors duration-200 ${
-            isFocused ? "text-btn-blue" : "text-white/40"
+            isFocused ? "text-accent" : "text-white/40"
           }`}
         >
           {label}

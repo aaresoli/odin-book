@@ -12,15 +12,15 @@ interface NotificationProps {
 const renderIcon = (type: NotificationType) => {
   switch (type) {
     case "LIKE":
-      return <Heart stroke="#F91880" fill="#F91880" size={26} aria-label="Like" />;
+      return <Heart className="text-like" stroke="currentColor" fill="currentColor" size={26} aria-label="Like" />;
     case "REPOST":
-      return <Repeat2 stroke="#00BA7C" size={28} aria-label="Repost" />;
+      return <Repeat2 className="text-repost" stroke="currentColor" size={28} aria-label="Repost" />;
     case "FOLLOW":
-      return <UserPlus stroke="#1A8BD6" fill="#1A8BD6" size={28} aria-label="Follow" />;
+      return <UserPlus className="text-accent" stroke="currentColor" fill="currentColor" size={28} aria-label="Follow" />;
     case "REPLY":
-      return <MessageCircle stroke="#1A8BD6" size={26} aria-label="Reply" />;
+      return <MessageCircle className="text-accent" stroke="currentColor" size={26} aria-label="Reply" />;
     case "MENTION":
-      return <AtSign stroke="#1A8BD6" size={26} aria-label="Mention" />;
+      return <AtSign className="text-accent" stroke="currentColor" size={26} aria-label="Mention" />;
     default:
       return null;
   }
@@ -41,11 +41,11 @@ function Notification({ n }: NotificationProps) {
   return (
     <Link
       to={endpoint(n)}
-      className={`block focus:outline-none focus:ring-2 focus:ring-btn-blue ${
-        n.isRead ? "" : "bg-btn-blue/[0.06]"
+      className={`block focus:outline-none focus:ring-2 focus:ring-accent ${
+        n.isRead ? "" : "bg-accent/[0.06]"
       }`}
     >
-      <article className="flex flex-col gap-2 border-b border-white/20 py-3 hover:bg-post-hover">
+      <article className="flex flex-col gap-2 border-b border-white/20 py-3 hover:bg-surface">
         <div className="flex items-center gap-2 pl-7">
           {renderIcon(n.type)}
           {user.avatar ? (
@@ -60,11 +60,11 @@ function Notification({ n }: NotificationProps) {
             <AvatarIcon size={40} />
           )}
           <span className="ml-1 text-sm font-semibold text-white">{user.username}</span>
-          <span className="ml-1 text-sm text-gray-secondary">{formatHandle(user.handler)}</span>
+          <span className="ml-1 text-sm text-muted">{formatHandle(user.handler)}</span>
         </div>
-        <div className="pl-16 text-[15px] text-second-gray">{n.content}</div>
+        <div className="pl-16 text-[15px] text-fg">{n.content}</div>
         {n.post?.content && (
-          <div className="break-words pl-16 pr-16 text-sm text-gray-secondary">
+          <div className="break-words pl-16 pr-16 text-sm text-muted">
             {n.post.content}
           </div>
         )}

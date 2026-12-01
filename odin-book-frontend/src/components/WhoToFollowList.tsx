@@ -48,7 +48,7 @@ const WhoToFollowList = ({ data, isLoading }: WhoToFollowListProps) => {
                 <span className="truncate text-sm font-bold text-white hover:underline">
                   {u.username}
                 </span>
-                <span className="truncate text-sm text-gray-secondary">
+                <span className="truncate text-sm text-muted">
                   {formatHandle(u.handler)}
                 </span>
               </div>

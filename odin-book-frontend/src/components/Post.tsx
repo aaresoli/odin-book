@@ -106,7 +106,7 @@ const Post = ({
             key={`${chunk}-${index}`}
             to={`/tag/${encodeURIComponent(tag)}`}
             onClick={(event) => event.stopPropagation()}
-            className="text-btn-blue hover:underline"
+            className="link-inline"
           >
             {chunk}
           </Link>
@@ -121,7 +121,7 @@ const Post = ({
             key={`${chunk}-${index}`}
             to={`/${handle}`}
             onClick={(event) => event.stopPropagation()}
-            className="text-btn-blue hover:underline"
+            className="link-inline"
           >
             {chunk}
           </Link>
@@ -177,18 +177,18 @@ const Post = ({
       <Link
         to={`/${post.quotedPost.author.handler}/status/${post.quotedPost.id}`}
         onClick={(event) => event.stopPropagation()}
-        className="mt-3 block rounded-2xl border border-white/15 p-3 hover:bg-post-hover"
+        className="mt-3 block rounded-2xl border border-white/15 p-3 hover:bg-surface"
       >
         <div className="mb-2 flex items-center gap-2 text-sm">
           <span className="font-semibold text-white">
             {post.quotedPost.author.username}
           </span>
-          <span className="text-gray-secondary">
+          <span className="text-muted">
             {formatHandle(post.quotedPost.author.handler)}
           </span>
         </div>
         {post.quotedPost.content && (
-          <p className="break-words text-[15px] text-second-gray">
+          <p className="break-words text-[15px] text-fg">
             {post.quotedPost.content}
           </p>
         )}
@@ -220,7 +220,7 @@ const Post = ({
         initialIndex={lightbox.index}
       />
       {post.content && (
-        <p className="break-words text-[15.5px] leading-snug text-second-gray">
+        <p className="break-words text-[15.5px] leading-snug text-fg">
           {richContent}
         </p>
       )}
@@ -240,11 +240,11 @@ const Post = ({
   );
 
   const renderInteractionButtons = () => (
-    <div className="mt-2 flex items-center justify-between text-gray-secondary">
+    <div className="mt-2 flex items-center justify-between text-muted">
       <button
         type="button"
         aria-label={`Reply, ${counts.replies} replies`}
-        className="group flex items-center gap-1 rounded-full p-2 transition hover:bg-blue-hover hover:text-btn-blue"
+        className="group flex items-center gap-1 rounded-full p-2 transition hover:bg-accent-soft hover:text-accent"
         onClick={(event) => {
           event.preventDefault();
           event.stopPropagation();
@@ -259,8 +259,8 @@ const Post = ({
         type="button"
         aria-label={`Repost, ${counts.reposts} reposts`}
         aria-pressed={isRepostedByUser}
-        className={`group flex items-center gap-1 rounded-full p-2 transition hover:bg-repost-hover hover:text-repost-green ${
-          isRepostedByUser ? "text-repost-green" : ""
+        className={`group flex items-center gap-1 rounded-full p-2 transition hover:bg-repost-soft hover:text-repost ${
+          isRepostedByUser ? "text-repost" : ""
         }`}
         onClick={(e) => handleInteraction(e, "reposts")}
       >
@@ -272,8 +272,8 @@ const Post = ({
         type="button"
         aria-label={`Like, ${counts.likes} likes`}
         aria-pressed={isLikedByUser}
-        className={`group flex items-center gap-1 rounded-full p-2 transition hover:bg-red-like-hover hover:text-red-like ${
-          isLikedByUser ? "text-red-like" : ""
+        className={`group flex items-center gap-1 rounded-full p-2 transition hover:bg-like-soft hover:text-like ${
+          isLikedByUser ? "text-like" : ""
         }`}
         onClick={(e) => handleInteraction(e, "likes")}
       >
@@ -289,8 +289,8 @@ const Post = ({
         type="button"
         aria-label={`Bookmark, ${counts.bookmarks} bookmarks`}
         aria-pressed={isBookmarkedByUser}
-        className={`group flex items-center gap-1 rounded-full p-2 transition hover:bg-blue-hover hover:text-blue-bookmark ${
-          isBookmarkedByUser ? "text-blue-bookmark" : ""
+        className={`group flex items-center gap-1 rounded-full p-2 transition hover:bg-accent-soft hover:text-accent ${
+          isBookmarkedByUser ? "text-accent" : ""
         }`}
         onClick={(e) => handleInteraction(e, "bookmarks")}
       >
@@ -304,7 +304,7 @@ const Post = ({
       <button
         type="button"
         aria-label="Quote post"
-        className="rounded-full p-2 transition hover:bg-blue-hover hover:text-blue-bookmark"
+        className="rounded-full p-2 transition hover:bg-accent-soft hover:text-accent"
         onClick={(event) => {
           event.preventDefault();
           event.stopPropagation();
@@ -318,7 +318,7 @@ const Post = ({
         <button
           type="button"
           aria-label="Report post"
-          className="rounded-full p-2 transition hover:bg-red-like-hover hover:text-red-like"
+          className="rounded-full p-2 transition hover:bg-like-soft hover:text-like"
           onClick={(event) => {
             event.preventDefault();
             event.stopPropagation();
@@ -335,7 +335,7 @@ const Post = ({
   );
 
   const repostHeader = (isRepostedByUser || isRepostedByProfileUser) && (
-    <div className="flex items-center gap-1 px-4 pt-2 text-[13px] text-gray-secondary">
+    <div className="flex items-center gap-1 px-4 pt-2 text-[13px] text-muted">
       <Repeat2 color="currentColor" size={15} />
       <span>
         {isRepostedByProfileUser && profile
@@ -370,7 +370,7 @@ const Post = ({
             <span className="font-bold leading-tight hover:underline">
               {post.author.username}
             </span>
-            <span className="text-sm leading-tight text-gray-secondary">
+            <span className="text-sm leading-tight text-muted">
               {formatHandle(post.author.handler)}
             </span>
           </Link>
@@ -386,7 +386,7 @@ const Post = ({
         </div>
 
         {renderPostContent()}
-        <section className="mt-3 border-b border-white/10 pb-3 text-sm text-gray-secondary">
+        <section className="mt-3 border-b border-white/10 pb-3 text-sm text-muted">
           <span>{formatPostTimestamp(post.createdAt)}</span>
           {post.viewCount !== undefined && (
             <span className="ml-2 inline-flex items-center gap-1">
@@ -410,7 +410,7 @@ const Post = ({
       role="link"
       tabIndex={0}
       aria-label={`Post by ${post.author.username}`}
-      className="cursor-pointer border-b border-white/10 hover:bg-post-hover focus-visible:bg-post-hover"
+      className="cursor-pointer border-b border-white/10 hover:bg-surface focus-visible:bg-surface"
     >
       {repostHeader}
       <div className="flex gap-3 p-4 pb-2">
@@ -442,10 +442,10 @@ const Post = ({
               <span className="truncate font-semibold hover:underline">
                 {post.author.username}
               </span>
-              <span className="ml-1 truncate text-gray-secondary">
+              <span className="ml-1 truncate text-muted">
                 {formatHandle(post.author.handler)}
               </span>
-              <span className="ml-1 truncate text-gray-secondary">
+              <span className="ml-1 truncate text-muted">
                 · {formatTimeDifference(post.createdAt)}
               </span>
             </Link>

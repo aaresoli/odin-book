@@ -39,7 +39,7 @@ const PostInteractorsSheet = ({
       <div className="mt-4 max-h-[60vh] overflow-y-auto">
         {query.isLoading ? (
           <div className="flex justify-center py-10">
-            <Loader2 className="h-5 w-5 animate-spin text-gray-secondary" />
+            <Loader2 className="h-5 w-5 animate-spin text-muted" />
           </div>
         ) : (
           <>
@@ -48,7 +48,7 @@ const PostInteractorsSheet = ({
               <button
                 type="button"
                 onClick={() => query.fetchNextPage()}
-                className="x-btn-secondary mx-auto my-4 flex"
+                className="btn-secondary mx-auto my-4 flex"
                 disabled={query.isFetchingNextPage}
               >
                 {query.isFetchingNextPage ? "Loading..." : "Load more"}

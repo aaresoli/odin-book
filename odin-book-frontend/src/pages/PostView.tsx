@@ -91,7 +91,7 @@ export default function PostView() {
       <main>
         <Post post={parentPost} isParentPost parentPostId={parentPost.id} />
         {isAuthor && (
-          <section className="grid grid-cols-2 gap-3 border-b border-white/10 p-4 text-sm text-gray-secondary md:grid-cols-4">
+          <section className="grid grid-cols-2 gap-3 border-b border-white/10 p-4 text-sm text-muted md:grid-cols-4">
             <AnalyticsCard
               Icon={BarChart3}
               label="Views"
@@ -152,7 +152,7 @@ const AnalyticsCard = ({ Icon, label, value, onClick }: AnalyticsCardProps) => {
     "rounded-2xl border border-white/10 p-3 text-left transition hover:border-white/25";
   const content = (
     <>
-      <div className="flex items-center gap-2 text-xs uppercase tracking-wide text-gray-secondary">
+      <div className="flex items-center gap-2 text-xs uppercase tracking-wide text-muted">
         <Icon size={14} />
         {label}
       </div>

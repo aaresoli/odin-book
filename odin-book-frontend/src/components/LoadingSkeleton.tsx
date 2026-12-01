@@ -36,7 +36,7 @@ const ProfileHeaderSkeleton = () => {
         <button
           type="button"
           aria-label="Go back"
-          className="cursor-pointer rounded-full p-2 hover:scale-110 hover:bg-gray-hover"
+          className="cursor-pointer rounded-full p-2 hover:scale-110 hover:bg-surface-hover"
           onClick={() => navigate(-1)}
         >
           <ArrowLeft color="white" size={20} />

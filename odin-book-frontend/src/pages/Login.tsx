@@ -49,7 +49,7 @@ export default function Login() {
           Don&apos;t have an account?{" "}
           <Link
             to="/sign-up"
-            className="font-semibold text-btn-blue hover:underline"
+            className="font-semibold text-accent hover:underline"
           >
             Sign up
           </Link>
@@ -65,7 +65,7 @@ export default function Login() {
         noValidate
       >
         <div>
-          <label htmlFor="email" className="text-sm text-gray-secondary">
+          <label htmlFor="email" className="text-sm text-muted">
             Email
           </label>
           <input
@@ -75,7 +75,7 @@ export default function Login() {
             onChange={(event) => setEmail(event.target.value)}
             placeholder="you@example.com"
             autoComplete="email"
-            className={`mt-1 w-full rounded-lg border bg-zinc-900/60 px-4 py-3 text-sm text-white outline-none transition focus:border-btn-blue ${
+            className={`mt-1 w-full rounded-lg border bg-zinc-900/60 px-4 py-3 text-sm text-white outline-none transition focus:border-accent ${
               errors.email ? "border-red-500" : "border-white/10"
             }`}
           />
@@ -84,7 +84,7 @@ export default function Login() {
           )}
         </div>
         <div>
-          <label htmlFor="password" className="text-sm text-gray-secondary">
+          <label htmlFor="password" className="text-sm text-muted">
             Password
           </label>
           <input
@@ -94,7 +94,7 @@ export default function Login() {
             onChange={(event) => setPassword(event.target.value)}
             placeholder="••••••••"
             autoComplete="current-password"
-            className={`mt-1 w-full rounded-lg border bg-zinc-900/60 px-4 py-3 text-sm text-white outline-none transition focus:border-btn-blue ${
+            className={`mt-1 w-full rounded-lg border bg-zinc-900/60 px-4 py-3 text-sm text-white outline-none transition focus:border-accent ${
               errors.password ? "border-red-500" : "border-white/10"
             }`}
           />
@@ -111,7 +111,7 @@ export default function Login() {
         )}
         <button
           type="submit"
-          className="x-btn-primary w-full justify-center py-3 text-base"
+          className="btn-primary w-full justify-center py-3 text-base"
           disabled={loading}
         >
           {loading ? (
@@ -124,7 +124,7 @@ export default function Login() {
         </button>
         <button
           type="button"
-          className="x-btn-secondary w-full justify-center py-3 text-base"
+          className="btn-secondary w-full justify-center py-3 text-base"
           disabled={loading}
           onClick={() => submit({ email: "demo@example.com", password: "123456789" })}
         >

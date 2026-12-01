@@ -38,7 +38,7 @@ const ToggleFollowButton = ({ isFollowing, user }: ToggleFollowButtonProps) => {
       className={`w-24 rounded-full border px-4 py-1.5 text-sm font-bold transition-colors ${
         hovering
           ? "border-red-700 bg-red-950/20 text-red-500"
-          : "border-gray-secondary bg-black text-white"
+          : "border-muted bg-black text-white"
       }`}
     >
       {hovering ? "Unfollow" : "Following"}

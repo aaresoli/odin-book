@@ -44,7 +44,7 @@ export default function HashtagFeed() {
         </button>
         <div className="flex flex-col">
           <h1 className="text-[21px] font-bold text-white">#{tag}</h1>
-          <span className="text-[13px] text-gray-secondary">
+          <span className="text-[13px] text-muted">
             Hashtag · Trending posts
           </span>
         </div>

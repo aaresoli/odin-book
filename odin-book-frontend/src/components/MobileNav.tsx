@@ -18,7 +18,7 @@ const NavIcon = ({ Icon, to, label }: NavIconProps) => (
     aria-label={label}
     className={({ isActive }) =>
       `flex flex-col items-center text-xs ${
-        isActive ? "text-white" : "text-gray-secondary"
+        isActive ? "text-white" : "text-muted"
       }`
     }
   >
@@ -45,7 +45,7 @@ export default function MobileNav() {
         <button
           type="button"
           aria-label="New post"
-          className="fixed bottom-20 right-4 z-30 rounded-full bg-btn-blue p-3 text-white shadow-lg hover:bg-btn-blue/90"
+          className="fixed bottom-20 right-4 z-30 rounded-full bg-accent p-3 text-white shadow-lg hover:bg-accent/90"
           onClick={() => openComposer()}
         >
           <Feather size={20} />

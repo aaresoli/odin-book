@@ -97,7 +97,7 @@ export default function Profile() {
           <h1 className="text-[21px] font-bold leading-tight text-white">
             {profile.username}
           </h1>
-          <span className="text-[13px] leading-tight text-gray-secondary">
+          <span className="text-[13px] leading-tight text-muted">
             {profile._count.posts ?? 0} posts
           </span>
         </div>
@@ -147,7 +147,7 @@ export default function Profile() {
               <button
                 type="button"
                 onClick={() => setEditing(true)}
-                className="x-btn-secondary"
+                className="btn-secondary"
               >
                 Edit profile
               </button>
@@ -155,7 +155,7 @@ export default function Profile() {
               <>
                 <button
                   type="button"
-                  className="x-btn-secondary"
+                  className="btn-secondary"
                   onClick={() =>
                     muteMutation.mutate({
                       userId: profile.id,
@@ -167,7 +167,7 @@ export default function Profile() {
                 </button>
                 <button
                   type="button"
-                  className="x-btn-secondary"
+                  className="btn-secondary"
                   onClick={() =>
                     blockMutation.mutate({
                       userId: profile.id,
@@ -179,7 +179,7 @@ export default function Profile() {
                 </button>
                 <button
                   type="button"
-                  className="x-btn-secondary"
+                  className="btn-secondary"
                   onClick={() =>
                     reportMutation.mutate({
                       userId: profile.id,
@@ -200,10 +200,10 @@ export default function Profile() {
 
           <div className="leading-tight">
             <h2 className="text-[22px] font-bold">{profile.username}</h2>
-            <div className="flex items-center gap-2 text-[15px] text-gray-secondary">
+            <div className="flex items-center gap-2 text-[15px] text-muted">
               <span>{formatHandle(profile.handler)}</span>
               {!currentUser && profile.following.length > 0 && (
-                <span className="rounded-sm bg-[#202327] p-0.5 text-[11.5px] text-gray-secondary">
+                <span className="rounded-sm bg-surface-raised p-0.5 text-[11.5px] text-muted">
                   Follows you
                 </span>
               )}
@@ -215,7 +215,7 @@ export default function Profile() {
           )}
 
           {profile.createdAt && (
-            <div className="flex items-center gap-1 text-sm text-gray-secondary">
+            <div className="flex items-center gap-1 text-sm text-muted">
               <CalendarDays size={16} />
               <span>{formatJoinDate(profile.createdAt)}</span>
             </div>
@@ -229,7 +229,7 @@ export default function Profile() {
               <span className="font-bold text-white">
                 {profile._count.following}
               </span>{" "}
-              <span className="text-gray-secondary">Following</span>
+              <span className="text-muted">Following</span>
             </Link>
             <Link
               to={`/${profile.handler}/followers`}
@@ -238,7 +238,7 @@ export default function Profile() {
               <span className="font-bold text-white">
                 {profile._count.followers}
               </span>{" "}
-              <span className="text-gray-secondary">Followers</span>
+              <span className="text-muted">Followers</span>
             </Link>
           </div>
         </section>
@@ -256,12 +256,12 @@ export default function Profile() {
               aria-selected={tab === id}
               onClick={() => setTab(id)}
               className={`relative h-12 transition hover:bg-white/5 ${
-                tab === id ? "font-bold text-white" : "text-gray-secondary"
+                tab === id ? "font-bold text-white" : "text-muted"
               }`}
             >
               {label}
               {tab === id && (
-                <span className="absolute inset-x-1/4 bottom-0 h-1 rounded-full bg-btn-blue" />
+                <span className="absolute inset-x-1/4 bottom-0 h-1 rounded-full bg-accent" />
               )}
             </button>
           ))}

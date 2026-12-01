@@ -72,7 +72,7 @@ export default function SignUp() {
           Already have an account?{" "}
           <Link
             to="/login"
-            className="font-semibold text-btn-blue hover:underline"
+            className="font-semibold text-accent hover:underline"
           >
             Sign in
           </Link>
@@ -82,15 +82,15 @@ export default function SignUp() {
       <form className="space-y-4" onSubmit={handleSubmit} noValidate>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor="handler" className="text-sm text-gray-secondary">
+            <label htmlFor="handler" className="text-sm text-muted">
               Handle
             </label>
             <div
-              className={`mt-1 flex rounded-lg border bg-zinc-900/60 transition focus-within:border-btn-blue ${
+              className={`mt-1 flex rounded-lg border bg-zinc-900/60 transition focus-within:border-accent ${
                 errors.handler ? "border-red-500" : "border-white/10"
               }`}
             >
-              <span className="flex items-center px-3 text-gray-secondary">@</span>
+              <span className="flex items-center px-3 text-muted">@</span>
               <input
                 id="handler"
                 name="handler"
@@ -106,7 +106,7 @@ export default function SignUp() {
             )}
           </div>
           <div>
-            <label htmlFor="username" className="text-sm text-gray-secondary">
+            <label htmlFor="username" className="text-sm text-muted">
               Display name
             </label>
             <input
@@ -116,7 +116,7 @@ export default function SignUp() {
               onChange={handleChange}
               placeholder="Bloo Tao"
               autoComplete="name"
-              className={`mt-1 w-full rounded-lg border bg-zinc-900/60 px-3 py-3 text-sm text-white outline-none transition focus:border-btn-blue ${
+              className={`mt-1 w-full rounded-lg border bg-zinc-900/60 px-3 py-3 text-sm text-white outline-none transition focus:border-accent ${
                 errors.username ? "border-red-500" : "border-white/10"
               }`}
             />
@@ -127,7 +127,7 @@ export default function SignUp() {
         </div>
 
         <div>
-          <label htmlFor="email" className="text-sm text-gray-secondary">
+          <label htmlFor="email" className="text-sm text-muted">
             Email
           </label>
           <input
@@ -138,7 +138,7 @@ export default function SignUp() {
             onChange={handleChange}
             placeholder="bloo@tao.com"
             autoComplete="email"
-            className={`mt-1 w-full rounded-lg border bg-zinc-900/60 px-3 py-3 text-sm text-white outline-none transition focus:border-btn-blue ${
+            className={`mt-1 w-full rounded-lg border bg-zinc-900/60 px-3 py-3 text-sm text-white outline-none transition focus:border-accent ${
               errors.email ? "border-red-500" : "border-white/10"
             }`}
           />
@@ -148,7 +148,7 @@ export default function SignUp() {
         </div>
 
         <div>
-          <label htmlFor="password" className="text-sm text-gray-secondary">
+          <label htmlFor="password" className="text-sm text-muted">
             Password
           </label>
           <input
@@ -159,7 +159,7 @@ export default function SignUp() {
             onChange={handleChange}
             placeholder="At least 8 characters"
             autoComplete="new-password"
-            className={`mt-1 w-full rounded-lg border bg-zinc-900/60 px-3 py-3 text-sm text-white outline-none transition focus:border-btn-blue ${
+            className={`mt-1 w-full rounded-lg border bg-zinc-900/60 px-3 py-3 text-sm text-white outline-none transition focus:border-accent ${
               errors.password ? "border-red-500" : "border-white/10"
             }`}
           />
@@ -177,7 +177,7 @@ export default function SignUp() {
         <button
           type="submit"
           disabled={loading}
-          className="x-btn-primary w-full justify-center py-3 text-base"
+          className="btn-primary w-full justify-center py-3 text-base"
         >
           {loading ? (
             <>

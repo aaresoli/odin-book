@@ -25,7 +25,7 @@ function RouteErrorPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-black p-6 text-center text-white">
       <h1 className="text-2xl font-semibold">{message}</h1>
-      <p className="text-sm text-gray-secondary">
+      <p className="text-sm text-muted">
         Try refreshing or head back to the timeline.
       </p>
       {detail && (

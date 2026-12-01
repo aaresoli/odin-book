@@ -45,8 +45,7 @@ const SearchBar = () => {
         </label>
         <Search
           size={17}
-          className="absolute left-3 top-4"
-          color={showDropdown ? "#1d9bf0" : "#71767B"}
+          className={`absolute left-3 top-4 ${showDropdown ? "text-accent" : "text-muted"}`}
         />
         <input
           id="users"
@@ -57,7 +56,7 @@ const SearchBar = () => {
           onChange={(event) => setFilter(event.target.value)}
           onFocus={() => setShowDropdown(true)}
           placeholder="Search"
-          className="h-12 w-full rounded-full border border-[#202327] bg-[#202327] px-9 text-base text-white outline-none placeholder:text-gray-secondary focus:border-btn-blue focus:bg-black"
+          className="h-12 w-full rounded-full border border-surface-raised bg-surface-raised px-9 text-base text-white outline-none placeholder:text-muted focus:border-accent focus:bg-black"
         />
       </form>
 
@@ -100,7 +99,7 @@ const SearchBar = () => {
                               className="h-10 w-10 rounded-full object-cover"
                             />
                           ) : (
-                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-base text-gray-secondary">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-base text-muted">
                               {u.username[0]}
                             </div>
                           )}
@@ -109,7 +108,7 @@ const SearchBar = () => {
                           <span className="text-sm font-bold text-white hover:underline">
                             {u.username}
                           </span>
-                          <span className="text-sm text-gray-secondary">
+                          <span className="text-sm text-muted">
                             {formatHandle(u.handler)}
                           </span>
                         </div>
@@ -118,13 +117,13 @@ const SearchBar = () => {
                   </li>
                 ))}
                 {filteredUsers.length === 0 && (
-                  <li className="px-4 py-4 text-sm text-gray-secondary">
+                  <li className="px-4 py-4 text-sm text-muted">
                     No people matched. Try the full search for posts and hashtags.
                   </li>
                 )}
               </>
             ) : (
-              <span className="flex h-24 p-5 text-sm text-gray-secondary">
+              <span className="flex h-24 p-5 text-sm text-muted">
                 Type at least 2 characters to search for people, posts, or keywords
               </span>
             )}

@@ -24,8 +24,8 @@ const ActionButton = ({
     type={type}
     onClick={onClick}
     className={cn(
-      "flex w-full items-center justify-center rounded-full bg-x-white px-4 py-2 font-bold text-black transition duration-200",
-      "hover:bg-x-white/80 disabled:cursor-not-allowed disabled:opacity-50",
+      "flex w-full items-center justify-center rounded-full bg-fg px-4 py-2 font-bold text-black transition duration-200",
+      "hover:bg-fg/80 disabled:cursor-not-allowed disabled:opacity-50",
       className,
     )}
     disabled={loading || disabled}

@@ -31,7 +31,7 @@ const ShortcutsHelp = ({ open, onOpenChange }: ShortcutsHelpProps) => (
           key={keys}
           className="flex items-center justify-between gap-4 py-2 text-sm"
         >
-          <span className="text-gray-secondary">{description}</span>
+          <span className="text-muted">{description}</span>
           <span className="rounded-md border border-white/10 bg-white/5 px-2 py-1 font-mono text-xs uppercase tracking-wide text-white">
             {keys}
           </span>

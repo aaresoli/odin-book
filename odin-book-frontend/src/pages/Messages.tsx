@@ -121,7 +121,7 @@ export default function Messages() {
         </header>
         {suggestions.length > 0 && (
           <div className="border-b border-white/10 p-4">
-            <p className="mb-3 text-sm text-gray-secondary">
+            <p className="mb-3 text-sm text-muted">
               Start a conversation
             </p>
             <div className="space-y-2">
@@ -129,7 +129,7 @@ export default function Messages() {
                 <button
                   key={u.id}
                   type="button"
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-post-hover"
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-surface"
                   onClick={() => setSelectedUser(u)}
                 >
                   {u.avatar ? (
@@ -147,7 +147,7 @@ export default function Messages() {
                   )}
                   <div>
                     <div className="font-semibold text-white">{u.username}</div>
-                    <div className="text-sm text-gray-secondary">
+                    <div className="text-sm text-muted">
                       {formatHandle(u.handler)}
                     </div>
                   </div>
@@ -158,7 +158,7 @@ export default function Messages() {
         )}
         <div className="space-y-1 p-2">
           {conversationsLoading ? (
-            <div className="flex items-center justify-center py-8 text-gray-secondary">
+            <div className="flex items-center justify-center py-8 text-muted">
               <Loader2 className="h-5 w-5 animate-spin" />
             </div>
           ) : (
@@ -171,8 +171,8 @@ export default function Messages() {
                   aria-label={`Open conversation with ${conversation.user.username}`}
                   className={`w-full rounded-xl px-3 py-3 text-left transition ${
                     activeUser?.id === conversation.user.id
-                      ? "bg-post-hover"
-                      : "hover:bg-post-hover"
+                      ? "bg-surface"
+                      : "hover:bg-surface"
                   }`}
                   onClick={() => setSelectedUser(conversation.user)}
                 >
@@ -204,24 +204,24 @@ export default function Messages() {
                           <span className="block truncate font-semibold text-white">
                             {conversation.user.username}
                           </span>
-                          <span className="block truncate text-xs text-gray-secondary">
+                          <span className="block truncate text-xs text-muted">
                             {formatHandle(conversation.user.handler)}
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs text-gray-secondary">
+                          <span className="text-xs text-muted">
                             {formatTimeDifference(
                               conversation.lastMessage.createdAt,
                             )}
                           </span>
                           {conversation.unreadCount > 0 && (
-                            <span className="rounded-full bg-btn-blue px-2 py-0.5 text-xs font-bold text-white">
+                            <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-accent-fg">
                               {conversation.unreadCount}
                             </span>
                           )}
                         </div>
                       </div>
-                      <p className="truncate pt-1 text-sm text-gray-secondary">
+                      <p className="truncate pt-1 text-sm text-muted">
                         {conversation.lastMessage.content}
                       </p>
                     </div>
@@ -247,13 +247,13 @@ export default function Messages() {
                 <h1 className="text-xl font-bold text-white">
                   {activeUser.username}
                 </h1>
-                <p className="text-sm text-gray-secondary">
+                <p className="text-sm text-muted">
                   {formatHandle(activeUser.handler)}
                 </p>
               </div>
             </div>
           ) : (
-            <div className="text-gray-secondary">
+            <div className="text-muted">
               Select a user to start messaging
             </div>
           )}
@@ -261,16 +261,16 @@ export default function Messages() {
 
         <div ref={threadRef} className="flex-1 space-y-3 overflow-y-auto p-4">
           {!activeUser ? (
-            <div className="flex h-full flex-col items-center justify-center text-gray-secondary">
+            <div className="flex h-full flex-col items-center justify-center text-muted">
               <Mail className="mb-3 h-8 w-8" />
               No conversations yet
             </div>
           ) : threadLoading ? (
-            <div className="flex items-center justify-center py-8 text-gray-secondary">
+            <div className="flex items-center justify-center py-8 text-muted">
               <Loader2 className="h-5 w-5 animate-spin" />
             </div>
           ) : messages.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center text-center text-gray-secondary">
+            <div className="flex h-full flex-col items-center justify-center text-center text-muted">
               <Mail className="mb-3 h-8 w-8" />
               Start the conversation with {activeUser.username}
             </div>
@@ -285,14 +285,14 @@ export default function Messages() {
                   <div
                     className={`max-w-[70%] rounded-2xl px-4 py-3 text-sm ${
                       isOutgoing
-                        ? "bg-btn-blue text-white"
-                        : "bg-[#202327] text-white"
+                        ? "bg-accent text-accent-fg"
+                        : "bg-surface-raised text-white"
                     }`}
                   >
                     {message.content}
                     <div
                       className={`flex items-center justify-end gap-1 pt-2 text-[11px] ${
-                        isOutgoing ? "text-white/80" : "text-gray-secondary"
+                        isOutgoing ? "text-white/80" : "text-muted"
                       }`}
                     >
                       <span>{formatPostTimestamp(message.createdAt)}</span>
@@ -308,8 +308,8 @@ export default function Messages() {
             })
           )}
           {activeUser && typingFrom.has(activeUser.id) && (
-            <div className="flex items-center gap-2 text-sm text-gray-secondary">
-              <span className="inline-flex h-2 w-2 animate-pulse rounded-full bg-gray-secondary" />
+            <div className="flex items-center gap-2 text-sm text-muted">
+              <span className="inline-flex h-2 w-2 animate-pulse rounded-full bg-muted" />
               {activeUser.username} is typing…
             </div>
           )}
@@ -323,7 +323,7 @@ export default function Messages() {
             aria-label="Message text"
             value={draft}
             onChange={(event) => handleDraftChange(event.target.value)}
-            className="flex-1 rounded-full border border-white/15 bg-black px-4 py-3 text-white outline-none focus:border-btn-blue"
+            className="flex-1 rounded-full border border-white/15 bg-black px-4 py-3 text-white outline-none focus:border-accent"
             placeholder={
               activeUser ? `Message ${activeUser.username}` : "Select a user"
             }

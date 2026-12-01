@@ -23,22 +23,22 @@ const TrendingTopicsList = () => {
               className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-white/5"
             >
               <div className="flex min-w-0 flex-col">
-                <span className="text-xs uppercase tracking-wide text-gray-secondary">
+                <span className="text-xs uppercase tracking-wide text-muted">
                   Trending
                 </span>
                 <span className="truncate text-base font-semibold text-white">
                   #{topic.tag}
                 </span>
-                <span className="text-xs text-gray-secondary">
+                <span className="text-xs text-muted">
                   {topic.count} {topic.count === 1 ? "post" : "posts"}
                 </span>
               </div>
-              <TrendingUp size={18} className="text-gray-secondary" />
+              <TrendingUp size={18} className="text-muted" />
             </Link>
           </li>
         ))}
         {!isLoading && topics.length === 0 && (
-          <li className="px-4 pb-4 text-sm text-gray-secondary">
+          <li className="px-4 pb-4 text-sm text-muted">
             Quiet right now. Make a hashtag happen.
           </li>
         )}

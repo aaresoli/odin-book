@@ -59,7 +59,7 @@ export const Modal = ({
                 <Dialog.Title className="text-lg font-bold">{title}</Dialog.Title>
               )}
               {description && (
-                <Dialog.Description className="mt-1 text-sm text-gray-secondary">
+                <Dialog.Description className="mt-1 text-sm text-muted">
                   {description}
                 </Dialog.Description>
               )}
@@ -68,7 +68,7 @@ export const Modal = ({
                   <button
                     type="button"
                     aria-label="Close"
-                    className="absolute right-3 top-3 rounded-full p-1.5 text-white/80 transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-btn-blue"
+                    className="absolute right-3 top-3 rounded-full p-1.5 text-white/80 transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-accent"
                   >
                     <X size={18} />
                   </button>

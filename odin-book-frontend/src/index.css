@@ -2,30 +2,47 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Odin Book design tokens.
+ * Colours are RGB channels so Tailwind can apply alpha (`bg-accent/10`).
+ * Contrast notes (on #000 unless stated):
+ *   fg 17.2:1 · muted 7.1:1 (6.6 on surface, 5.4 on surface-raised)
+ *   accent 11.8:1 · accent-fg on accent 11.4:1 · border-strong 3.3:1 (input boundary)
+ * The accent is a single token: change --color-accent / --color-accent-fg to rebrand.
+ */
 @layer base {
   :root {
     --color-bg: 0 0 0;
-    --color-surface: 10 10 10;
-    --color-surface-hover: 22 22 22;
-    --color-border: 47 51 54;
     --color-fg: 231 233 234;
-    --color-muted: 113 118 123;
-    --color-accent: 29 155 240;
-    --color-accent-soft: 13 39 57;
+    --color-muted: 139 152 165;
+    --color-surface: 13 13 13;
+    --color-surface-hover: 24 24 24;
+    --color-surface-raised: 32 35 39;
+    --color-border: 47 51 54;
+    --color-border-strong: 91 96 102;
+    --color-accent: 245 184 61;
+    --color-accent-fg: 20 16 6;
+    --color-accent-soft: 42 31 9;
     --color-danger: 244 33 46;
-    --color-danger-soft: 32 9 20;
+    --color-danger-soft: 32 9 12;
     --color-success: 0 186 124;
     --color-warning: 255 173 51;
+    --color-like: 249 24 128;
+    --color-like-soft: 32 9 20;
+    --color-repost: 0 186 124;
+    --color-repost-soft: 7 26 20;
     --radius-card: 1rem;
-    --shadow-elevated: 0 4px 32px rgba(0, 0, 0, 0.6);
+    --shadow-elevated: 0 8px 40px rgba(0, 0, 0, 0.65);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    color-scheme: dark;
   }
 
   html {
-    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
-      "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif,
-      "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
-      "Noto Color Emoji";
-    color-scheme: dark;
+    @apply font-sans;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
   }
 
   body {
@@ -33,38 +50,63 @@
     color: rgb(var(--color-fg));
   }
 
-  *:focus-visible {
+  /* One focus style everywhere. Outlines follow the element's own radius. */
+  :focus-visible {
     outline: 2px solid rgb(var(--color-accent));
     outline-offset: 2px;
-    border-radius: 4px;
+  }
+
+  ::selection {
+    background-color: rgb(var(--color-accent) / 0.35);
+    color: rgb(var(--color-fg));
   }
 }
 
 @layer components {
-  .x-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-white px-5 py-2 text-sm font-semibold text-black transition-colors duration-150 hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-50;
+  /* Buttons — prefer the <Button> component; these classes exist for links and
+     legacy markup that can't use it. */
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
-  .x-btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-white/20 bg-transparent px-5 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-white/5;
+  .btn-primary {
+    @apply btn bg-accent px-5 py-2 text-sm text-accent-fg hover:bg-accent/90;
   }
 
-  .x-btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-red-500/40 px-5 py-2 text-sm font-semibold text-red-400 transition-colors duration-150 hover:bg-red-500/10;
+  .btn-contrast {
+    @apply btn bg-fg px-5 py-2 text-sm text-black hover:bg-fg/90;
   }
 
-  .x-card {
-    @apply rounded-2xl border border-white/10 bg-black;
+  .btn-secondary {
+    @apply btn border border-border-strong bg-transparent px-5 py-2 text-sm text-fg hover:bg-white/[0.06];
   }
 
-  .x-divider {
-    @apply border-white/10;
+  .btn-danger {
+    @apply btn border border-danger/50 px-5 py-2 text-sm text-red-400 hover:bg-danger/10;
+  }
+
+  .card {
+    @apply rounded-2xl border border-border bg-black;
+  }
+
+  .divider {
+    @apply border-border;
+  }
+
+  /* Text input surface with a 3:1 boundary (WCAG 1.4.11). */
+  .field {
+    @apply w-full rounded-lg border border-border-strong bg-white/[0.04] px-3 py-3 text-sm text-fg outline-none transition-colors placeholder:text-muted focus:border-accent aria-[invalid=true]:border-danger;
+  }
+
+  /* Inline links inside running text can't rely on colour alone (WCAG 1.4.1). */
+  .link-inline {
+    @apply text-accent underline decoration-accent/40 decoration-1 underline-offset-2 hover:decoration-accent;
   }
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -73,7 +115,7 @@
 }
 
 *::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.12);
   border-radius: 8px;
 }
 
@@ -86,4 +128,18 @@
 
 .animate-like-burst {
   animation: like-burst 360ms ease-out;
+}
+
+/* Respect reduced-motion everywhere (WCAG 2.3.3). Dialog/drawer animations
+   collapse to an instant swap; exit animations still fire `animationend`
+   so Radix unmounts correctly. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -9,14 +9,14 @@ export default function NotFound() {
       <h1 className="mb-4 text-6xl font-bold">404</h1>
       <p className="mb-8 text-2xl">Oops! Page not found</p>
       <div className="mb-8 max-w-md text-center">
-        <p className="text-gray-secondary">
+        <p className="text-muted">
           The page you are looking for might have been removed, had its name
           changed, or is temporarily unavailable.
         </p>
       </div>
       <Link
         to="/home"
-        className="flex items-center rounded-full bg-btn-blue px-5 py-2 text-white transition duration-200 hover:bg-btn-blue/90"
+        className="flex items-center rounded-full bg-accent px-5 py-2 text-white transition duration-200 hover:bg-accent/90"
       >
         <Home className="mr-2" size={18} />
         Go back home

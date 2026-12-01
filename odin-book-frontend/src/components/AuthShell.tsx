@@ -11,7 +11,7 @@ const AuthShell = ({ title, subtitle, children, footer }: AuthShellProps) => (
   <main className="flex min-h-screen flex-col bg-black text-white sm:flex-row">
     <section className="relative hidden flex-1 items-center justify-center overflow-hidden bg-gradient-to-br from-black via-zinc-950 to-zinc-900 sm:flex">
       <div className="absolute inset-0 opacity-50 mix-blend-screen">
-        <div className="absolute -left-32 top-10 h-72 w-72 rounded-full bg-btn-blue/40 blur-3xl" />
+        <div className="absolute -left-32 top-10 h-72 w-72 rounded-full bg-accent/40 blur-3xl" />
         <div className="absolute right-0 top-1/2 h-80 w-80 rounded-full bg-purple-600/30 blur-3xl" />
         <div className="absolute bottom-10 left-1/3 h-64 w-64 rounded-full bg-pink-500/30 blur-3xl" />
       </div>
@@ -32,11 +32,11 @@ const AuthShell = ({ title, subtitle, children, footer }: AuthShellProps) => (
           <img src="/logo.svg" alt="Odin Book" className="mb-4 h-10 w-auto sm:hidden" />
           <h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>
           {subtitle && (
-            <p className="mt-2 text-sm text-gray-secondary">{subtitle}</p>
+            <p className="mt-2 text-sm text-muted">{subtitle}</p>
           )}
         </div>
         {children}
-        {footer && <div className="text-center text-sm text-gray-secondary">{footer}</div>}
+        {footer && <div className="text-center text-sm text-muted">{footer}</div>}
       </div>
     </section>
   </main>

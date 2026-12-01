@@ -36,26 +36,26 @@ export default function Home() {
           type="button"
           aria-pressed={feedType === "for-you"}
           className={`relative text-sm font-bold transition-colors ${
-            feedType === "for-you" ? "text-white" : "text-gray-secondary"
+            feedType === "for-you" ? "text-white" : "text-muted"
           }`}
           onClick={() => setFeedType("for-you")}
         >
           For you
           {feedType === "for-you" && (
-            <span className="absolute inset-x-1/4 bottom-0 h-1 rounded-full bg-btn-blue" />
+            <span className="absolute inset-x-1/4 bottom-0 h-1 rounded-full bg-accent" />
           )}
         </button>
         <button
           type="button"
           aria-pressed={feedType === "following"}
           className={`relative text-sm font-bold transition-colors ${
-            feedType === "following" ? "text-white" : "text-gray-secondary"
+            feedType === "following" ? "text-white" : "text-muted"
           }`}
           onClick={() => setFeedType("following")}
         >
           Following
           {feedType === "following" && (
-            <span className="absolute inset-x-1/4 bottom-0 h-1 rounded-full bg-btn-blue" />
+            <span className="absolute inset-x-1/4 bottom-0 h-1 rounded-full bg-accent" />
           )}
         </button>
       </header>

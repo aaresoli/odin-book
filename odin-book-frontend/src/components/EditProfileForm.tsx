@@ -91,7 +91,7 @@ const EditProfileForm = ({ onClose }: EditProfileFormProps) => {
           <X color="white" size={20} />
         </button>
         <h1 className="ml-2 mr-auto text-xl font-bold text-white">Edit profile</h1>
-        <button type="submit" className="x-btn-primary px-5 py-1.5">
+        <button type="submit" className="btn-primary px-5 py-1.5">
           {profileMutation.isPending ? (
             <>
               Saving

@@ -48,7 +48,7 @@ export default function LeftSidebar() {
         <button
           type="button"
           onClick={logout}
-          className="mt-1 flex w-full items-center gap-4 rounded-full px-3 py-3 text-lg text-second-gray transition-colors hover:bg-white/5"
+          className="mt-1 flex w-full items-center gap-4 rounded-full px-3 py-3 text-lg text-fg transition-colors hover:bg-white/5"
         >
           <LogOut size={SIZE} />
           <span className="hidden xl:inline">Sign out</span>
@@ -87,7 +87,7 @@ export default function LeftSidebar() {
         )}
         <div className="hidden min-w-0 flex-col leading-tight xl:flex">
           <span className="truncate text-sm font-bold">{user.username}</span>
-          <span className="truncate text-sm text-gray-secondary">
+          <span className="truncate text-sm text-muted">
             {formatHandle(user.handler)}
           </span>
         </div>
@@ -108,7 +108,7 @@ const SidebarLink = ({ to, Icon, label, unread }: SidebarLinkProps) => (
     to={to}
     className={({ isActive }) =>
       `relative flex w-full items-center gap-4 rounded-full px-3 py-3 text-lg transition-colors hover:bg-white/5 ${
-        isActive ? "font-bold text-white" : "text-second-gray"
+        isActive ? "font-bold text-white" : "text-fg"
       }`
     }
   >
@@ -117,7 +117,7 @@ const SidebarLink = ({ to, Icon, label, unread }: SidebarLinkProps) => (
     {unread && (
       <span
         aria-label="Unread"
-        className="absolute left-7 top-2 h-2.5 w-2.5 rounded-full bg-btn-blue"
+        className="absolute left-7 top-2 h-2.5 w-2.5 rounded-full bg-accent"
       />
     )}
   </NavLink>
