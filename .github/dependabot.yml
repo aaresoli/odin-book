@@ -1,0 +1,40 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /odin-book-backend
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    groups:
+      minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /odin-book-frontend
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    groups:
+      minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /e2e
+    schedule: { interval: monthly }
+    groups:
+      minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions:
+        update-types: [minor, patch]
+  - package-ecosystem: docker
+    directory: /odin-book-backend
+    schedule: { interval: monthly }
+    groups:
+      minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: docker
+    directory: /odin-book-frontend
+    schedule: { interval: monthly }
+    groups:
+      minor-patch:
+        update-types: [minor, patch]

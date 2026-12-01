@@ -2,11 +2,26 @@
   "name": "odin-book",
   "private": true,
   "type": "module",
-  "description": "Portfolio-grade Twitter/X clone — monorepo root scripts",
+  "description": "Odin Book monorepo root: fan-out scripts for the backend, frontend and e2e packages",
   "scripts": {
-    "test:backend": "npm --prefix odin-book-backend run typecheck && npm --prefix odin-book-backend test",
-    "test:frontend": "npm --prefix odin-book-frontend run lint && npm --prefix odin-book-frontend run typecheck && npm --prefix odin-book-frontend run test -- --run",
-    "build:frontend": "VITE_API_URL=http://localhost:3000 VITE_TOKEN=odin_book_token npm --prefix odin-book-frontend run build",
-    "test:all": "npm run test:backend && npm run test:frontend && npm run build:frontend"
+    "setup": "npm ci --prefix odin-book-backend && npm ci --prefix odin-book-frontend && npm ci --prefix e2e && npm --prefix odin-book-backend exec prisma generate",
+    "db:up": "docker compose -f compose.local.yml up -d",
+    "dev": "npm run dev:backend & npm run dev:frontend & wait",
+    "dev:backend": "npm --prefix odin-book-backend run dev",
+    "dev:frontend": "npm --prefix odin-book-frontend run dev",
+    "lint": "npm --prefix odin-book-frontend run lint",
+    "typecheck": "npm --prefix odin-book-backend run typecheck && npm --prefix odin-book-frontend run typecheck && npm --prefix e2e run typecheck",
+    "test": "npm run test:backend && npm run test:frontend",
+    "test:backend": "npm --prefix odin-book-backend test",
+    "test:frontend": "npm --prefix odin-book-frontend test -- --run",
+    "build": "npm run build:backend && npm run build:frontend",
+    "build:backend": "npm --prefix odin-book-backend run build",
+    "build:frontend": "VITE_API_URL=${VITE_API_URL:-http://localhost:3000} VITE_TOKEN=${VITE_TOKEN:-odin_book_token} npm --prefix odin-book-frontend run build",
+    "e2e": "npm --prefix e2e test",
+    "check:csp": "node .github/scripts/check-csp.mjs",
+    "test:all": "npm run lint && npm run typecheck && npm test && npm run build"
+  },
+  "engines": {
+    "node": ">=22.18.0 <23"
   }
 }

@@ -1,0 +1,148 @@
+# Deployment
+
+Odin Book ships as two pieces:
+
+- **API** (`odin-book-backend`): a Docker image deployed to **Fly.io** (`fly.toml`, `odin-book-backend/Dockerfile`, build context = repository root).
+- **SPA** (`odin-book-frontend`): static files deployed to **Vercel** (`odin-book-frontend/vercel.json`), or the **nginx image** (`odin-book-frontend/Dockerfile`) anywhere containers run.
+
+`compose.yml` runs the whole stack locally in production mode.
+
+## Environment variables
+
+### API
+
+| Variable | Required | Notes |
+|---|---|---|
+| `DATABASE_URL` | yes | PostgreSQL 16 connection string |
+| `JWT_SECRET` | yes | ≥ 32 random characters (`openssl rand -hex 32`); the API refuses weak secrets in production |
+| `CLIENT_URL` | yes (prod) | Comma-separated allowed CORS origins, e.g. `https://odin-book.vercel.app` |
+| `REDIS_URL` | recommended | Rate-limit store, realtime fan-out across machines, view counters. Without it the API runs single-instance |
+| `TRUST_PROXY` | no | Express `trust proxy`; default `loopback`. Fly: `1` (set in `fly.toml`) |
+| `PORT` | no | default `3000` |
+| `LOG_LEVEL` | no | pino level, default `info` |
+| `SENTRY_DSN` | no | enables Sentry (loaded via `--import ./dist/odin-book-backend/src/instrument.js`) |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | no | media uploads; without them uploads are disabled |
+| `RATE_LIMITS` | no | `off` disables rate limiting **only** when `NODE_ENV` is not `production` (e2e) |
+| `SKIP_REDIS` | no | `true` ignores `REDIS_URL` (tests) |
+
+### SPA (build time — baked into the bundle)
+
+| Variable | Required | Notes |
+|---|---|---|
+| `VITE_API_URL` | yes | API base URL, e.g. `https://odin-book-api.fly.dev` |
+| `VITE_TOKEN` | no | localStorage key for the JWT; use `odin_book_token` |
+| `VITE_SENTRY_DSN` | no | browser Sentry |
+| `VITE_GIPHY_API_KEY` | no | GIF picker |
+
+### nginx image (run time)
+
+| Variable | Default | Notes |
+|---|---|---|
+| `API_ORIGIN` | origin of the `VITE_API_URL` the image was built with | CSP `connect-src` entry for the API (space-separated list allowed; `scheme://host[:port]`, no path). Invalid values stop the container |
+| `CSP_UPGRADE_INSECURE_REQUESTS` | `auto` | `auto` adds `upgrade-insecure-requests` when every API origin is https; `on`/`off` force it |
+
+## API on Fly.io
+
+First time:
+
+```bash
+fly apps create odin-book-api            # name must match `app` in fly.toml
+fly postgres create                       # or any managed Postgres; then:
+fly secrets set DATABASE_URL=… JWT_SECRET=$(openssl rand -hex 32) \
+  CLIENT_URL=https://<your-vercel-domain> REDIS_URL=…   # + optional SENTRY_DSN, CLOUDINARY_*
+```
+
+Every deploy (from the repository root):
+
+```bash
+fly deploy
+```
+
+What happens:
+
+1. The image is built from `odin-book-backend/Dockerfile` (multi-stage; production dependencies only; runs as the `node` user under `tini`).
+2. **Release command** (`[deploy] release_command`) runs once in a temporary machine:
+   `node_modules/.bin/prisma migrate deploy && node dist/odin-book-backend/scripts/ensure-demo-user.js`.
+   If it fails, the deploy stops and the running machines keep serving the old version. The app container itself never migrates.
+3. Machines are replaced one at a time (`strategy = "rolling"`). A machine gets traffic only once `GET /health/ready` (database + Redis) passes.
+4. Old machines get `SIGTERM` and up to `kill_timeout = 20s` to drain (SSE clients receive a `shutdown` event and reconnect to the new machine).
+
+Notes:
+
+- `[http_service.concurrency]` uses `type = "connections"` with soft/hard limits 500/800, because every open realtime stream (SSE) holds a connection. Fly's defaults (20/25) would saturate with about 25 logged-in tabs.
+- `auto_stop_machines = "off"` and `min_machines_running = 1`: scheduled jobs and presence live in the process.
+- `GET /health` is liveness only (also the Docker `HEALTHCHECK`); `GET /health/ready` checks dependencies.
+- Check effective settings after a deploy with `fly config show` and `fly checks list`.
+
+## SPA on Vercel
+
+Project settings: **Root Directory** `odin-book-frontend`, framework Vite (taken from `vercel.json`). Keep "Include files outside the root directory in the Build Step" enabled (the default), because the build command runs `../.github/scripts/check-csp.mjs`.
+
+Environment variables (Production and Preview): `VITE_API_URL=https://odin-book-api.fly.dev`, `VITE_TOKEN=odin_book_token`, and optionally `VITE_SENTRY_DSN`, `VITE_GIPHY_API_KEY`. Add the Vercel domain to the API's `CLIENT_URL`.
+
+`vercel.json` provides:
+
+- SPA rewrites for everything **except** `/assets/*`. A chunk deleted by a newer deploy returns 404, not `index.html` served as JavaScript.
+- `Cache-Control: public, max-age=31536000, immutable` for `/assets/*` (hashed file names) and `no-cache` for everything else (so `index.html` always revalidates).
+- Security headers on every response: the CSP below, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, HSTS.
+
+## SPA with the nginx image
+
+```bash
+docker build -f odin-book-frontend/Dockerfile \
+  --build-arg VITE_API_URL=https://api.example.com \
+  --build-arg VITE_TOKEN=odin_book_token \
+  -t odin-book-web .
+docker run -d -p 8080:8080 odin-book-web          # optional: -e API_ORIGIN=https://api.example.com
+```
+
+The image is `nginxinc/nginx-unprivileged` (runs as uid 101, listens on **8080**), hides the nginx version, gzips text assets, uses the same caching rules as Vercel, and has a `HEALTHCHECK` on `/healthz`. Put it behind a TLS-terminating proxy, and let that proxy add HSTS.
+
+## Content-Security-Policy
+
+Both hosts send the same policy:
+
+```
+default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
+img-src 'self' data: blob: https://res.cloudinary.com https://images.unsplash.com https://*.giphy.com;
+media-src 'self' blob: https://res.cloudinary.com https://*.giphy.com;
+connect-src 'self' <API_ORIGIN> https://api.cloudinary.com https://api.giphy.com
+            https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io;
+font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none';
+base-uri 'self'; form-action 'self'; frame-ancestors 'none'[; upgrade-insecure-requests]
+```
+
+- Scripts are `'self'` only: no inline `<script>` is allowed in `index.html`.
+- `'unsafe-inline'` is needed for **styles** only (Sonner and emoji-mart inject `<style>` elements).
+- `https://images.unsplash.com` serves the seed data's images. Cloudinary serves user media. Giphy serves GIF search and media.
+- Verified in Chromium against the nginx image (login, home, explore, notifications, messages, bookmarks, profile, hashtag page, composer, emoji picker, GIF picker): 0 violations. The e2e suite fails on any violation. Cloudinary uploads and Sentry ingest were not exercised (no credentials locally).
+
+**Where the API origin comes from**
+
+| Host | Source of `<API_ORIGIN>` |
+|---|---|
+| nginx image | `API_ORIGIN` env at container start. Default: the origin of the `VITE_API_URL` build arg. It is rendered into `/etc/nginx/conf.d/snippets/security-headers.conf` by the image's envsubst step (`odin-book-frontend/nginx/10-odin-csp.envsh` validates it) |
+| Vercel | a literal in `odin-book-frontend/vercel.json` (Vercel can't template header values), currently `https://odin-book-api.fly.dev` |
+
+`.github/scripts/check-csp.mjs` (`npm run check:csp`) keeps the two in sync. It fails when the nginx template and `vercel.json` differ (apart from the API origin), or when `vercel.json`'s `connect-src` lacks the expected API origin. The expected origin is `$VERCEL_API_ORIGIN`, else the origin of `$VITE_API_URL` if it is https, else `https://<app>.fly.dev` from `fly.toml`. It runs in CI and as the Vercel `buildCommand`, so a Vercel deploy whose `VITE_API_URL` isn't allowed by the CSP fails at build time instead of breaking in browsers.
+
+To change the policy or the API host:
+
+1. Edit `odin-book-frontend/nginx/security-headers.conf.template`.
+2. Apply the same change to `odin-book-frontend/vercel.json`. The API origin goes in `connect-src`; if the Fly app is renamed, also rename it in `fly.toml`.
+3. Run `npm run check:csp` (with `VITE_API_URL=…` to check a specific API URL).
+
+Optionally roll a risky change out first as `Content-Security-Policy-Report-Only`.
+
+## Full stack with Docker Compose
+
+```bash
+export POSTGRES_PASSWORD=$(openssl rand -hex 24) REDIS_PASSWORD=$(openssl rand -hex 24) JWT_SECRET=$(openssl rand -hex 32)
+docker compose up --build        # UI http://localhost:8080 · API http://localhost:3000
+```
+
+- The project name is `odin-book-stack`, with its own volumes, so it never clashes with the dev services in `compose.local.yml` (project `odin-book`). `docker compose down -v` on one never deletes the other's data.
+- Postgres and Redis are not published on the host. Redis requires `REDIS_PASSWORD`. The API and UI ports bind to `127.0.0.1`.
+- Start order: Postgres healthy → one-shot `migrate` service (migrations + demo user) → API (after `migrate` completes successfully and Redis is healthy) → nginx (after the API is healthy).
+- Passwords are embedded in connection URLs, so use URL-safe values (hex).
+- Optional: `CLIENT_URL`, `PUBLIC_API_URL` (build arg for the SPA), `API_ORIGIN`, `SENTRY_DSN`, `CLOUDINARY_*`.

@@ -1,3 +1,12 @@
+# Local development data services only (Postgres + Redis); run the apps with npm.
+#   docker compose -f compose.local.yml up -d
+#
+# The project name is pinned to "odin-book" so existing containers/volumes keep
+# working; the full stack (compose.yml) uses the separate "odin-book-stack" project.
+# Ports bind to 127.0.0.1 only. Use separate databases for dev (odin_book) and
+# tests (odin_book_test) — the backend tests TRUNCATE every table.
+name: odin-book
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -8,7 +17,7 @@ services:
       POSTGRES_USER: odin_book
       POSTGRES_PASSWORD: odin_book
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - odin-book-postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -22,9 +31,14 @@ services:
     container_name: odin-book-redis
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - odin-book-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
   odin-book-postgres-data:

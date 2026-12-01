@@ -1,6 +1,22 @@
-# Full stack: Postgres + Redis + API + static frontend (nginx).
-# Usage: docker compose up --build
+# Full production-like stack: Postgres + Redis + one-shot migrations + API + SPA (nginx).
+#
+#   export POSTGRES_PASSWORD=$(openssl rand -hex 24) REDIS_PASSWORD=$(openssl rand -hex 24) \
+#          JWT_SECRET=$(openssl rand -hex 32)   # or put them in a root .env file
+#   docker compose up --build
+#
 # API: http://localhost:3000  •  UI: http://localhost:8080
+# Postgres and Redis are NOT published on the host (the API reaches them on the
+# compose network). Uses its own project name and volumes, so it never touches the
+# local dev services from compose.local.yml.
+#
+# Required: POSTGRES_PASSWORD, REDIS_PASSWORD (URL-safe: they are embedded in URLs),
+# JWT_SECRET (≥ 32 chars). See docs/deployment.md for the optional variables.
+name: odin-book-stack
+
+x-backend-env: &backend-env
+  DATABASE_URL: postgresql://odin_book:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/odin_book
+  NODE_ENV: production
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -8,11 +24,9 @@ services:
     environment:
       POSTGRES_DB: odin_book
       POSTGRES_USER: odin_book
-      POSTGRES_PASSWORD: odin_book
-    ports:
-      - "5432:5432"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
     volumes:
-      - odin-book-postgres-data:/var/lib/postgresql/data
+      - postgres-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U odin_book -d odin_book"]
       interval: 5s
@@ -22,44 +36,72 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    ports:
-      - "6379:6379"
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD}", "--appendonly", "yes"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
     volumes:
-      - odin-book-redis-data:/data
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
-  backend:
-    build:
+  # Runs migrations and the demo-account upsert once, then exits (Fly: release_command).
+  migrate:
+    build: &backend-build
       context: .
       dockerfile: odin-book-backend/Dockerfile
-    restart: unless-stopped
+    image: odin-book-api:local
+    restart: "no"
+    command: ["sh", "-c", "node_modules/.bin/prisma migrate deploy && node dist/odin-book-backend/scripts/ensure-demo-user.js"]
     environment:
-      DATABASE_URL: postgresql://odin_book:odin_book@postgres:5432/odin_book
-      REDIS_URL: redis://redis:6379
-      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
-      CLIENT_URL: http://localhost:8080,http://localhost:5173
-      NODE_ENV: production
-      PORT: "3000"
-    ports:
-      - "3000:3000"
+      <<: *backend-env
     depends_on:
       postgres:
         condition: service_healthy
+
+  backend:
+    build: *backend-build
+    image: odin-book-api:local
+    restart: unless-stopped
+    environment:
+      <<: *backend-env
+      REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD}@redis:6379
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (32+ random characters)}
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:8080}
+      PORT: "3000"
+      # Plain HTTP on localhost: requests reach the API directly, not through a proxy.
+      TRUST_PROXY: ${TRUST_PROXY:-loopback}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
       redis:
-        condition: service_started
+        condition: service_healthy
 
   frontend:
     build:
       context: .
       dockerfile: odin-book-frontend/Dockerfile
       args:
-        VITE_API_URL: http://localhost:3000
+        VITE_API_URL: ${PUBLIC_API_URL:-http://localhost:3000}
         VITE_TOKEN: odin_book_token
     restart: unless-stopped
+    environment:
+      # CSP connect-src; defaults to the origin of VITE_API_URL above.
+      API_ORIGIN: ${API_ORIGIN:-}
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:8080"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
 volumes:
-  odin-book-postgres-data:
-  odin-book-redis-data:
+  postgres-data:
+  redis-data:

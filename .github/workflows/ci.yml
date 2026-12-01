@@ -4,148 +4,300 @@ on:
   push:
     branches: [main, master]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  FORCE_COLOR: "1"
+  NPM_CONFIG_FUND: "false"
+  NPM_CONFIG_UPDATE_NOTIFIER: "false"
 
 jobs:
   backend:
+    name: Backend (typecheck, tests, build, migration drift)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:16-alpine
         env:
           POSTGRES_USER: odin_book
           POSTGRES_PASSWORD: odin_book
-          POSTGRES_DB: odin_book
+          POSTGRES_DB: odin_book_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U odin_book -d odin_book"
-          --health-interval 10s
+          --health-cmd "pg_isready -U odin_book -d odin_book_test"
+          --health-interval 5s
           --health-timeout 5s
-          --health-retries 5
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
+          --health-retries 10
     env:
-      DATABASE_URL: postgresql://odin_book:odin_book@localhost:5432/odin_book
-      REDIS_URL: redis://localhost:6379
-      JWT_SECRET: ci-test-secret
+      DATABASE_URL: postgresql://odin_book:odin_book@localhost:5432/odin_book_test
+      SHADOW_DATABASE_URL: postgresql://odin_book:odin_book@localhost:5432/odin_book_shadow
+      JWT_SECRET: ci-test-secret-0123456789abcdefghijklmnop
+      SKIP_REDIS: "true"
+      LOG_LEVEL: warn
+    defaults:
+      run:
+        working-directory: odin-book-backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "22"
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: odin-book-backend/package-lock.json
-      - name: Install backend
-        run: npm ci
-        working-directory: odin-book-backend
-      - name: Typecheck backend
+      - run: npm ci
+      - run: npx prisma generate
+      - name: Typecheck
         run: npm run typecheck
-        working-directory: odin-book-backend
-      - name: Test backend
+      - name: Test
         run: npm test
-        working-directory: odin-book-backend
+      - name: Build (tsc emit used by `npm start` and the Docker image)
+        run: npm run build
+      - name: Migration drift (migrations vs schema.prisma must be identical)
+        run: |
+          PGPASSWORD=odin_book psql -h localhost -U odin_book -d odin_book_test -c "CREATE DATABASE odin_book_shadow"
+          npx prisma migrate diff \
+            --from-migrations prisma/migrations \
+            --to-schema-datamodel prisma/schema.prisma \
+            --shadow-database-url "$SHADOW_DATABASE_URL" \
+            --exit-code
+      - name: npm audit (production deps, report only)
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
 
   frontend:
+    name: Frontend (lint, typecheck, tests, build)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VITE_API_URL: http://localhost:3000
+      VITE_TOKEN: odin_book_token
+    defaults:
+      run:
+        working-directory: odin-book-frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "22"
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: odin-book-frontend/package-lock.json
-      - name: Install frontend
-        run: npm ci
-        working-directory: odin-book-frontend
-      - name: Lint frontend
+      - run: npm ci
+      - name: Lint
         run: npm run lint
-        working-directory: odin-book-frontend
-      - name: Typecheck frontend
+      - name: Typecheck
         run: npm run typecheck
-        working-directory: odin-book-frontend
-      - name: Test frontend
-        run: npm run test -- --run
-        working-directory: odin-book-frontend
-      - name: Build frontend
-        env:
-          VITE_API_URL: http://localhost:3000
-          VITE_TOKEN: odin_book_token
+      - name: Test
+        run: npm test -- --run
+      - name: Build
         run: npm run build
-        working-directory: odin-book-frontend
+      - name: CSP in sync (nginx template vs vercel.json, API origin allowed)
+        run: node ../.github/scripts/check-csp.mjs
+      - name: npm audit (production deps, report only)
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
 
-  e2e:
+  docker:
+    name: Docker images (build + smoke test)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:16-alpine
         env:
           POSTGRES_USER: odin_book
           POSTGRES_PASSWORD: odin_book
-          POSTGRES_DB: odin_book
+          POSTGRES_DB: odin_book_smoke
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U odin_book -d odin_book"
-          --health-interval 10s
+          --health-cmd "pg_isready -U odin_book -d odin_book_smoke"
+          --health-interval 5s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://odin_book:odin_book@localhost:5432/odin_book_smoke
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build API image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: odin-book-backend/Dockerfile
+          push: false
+          load: true
+          tags: odin-book-api:ci
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+      - name: Build web image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: odin-book-frontend/Dockerfile
+          push: false
+          load: true
+          tags: odin-book-web:ci
+          build-args: |
+            VITE_API_URL=http://localhost:3000
+            VITE_TOKEN=odin_book_token
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+      - name: API image — release command, boot, health, non-root
+        run: |
+          set -euo pipefail
+          docker run --rm --network host -e DATABASE_URL odin-book-api:ci \
+            sh -c 'node_modules/.bin/prisma migrate deploy && node dist/odin-book-backend/scripts/ensure-demo-user.js'
+          docker run -d --name api --network host -e DATABASE_URL \
+            -e JWT_SECRET=ci-smoke-secret-0123456789abcdefghijklmnop \
+            -e CLIENT_URL=http://localhost:8080 -e SKIP_REDIS=true odin-book-api:ci
+          for _ in $(seq 30); do curl -sf localhost:3000/health && break; sleep 1; done
+          curl -sf localhost:3000/health
+          test "$(docker exec api id -u)" != 0
+          curl -sf -o /dev/null -X POST localhost:3000/api/auth/login \
+            -H 'content-type: application/json' -d '{"email":"demo@example.com","password":"123456789"}'
+      - name: Web image — boot, headers, SPA fallback, non-root
+        run: |
+          set -euo pipefail
+          docker run -d --name web -p 8080:8080 odin-book-web:ci
+          for _ in $(seq 20); do curl -sf localhost:8080/healthz && break; sleep 1; done
+          curl -sfI localhost:8080/ | tee /tmp/headers
+          grep -qi '^content-security-policy:.*connect-src .self. http://localhost:3000' /tmp/headers
+          grep -qi '^x-content-type-options: nosniff' /tmp/headers
+          grep -qi '^cache-control: no-cache' /tmp/headers
+          curl -sf localhost:8080/some/client/route | grep -q '<div id="root">'
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/assets/missing.js)" = 404
+          test "$(docker exec web id -u)" != 0
+      - name: Container logs
+        if: ${{ failure() }}
+        run: docker logs api || true; docker logs web || true
+
+  e2e:
+    name: E2E (Playwright vs API build + nginx image)
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: odin_book
+          POSTGRES_PASSWORD: odin_book
+          POSTGRES_DB: odin_book_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U odin_book -d odin_book_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
       redis:
         image: redis:7-alpine
         ports:
           - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     env:
-      DATABASE_URL: postgresql://odin_book:odin_book@localhost:5432/odin_book
+      DATABASE_URL: postgresql://odin_book:odin_book@localhost:5432/odin_book_e2e
       REDIS_URL: redis://localhost:6379
-      JWT_SECRET: e2e-secret
-      CLIENT_URL: http://localhost:5173
-      E2E_BASE_URL: http://localhost:5173
-      VITE_API_URL: http://localhost:3000
-      VITE_TOKEN: odin_book_token
+      JWT_SECRET: e2e-secret-0123456789abcdefghijklmnopqrstu
+      CLIENT_URL: http://localhost:8080
+      LOG_LEVEL: warn
+      # Rate limits off for the suite (only honoured outside NODE_ENV=production, D15).
+      RATE_LIMITS: "off"
+      E2E_WEB_SERVER: api
+      E2E_BASE_URL: http://localhost:8080
+      E2E_API_URL: http://localhost:3000
+      E2E_TOKEN_KEY: odin_book_token
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "22"
-      - name: Install backend
-        run: npm ci
-        working-directory: odin-book-backend
-      - name: Migrate & seed
-        run: npx prisma migrate deploy && npm run db:seed
-        working-directory: odin-book-backend
-      - name: Install frontend
-        run: npm ci
-        working-directory: odin-book-frontend
-      - name: Install e2e
-        run: npm ci
-        working-directory: e2e
-      - name: Install Playwright browsers
-        run: npx playwright install chromium --with-deps
-        working-directory: e2e
-      - name: Run E2E (start servers + playwright)
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            odin-book-backend/package-lock.json
+            e2e/package-lock.json
+      - name: Install
         run: |
-          set -e
-          cd odin-book-backend
-          nohup npm run dev > /tmp/odin-backend.log 2>&1 &
-          echo $! > /tmp/odin-backend.pid
-          cd ../odin-book-frontend
-          nohup npm run dev -- --host 127.0.0.1 --port 5173 > /tmp/odin-frontend.log 2>&1 &
-          echo $! > /tmp/odin-frontend.pid
-          cd ..
-          ok=0
-          for i in $(seq 1 90); do
-            if curl -sf http://127.0.0.1:3000/health >/dev/null && curl -sf http://127.0.0.1:5173/ >/dev/null; then
-              ok=1
-              break
-            fi
-            sleep 2
-          done
-          if [ "$ok" != 1 ]; then
-            echo "--- backend log ---"
-            tail -n 200 /tmp/odin-backend.log || true
-            echo "--- frontend log ---"
-            tail -n 200 /tmp/odin-frontend.log || true
-            exit 1
-          fi
-          cd e2e && npm test
+          npm ci --prefix odin-book-backend
+          npm ci --prefix e2e
+      - name: Build API and migrate
+        working-directory: odin-book-backend
+        run: npx prisma generate && npm run build && npx prisma migrate deploy
+      - name: Typecheck e2e
+        working-directory: e2e
+        run: npm run typecheck
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build web image (production bundle served by nginx with the real CSP)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: odin-book-frontend/Dockerfile
+          push: false
+          load: true
+          tags: odin-book-web:e2e
+          build-args: |
+            VITE_API_URL=http://localhost:3000
+            VITE_TOKEN=odin_book_token
+          cache-from: type=gha,scope=web
+      - name: Start web container
+        run: |
+          docker run -d --name web -p 8080:8080 odin-book-web:e2e
+          for _ in $(seq 20); do curl -sf localhost:8080/healthz && break; sleep 1; done
+      - id: playwright
+        working-directory: e2e
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
+      - name: Install Playwright Chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+      - name: Install Playwright system deps
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        working-directory: e2e
+        run: npx playwright install-deps chromium
+      - name: Run Playwright (starts the built API via webServer)
+        working-directory: e2e
+        run: npx playwright test
+      - name: Web container logs
+        if: ${{ failure() }}
+        run: docker logs web || true
+      - name: Upload Playwright report and traces
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high

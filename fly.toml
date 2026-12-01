@@ -1,23 +1,54 @@
 # Fly.io deployment for the Express API (build context: repository root).
-# See README for DATABASE_URL, REDIS_URL, JWT_SECRET, CLIENT_URL, and optional SENTRY_DSN.
+# Secrets (fly secrets set …): DATABASE_URL, JWT_SECRET, CLIENT_URL, REDIS_URL,
+# optional SENTRY_DSN and CLOUDINARY_*. See docs/deployment.md.
 
 app = "odin-book-api"
 primary_region = "iad"
+# SIGTERM starts the graceful shutdown (SSE streams get a `shutdown` event, the server
+# drains, Prisma/Redis disconnect); give it time before Fly sends SIGKILL.
+kill_signal = "SIGTERM"
+kill_timeout = "20s"
 
 [build]
   dockerfile = "odin-book-backend/Dockerfile"
 
+[deploy]
+  # Runs once per deploy in a temporary machine, before any app machine is replaced.
+  # A failing migration aborts the deploy instead of crash-looping the app.
+  release_command = "sh -c 'node_modules/.bin/prisma migrate deploy && node dist/odin-book-backend/scripts/ensure-demo-user.js'"
+  strategy = "rolling"
+
 [env]
   NODE_ENV = "production"
   PORT = "3000"
+  # Exactly one proxy hop (Fly's edge) sits in front of the app (D15).
+  TRUST_PROXY = "1"
+  LOG_LEVEL = "info"
 
 [http_service]
   internal_port = 3000
   force_https = true
+  # Keep a machine running: in-process cron jobs and SSE presence live in memory.
   auto_stop_machines = "off"
   auto_start_machines = true
   min_machines_running = 1
   processes = ["app"]
+
+  # Every open EventSource is a long-lived connection; Fly's defaults (soft 20 /
+  # hard 25) would saturate with ~25 logged-in tabs. Node handles far more.
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 500
+    hard_limit = 800
+
+  # Readiness: checks Postgres (and Redis when configured). Traffic is only routed to
+  # machines passing it, and a rolling deploy waits for it.
+  [[http_service.checks]]
+    grace_period = "15s"
+    interval = "15s"
+    timeout = "3s"
+    method = "GET"
+    path = "/health/ready"
 
 [[vm]]
   memory = "512mb"
