@@ -1,96 +1,89 @@
 import compression from "compression";
 import cors from "cors";
-import express from "express";
+import express, { type Express } from "express";
 import helmet from "helmet";
-import { pinoHttp } from "pino-http";
-import logger from "./lib/logger.js";
-import { makeRedisAwareLimiter } from "./lib/rateLimitFactory.js";
-import { errorHandler } from "./middleware/errorHandler.js";
+import type { Logger } from "pino";
+import { getEnv } from "./config/env.js";
+import prisma from "./db/prisma.js";
+import defaultLogger from "./lib/logger.js";
+import { pingRedis } from "./lib/redis.js";
+import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
+import { createRateLimiters } from "./middleware/rateLimits.js";
+import { requestId } from "./middleware/requestId.js";
+import { createRequestLogger } from "./middleware/requestLogger.js";
 import { createApiRouter } from "./routes/index.js";
 
-export async function buildApp() {
+export type BuildAppOptions = {
+  /** Override the RATE_LIMITS env switch (tests). */
+  rateLimits?: boolean;
+  /** Override TRUST_PROXY (tests). */
+  trustProxy?: boolean | number | string;
+  /** Logger for request logs (tests capture output). */
+  logger?: Logger;
+};
+
+const DB_PING_TIMEOUT_MS = 2_000;
+
+const pingDatabase = async (): Promise<"ok" | "error"> => {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    await Promise.race([
+      prisma.$queryRaw`SELECT 1`,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("DB ping timeout")), DB_PING_TIMEOUT_MS);
+      }),
+    ]);
+    return "ok";
+  } catch {
+    return "error";
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+export function buildApp(options: BuildAppOptions = {}): Express {
+  const env = getEnv();
   const app = express();
 
-  app.set("trust proxy", 1);
+  app.disable("x-powered-by");
+  app.set("trust proxy", options.trustProxy ?? env.TRUST_PROXY);
 
-  app.use(
-    pinoHttp({
-      logger,
-      autoLogging: { ignore: (req) => req.url === "/health" },
-      customLogLevel: (_req, res, err) => {
-        if (err) return "error";
-        if (res.statusCode >= 500) return "error";
-        if (res.statusCode >= 400) return "warn";
-        return "info";
-      },
-    }),
-  );
-
+  app.use(requestId);
+  app.use(createRequestLogger(options.logger ?? defaultLogger));
   app.use(helmet({ crossOriginEmbedderPolicy: false }));
   app.use(compression());
-  app.use(express.json({ limit: "1mb" }));
-  app.use(express.urlencoded({ extended: true, limit: "1mb" }));
-
-  const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
-    .split(",")
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-
   app.use(
     cors({
-      origin:
-        allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins,
+      origin: env.clientOrigins.length === 1 ? env.clientOrigins[0] : env.clientOrigins,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-      credentials: true,
+      allowedHeaders: ["Authorization", "Content-Type", "X-Request-Id"],
+      exposedHeaders: ["X-Request-Id", "Retry-After", "RateLimit", "RateLimit-Policy"],
+      credentials: false,
+      maxAge: 600,
     }),
   );
+  app.use(express.json({ limit: "1mb" }));
 
-  const apiLimiter = await makeRedisAwareLimiter({
-    prefix: "rl:api",
-    windowMs: 15 * 60 * 1000,
-    limit: 1000,
-    message: { message: "Too many requests, please try again later." },
-  });
-
-  const authLimiter = await makeRedisAwareLimiter({
-    prefix: "rl:auth",
-    windowMs: 15 * 60 * 1000,
-    limit: 30,
-    message: { message: "Too many auth attempts, slow down" },
-  });
-
-  const uploadLimiter = await makeRedisAwareLimiter({
-    prefix: "rl:upload",
-    windowMs: 15 * 60 * 1000,
-    limit: 120,
-    message: { message: "Too many upload signature requests" },
-  });
-
+  // Discloses nothing (SEC-31).
   app.get("/", (_req, res) => {
-    res.json({
-      message: "Odin Book API",
-      version: "2.0.0",
-      endpoints: [
-        "/api/auth",
-        "/api/post",
-        "/api/user",
-        "/api/messages",
-        "/api/realtime",
-        "/api/uploads",
-      ],
-    });
+    res.json({ status: "ok" });
   });
-
   app.get("/health", (_req, res) => {
-    res.json({ status: "ok", uptime: process.uptime() });
+    res.json({ status: "ok" });
+  });
+  app.get("/health/ready", async (_req, res) => {
+    const [db, redis] = await Promise.all([pingDatabase(), pingRedis()]);
+    const status = db !== "ok" ? "error" : redis === "error" ? "degraded" : "ok";
+    res.status(db === "ok" ? 200 : 503).json({ status, db, redis });
   });
 
-  app.use("/api", apiLimiter);
-  app.use(
-    "/api",
-    createApiRouter({ auth: authLimiter, upload: uploadLimiter }),
-  );
+  const rateLimitsEnabled = options.rateLimits ?? env.rateLimitsEnabled;
+  const limiters = createRateLimiters(rateLimitsEnabled);
 
+  app.use("/api", limiters.api);
+  app.use("/api", createApiRouter(limiters));
+
+  app.use(notFoundHandler);
   app.use(errorHandler);
 
   return app;

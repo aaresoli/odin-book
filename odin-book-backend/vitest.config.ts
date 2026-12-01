@@ -9,5 +9,13 @@ export default defineConfig({
     hookTimeout: 30_000,
     fileParallelism: false,
     pool: "forks",
+    // Applied before any test module (and therefore src/config/env.ts) is evaluated.
+    env: {
+      NODE_ENV: "test",
+      SKIP_REDIS: "true",
+      RATE_LIMITS: "off",
+      LOG_LEVEL: process.env.LOG_LEVEL ?? "silent",
+      JWT_SECRET: process.env.JWT_SECRET || "test-secret-test-secret-test-secret-0123",
+    },
   },
 });

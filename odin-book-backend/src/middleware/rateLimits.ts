@@ -1,0 +1,188 @@
+import type { Request, RequestHandler } from "express";
+import { createRateLimiter } from "../lib/rateLimitFactory.js";
+
+/**
+ * Every limiter used by the API, built once per app (see `buildApp`).
+ *
+ * Per-user write limiters are applied by **method + path** at the API router level (after
+ * `verifyToken`), so domain routers don't have to wire them and can't forget to. Paths are
+ * matched case-insensitively against the full `/api/...` path with an optional trailing slash.
+ */
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+
+type Rule = {
+  name: string;
+  methods: string[];
+  path: RegExp;
+  windowMs: number;
+  limit: number;
+  message: string;
+};
+
+const ID = "[^/]+";
+
+export const USER_RATE_LIMIT_RULES: Rule[] = [
+  {
+    name: "post-create",
+    methods: ["POST"],
+    path: /^\/api\/post\/?$/i,
+    windowMs: 10 * MINUTE,
+    limit: 30,
+    message: "You're posting too fast. Try again in a few minutes.",
+  },
+  {
+    name: "dm-send",
+    methods: ["POST"],
+    path: new RegExp(`^/api/messages/(?!conversations/?$)${ID}/?$`, "i"),
+    windowMs: 10 * MINUTE,
+    limit: 60,
+    message: "You're sending messages too fast.",
+  },
+  {
+    name: "dm-typing",
+    methods: ["POST"],
+    path: new RegExp(`^/api/messages/${ID}/typing/?$`, "i"),
+    windowMs: MINUTE,
+    limit: 60,
+    message: "Too many typing events.",
+  },
+  {
+    name: "relationships",
+    methods: ["POST", "PUT", "DELETE"],
+    path: new RegExp(`^/api/user/${ID}/(follow|mute|block)/?$`, "i"),
+    windowMs: HOUR,
+    limit: 100,
+    message: "Too many follow, mute or block changes. Try again later.",
+  },
+  {
+    name: "reports",
+    methods: ["POST"],
+    path: new RegExp(`^/api/(post|user)/${ID}/report/?$`, "i"),
+    windowMs: HOUR,
+    limit: 20,
+    message: "Too many reports. Try again later.",
+  },
+  {
+    name: "search",
+    methods: ["GET"],
+    path: /^\/api\/(post|user)\/search\/?$/i,
+    windowMs: MINUTE,
+    limit: 60,
+    message: "Too many searches. Slow down a little.",
+  },
+  {
+    name: "uploads-sign",
+    methods: ["POST"],
+    path: /^\/api\/uploads\/sign\/?$/i,
+    windowMs: HOUR,
+    limit: 100,
+    message: "Too many upload requests. Try again later.",
+  },
+];
+
+/** Full request path (no query string), e.g. `/api/post/123/like`. */
+export const fullPath = (req: Request): string => (req.originalUrl || req.url).split("?")[0];
+
+export type RateLimiters = {
+  /** Coarse per-IP limiter for everything under /api. */
+  api: RequestHandler;
+  /** Per-IP limiter for login/register. */
+  auth: RequestHandler;
+  /** Per-IP register limiter (account creation / enumeration cost). */
+  register: RequestHandler;
+  /** Per-account failed-login limiter (keyed by normalized email). */
+  loginAccount: RequestHandler;
+  /** Per-IP limiter for the legacy uploads router argument. */
+  upload: RequestHandler;
+  /** Per-user limiter for realtime tickets. */
+  realtimeTicket: RequestHandler;
+  /** Per-user write limiters dispatched by method + path (mount after verifyToken). */
+  userWrites: RequestHandler;
+};
+
+const loginEmailKey = (req: Request): string | undefined => {
+  const email = (req.body as { email?: unknown } | undefined)?.email;
+  return typeof email === "string" && email.trim() ? `login:${email.trim().toLowerCase()}` : undefined;
+};
+
+export const createRateLimiters = (enabled: boolean): RateLimiters => {
+  const ruleLimiters = USER_RATE_LIMIT_RULES.map((rule) => ({
+    rule,
+    limiter: createRateLimiter({
+      name: `user:${rule.name}`,
+      windowMs: rule.windowMs,
+      limit: rule.limit,
+      key: "user",
+      message: rule.message,
+      enabled,
+    }),
+  }));
+
+  // Generic per-user cap on all writes (likes, reposts, bookmarks, edits, ...).
+  const anyWrite = createRateLimiter({
+    name: "user:writes",
+    windowMs: 15 * MINUTE,
+    limit: 600,
+    key: "user",
+    enabled,
+  });
+
+  const userWrites: RequestHandler = (req, res, next) => {
+    const path = fullPath(req);
+    const matched = ruleLimiters.find(
+      ({ rule }) => rule.methods.includes(req.method) && rule.path.test(path),
+    );
+    const isWrite = !["GET", "HEAD", "OPTIONS"].includes(req.method);
+
+    const runGeneric = () => (isWrite ? anyWrite(req, res, next) : next());
+    if (!matched) {
+      runGeneric();
+      return;
+    }
+    matched.limiter(req, res, (err?: unknown) => {
+      if (err) {
+        next(err);
+        return;
+      }
+      runGeneric();
+    });
+  };
+
+  return {
+    api: createRateLimiter({ name: "api", windowMs: 15 * MINUTE, limit: 1000, enabled }),
+    auth: createRateLimiter({
+      name: "auth",
+      windowMs: 15 * MINUTE,
+      limit: 30,
+      message: "Too many auth attempts, slow down",
+      enabled,
+    }),
+    register: createRateLimiter({
+      name: "register",
+      windowMs: HOUR,
+      limit: 10,
+      message: "Too many sign-ups from this network. Try again later.",
+      enabled,
+    }),
+    loginAccount: createRateLimiter({
+      name: "login-account",
+      windowMs: 15 * MINUTE,
+      limit: 10,
+      key: loginEmailKey,
+      skipSuccessfulRequests: true,
+      message: "Too many failed sign-in attempts for this account. Try again later.",
+      enabled,
+    }),
+    upload: createRateLimiter({ name: "upload", windowMs: 15 * MINUTE, limit: 120, enabled }),
+    realtimeTicket: createRateLimiter({
+      name: "user:realtime-ticket",
+      windowMs: MINUTE,
+      limit: 30,
+      key: "user",
+      enabled,
+    }),
+    userWrites,
+  };
+};

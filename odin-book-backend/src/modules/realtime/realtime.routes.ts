@@ -1,69 +1,54 @@
-import express from "express";
-import jwt from "jsonwebtoken";
+import express, { type RequestHandler } from "express";
+import { z } from "zod";
 import { AppError } from "../../lib/AppError.js";
-import logger from "../../lib/logger.js";
-import {
-  markUserOffline,
-  markUserOnline,
-  publishRealtimeEvent,
-  subscribeToRealtimeEvents,
-} from "../../lib/realtime.js";
+import asyncHandler from "../../lib/asyncHandler.js";
+import { getOnlineUsers } from "../../lib/realtime.js";
+import verifyToken from "../../middleware/auth.js";
+import { filterBlocked } from "./presence.js";
+import { openStream } from "./streams.js";
+import { TICKET_TTL_SECONDS, issueTicket } from "./tickets.js";
 
-const router = express.Router();
-const HEARTBEAT_MS = 15000;
-const PRESENCE_REFRESH_MS = 30000;
+const MAX_PRESENCE_IDS = 100;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-router.get("/stream", async (req, res) => {
-  const token = req.query.token;
-  if (!token || typeof token !== "string") {
-    res.status(401).json({ message: "Missing realtime token" });
-    return;
-  }
-
-  let userId: string;
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET as string);
-    if (!decoded || typeof decoded !== "object" || !("id" in decoded)) {
-      throw AppError.unauthorized("Invalid realtime token");
-    }
-    userId = (decoded as jwt.JwtPayload).id as string;
-  } catch (error) {
-    logger.warn({ err: error }, "Realtime auth error");
-    res.status(403).json({ message: "Invalid or expired realtime token" });
-    return;
-  }
-
-  res.setHeader("Content-Type", "text/event-stream");
-  res.setHeader("Cache-Control", "no-cache, no-transform");
-  res.setHeader("Connection", "keep-alive");
-  res.setHeader("X-Accel-Buffering", "no");
-  res.flushHeaders?.();
-
-  res.write(`event: connected\ndata: ${JSON.stringify({ userId, ok: true })}\n\n`);
-
-  await markUserOnline(userId);
-  await publishRealtimeEvent(userId, "presence", { userId, online: true });
-
-  const unsubscribe = await subscribeToRealtimeEvents(userId, ({ event, payload }) => {
-    res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
-  });
-
-  const heartbeat = setInterval(() => {
-    res.write("event: heartbeat\ndata: {}\n\n");
-  }, HEARTBEAT_MS);
-
-  const presenceRefresh = setInterval(() => {
-    void markUserOnline(userId);
-  }, PRESENCE_REFRESH_MS);
-
-  req.on("close", async () => {
-    clearInterval(heartbeat);
-    clearInterval(presenceRefresh);
-    await unsubscribe();
-    await markUserOffline(userId);
-    await publishRealtimeEvent(userId, "presence", { userId, online: false });
-    res.end();
-  });
+const presenceQuerySchema = z.object({
+  ids: z
+    .string()
+    .max(MAX_PRESENCE_IDS * 37)
+    .transform((value) => [...new Set(value.split(",").map((id) => id.trim()).filter(Boolean))])
+    .refine((ids) => ids.length <= MAX_PRESENCE_IDS, { message: `At most ${MAX_PRESENCE_IDS} ids` })
+    .refine((ids) => ids.every((id) => UUID.test(id)), { message: "ids must be UUIDs" }),
 });
 
-export default router;
+export const createRealtimeRouter = (ticketLimiter?: RequestHandler) => {
+  const router = express.Router();
+
+  router.post(
+    "/ticket",
+    verifyToken,
+    ...(ticketLimiter ? [ticketLimiter] : []),
+    asyncHandler(async (req, res) => {
+      const ticket = await issueTicket(req.user.id);
+      res.json({ ticket, expiresIn: TICKET_TTL_SECONDS });
+    }),
+  );
+
+  router.get("/stream", asyncHandler(openStream));
+
+  router.get(
+    "/presence",
+    verifyToken,
+    asyncHandler(async (req, res) => {
+      const parsed = presenceQuerySchema.safeParse({ ids: typeof req.query.ids === "string" ? req.query.ids : "" });
+      if (!parsed.success) {
+        throw AppError.validation(parsed.error.issues[0]?.message || "Invalid ids", parsed.error.flatten());
+      }
+      const visible = await filterBlocked(req.user.id, parsed.data.ids);
+      res.json({ online: await getOnlineUsers(visible) });
+    }),
+  );
+
+  return router;
+};
+
+export default createRealtimeRouter;

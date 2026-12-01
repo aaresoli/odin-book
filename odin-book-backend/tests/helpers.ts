@@ -1,6 +1,6 @@
 import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
 import prisma from "../src/db/prisma.js";
+import { signAccessToken } from "../src/modules/auth/tokens.js";
 
 export interface TestUser {
   id: string;
@@ -14,34 +14,22 @@ export interface TestUser {
 let counter = 0;
 
 export const createTestUser = async (
-  overrides: Partial<{ email: string; username: string; handler: string }> = {},
+  overrides: Partial<{ email: string; username: string; handler: string; isDemo: boolean }> = {},
 ): Promise<TestUser> => {
   counter += 1;
+  const n = counter; // capture before awaiting (safe for concurrent calls)
   const password = "supersecret";
-  const hashed = await bcrypt.hash(password, 10);
+  const hashed = await bcrypt.hash(password, 4);
   const user = await prisma.user.create({
     data: {
-      email: overrides.email ?? `user${counter}-${Date.now()}@example.com`,
-      username: overrides.username ?? `User ${counter}`,
-      handler: overrides.handler ?? `user_${counter}_${Date.now()}`,
+      email: overrides.email ?? `user${n}-${Date.now()}@example.com`,
+      username: overrides.username ?? `User ${n}`,
+      handler: overrides.handler ?? `user_${n}_${Date.now()}`,
       password: hashed,
+      isDemo: overrides.isDemo ?? false,
     },
   });
-  const token = jwt.sign(
-    {
-      id: user.id,
-      email: user.email,
-      username: user.username,
-      handler: user.handler,
-      avatar: user.avatar,
-      about: user.about,
-      banner: user.banner,
-      avatarPublicId: user.avatarPublicId,
-      bannerPublicId: user.bannerPublicId,
-    },
-    process.env.JWT_SECRET as string,
-    { expiresIn: "1h" },
-  );
+  const token = signAccessToken(user);
   return { ...user, token, password };
 };
 

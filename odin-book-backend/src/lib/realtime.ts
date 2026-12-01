@@ -1,6 +1,25 @@
-import { EventEmitter } from "events";
-import { disconnectRedis, getRedisClients } from "./redis.js";
+import { randomUUID } from "node:crypto";
 import logger from "./logger.js";
+import {
+  disconnectRedis,
+  getReadyCommandClient,
+  getSubscriberClient,
+  isRedisConfigured,
+  onSubscriberReady,
+} from "./redis.js";
+
+/**
+ * Realtime fan-out (SSE).
+ *
+ * Delivery: every instance holds one Redis pattern subscription (`odin-book:realtime:user:*`)
+ * and dispatches to its local listeners; node-redis re-subscribes after reconnects. When Redis
+ * is unavailable, publishes are delivered in-process (single-instance degradation) — publishing
+ * never throws.
+ *
+ * Presence: reference-counted per user across tabs and instances. Each instance stores
+ * `HSET presence:user:<id> <instanceId> <expiresAtMs>` while it holds ≥1 stream for the user,
+ * refreshed every 20 s, so a crashed instance's entries expire on their own.
+ */
 
 export type RealtimeEvent =
   | "notification"
@@ -16,19 +35,50 @@ export interface RealtimeMessage<T = unknown> {
 
 type Listener = (message: RealtimeMessage) => void;
 
-const realtimeBus = new EventEmitter();
-realtimeBus.setMaxListeners(200);
+const CHANNEL_PREFIX = "odin-book:realtime:user:";
+const CHANNEL_PATTERN = `${CHANNEL_PREFIX}*`;
+export const INSTANCE_ID = randomUUID();
 
-const realtimeListeners = new Map<string, Set<Listener>>();
-const REDIS_CHANNEL_PREFIX = "odin-book:realtime:user:";
+const listeners = new Map<string, Set<Listener>>();
 
-const getChannelName = (userId: string) => `${REDIS_CHANNEL_PREFIX}${userId}`;
-
-const getChannelListenerSet = (channel: string): Set<Listener> => {
-  if (!realtimeListeners.has(channel)) {
-    realtimeListeners.set(channel, new Set());
+const dispatchLocal = (userId: string, message: RealtimeMessage) => {
+  const set = listeners.get(userId);
+  if (!set) return;
+  for (const listener of [...set]) {
+    try {
+      listener(message);
+    } catch (error) {
+      logger.warn({ err: error }, "Realtime listener threw");
+    }
   }
-  return realtimeListeners.get(channel) as Set<Listener>;
+};
+
+const onRedisMessage = (raw: string, channel: string) => {
+  if (!channel.startsWith(CHANNEL_PREFIX)) return;
+  const userId = channel.slice(CHANNEL_PREFIX.length);
+  if (!listeners.has(userId)) return;
+  try {
+    dispatchLocal(userId, JSON.parse(raw) as RealtimeMessage);
+  } catch (error) {
+    logger.warn({ err: error }, "Failed to parse realtime message");
+  }
+};
+
+let subscriptionSetUp = false;
+
+const subscribePattern = () => {
+  const subscriber = getSubscriberClient();
+  if (!subscriber?.isReady) return;
+  subscriber.pSubscribe(CHANNEL_PATTERN, onRedisMessage).catch((error: unknown) => {
+    logger.warn({ err: error }, "Realtime pattern subscription failed");
+  });
+};
+
+const ensureSubscription = () => {
+  if (subscriptionSetUp || !isRedisConfigured()) return;
+  subscriptionSetUp = true;
+  onSubscriberReady(subscribePattern);
+  subscribePattern();
 };
 
 export const publishRealtimeEvent = async <T>(
@@ -36,111 +86,156 @@ export const publishRealtimeEvent = async <T>(
   event: RealtimeEvent,
   payload: T,
 ): Promise<void> => {
-  const channel = getChannelName(userId);
   const message: RealtimeMessage<T> = { event, payload };
-
-  try {
-    const clients = await getRedisClients();
-    if (clients) {
-      await clients.publisher.publish(channel, JSON.stringify(message));
+  const client = getReadyCommandClient();
+  if (client && getSubscriberClient()?.isReady) {
+    try {
+      await client.publish(`${CHANNEL_PREFIX}${userId}`, JSON.stringify(message));
       return;
+    } catch (error) {
+      logger.debug({ err: error }, "Realtime publish failed; delivering in-process");
     }
-  } catch (error) {
-    logger.warn({ err: error }, "Realtime publish failed; using in-process bus");
   }
-
-  realtimeBus.emit(channel, message);
+  dispatchLocal(userId, message);
 };
 
-export const subscribeToRealtimeEvents = async (
-  userId: string,
-  listener: Listener,
-): Promise<() => Promise<void>> => {
-  const channel = getChannelName(userId);
+/** Publishes the same event to several users. Never throws. */
+export const publishToUsers = async <T>(
+  userIds: Iterable<string>,
+  event: RealtimeEvent,
+  payload: T,
+): Promise<void> => {
+  await Promise.all([...new Set(userIds)].map((id) => publishRealtimeEvent(id, event, payload)));
+};
 
-  try {
-    const clients = await getRedisClients();
-    if (clients) {
-      const listeners = getChannelListenerSet(channel);
-      listeners.add(listener);
-
-      if (listeners.size === 1) {
-        await clients.subscriber.subscribe(channel, (rawMessage) => {
-          try {
-            const parsed = JSON.parse(rawMessage) as RealtimeMessage;
-            const channelListeners = realtimeListeners.get(channel);
-            channelListeners?.forEach((l) => l(parsed));
-          } catch (error) {
-            logger.warn({ err: error }, "Failed to parse realtime message");
-          }
-        });
-      }
-
-      return async () => {
-        const channelListeners = realtimeListeners.get(channel);
-        if (!channelListeners) return;
-
-        channelListeners.delete(listener);
-        if (channelListeners.size === 0) {
-          realtimeListeners.delete(channel);
-          await clients.subscriber.unsubscribe(channel);
-        }
-      };
-    }
-  } catch (error) {
-    logger.warn({ err: error }, "Realtime subscription failed; using in-process bus");
+export const subscribeToRealtimeEvents = (userId: string, listener: Listener): (() => void) => {
+  ensureSubscription();
+  let set = listeners.get(userId);
+  if (!set) {
+    set = new Set();
+    listeners.set(userId, set);
   }
-
-  realtimeBus.on(channel, listener);
-  return async () => {
-    realtimeBus.off(channel, listener);
+  set.add(listener);
+  return () => {
+    const current = listeners.get(userId);
+    if (!current) return;
+    current.delete(listener);
+    if (current.size === 0) listeners.delete(userId);
   };
 };
 
-const PRESENCE_KEY = "presence:online";
-const PRESENCE_TTL_SECONDS = 60;
+// ---------------------------------------------------------------------------------------------
+// Presence
 
-export const markUserOnline = async (userId: string): Promise<void> => {
-  try {
-    const clients = await getRedisClients();
-    if (!clients) return;
-    await clients.publisher.set(`presence:user:${userId}`, "1", {
-      EX: PRESENCE_TTL_SECONDS,
-    });
-    await clients.publisher.sAdd(PRESENCE_KEY, userId);
-  } catch (error) {
-    logger.warn({ err: error }, "Failed to set presence");
+const PRESENCE_TTL_MS = 60_000;
+const PRESENCE_REFRESH_MS = 20_000;
+const presenceKey = (userId: string) => `presence:user:${userId}`;
+
+const localConnections = new Map<string, number>();
+let refreshTimer: NodeJS.Timeout | null = null;
+
+const hasLiveEntry = (values: string[], now = Date.now()) => values.some((value) => Number(value) > now);
+
+const writePresence = async (userIds: string[]) => {
+  const client = getReadyCommandClient();
+  if (!client || userIds.length === 0) return;
+  const expiresAt = String(Date.now() + PRESENCE_TTL_MS);
+  const multi = client.multi();
+  for (const id of userIds) {
+    multi.hSet(presenceKey(id), INSTANCE_ID, expiresAt);
+    multi.pExpire(presenceKey(id), PRESENCE_TTL_MS * 2);
   }
+  await multi.exec();
 };
 
-export const markUserOffline = async (userId: string): Promise<void> => {
-  try {
-    const clients = await getRedisClients();
-    if (!clients) return;
-    await clients.publisher.del(`presence:user:${userId}`);
-    await clients.publisher.sRem(PRESENCE_KEY, userId);
-  } catch (error) {
-    logger.warn({ err: error }, "Failed to clear presence");
-  }
-};
-
-export const getOnlineUsers = async (userIds: string[]): Promise<string[]> => {
-  if (userIds.length === 0) return [];
-  try {
-    const clients = await getRedisClients();
-    if (!clients) return [];
-    const results = await Promise.all(
-      userIds.map((id) => clients.publisher.exists(`presence:user:${id}`)),
+const ensureRefreshTimer = () => {
+  if (refreshTimer) return;
+  refreshTimer = setInterval(() => {
+    writePresence([...localConnections.keys()]).catch((error: unknown) =>
+      logger.debug({ err: error }, "Presence refresh failed"),
     );
-    return userIds.filter((_id, index) => results[index] === 1);
+  }, PRESENCE_REFRESH_MS);
+  refreshTimer.unref();
+};
+
+/** Is the user online on any *other* instance (live, unexpired entry)? */
+const onlineElsewhere = async (userId: string): Promise<boolean> => {
+  const client = getReadyCommandClient();
+  if (!client) return false;
+  const entries = await client.hGetAll(presenceKey(userId));
+  const now = Date.now();
+  return Object.entries(entries).some(([instance, expiresAt]) => instance !== INSTANCE_ID && Number(expiresAt) > now);
+};
+
+/**
+ * Registers one stream for the user. Resolves to true when the user just came online
+ * (first stream on any instance). Never throws.
+ */
+export const registerPresence = async (userId: string): Promise<boolean> => {
+  const count = (localConnections.get(userId) ?? 0) + 1;
+  localConnections.set(userId, count);
+  ensureRefreshTimer();
+  if (count > 1) return false;
+  try {
+    const elsewhere = await onlineElsewhere(userId);
+    await writePresence([userId]);
+    return !elsewhere;
   } catch (error) {
-    logger.warn({ err: error }, "Failed to read presence");
-    return [];
+    logger.debug({ err: error }, "Failed to register presence");
+    return true;
   }
 };
 
-export const disconnectRealtime = async () => {
+/**
+ * Releases one stream. Resolves to true when the user went offline (last stream on every
+ * instance). Never throws.
+ */
+export const releasePresence = async (userId: string): Promise<boolean> => {
+  const count = (localConnections.get(userId) ?? 0) - 1;
+  if (count > 0) {
+    localConnections.set(userId, count);
+    return false;
+  }
+  localConnections.delete(userId);
+  try {
+    const client = getReadyCommandClient();
+    if (client) await client.hDel(presenceKey(userId), INSTANCE_ID);
+    return !(await onlineElsewhere(userId));
+  } catch (error) {
+    logger.debug({ err: error }, "Failed to release presence");
+    return true;
+  }
+};
+
+/** Which of `userIds` currently have at least one open stream (any instance). Never throws. */
+export const getOnlineUsers = async (userIds: string[]): Promise<string[]> => {
+  const unique = [...new Set(userIds)];
+  if (unique.length === 0) return [];
+  const client = getReadyCommandClient();
+  if (client) {
+    try {
+      const multi = client.multi();
+      for (const id of unique) multi.hVals(presenceKey(id));
+      const results = (await multi.exec()) as unknown as string[][];
+      const now = Date.now();
+      return unique.filter((id, index) => localConnections.has(id) || hasLiveEntry(results[index] ?? [], now));
+    } catch (error) {
+      logger.debug({ err: error }, "Failed to read presence; using local view");
+    }
+  }
+  return unique.filter((id) => localConnections.has(id));
+};
+
+/** Test/shutdown helper: forget local presence state. */
+export const resetLocalRealtimeState = (): void => {
+  localConnections.clear();
+  listeners.clear();
+  if (refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = null;
+  subscriptionSetUp = false;
+};
+
+export const disconnectRealtime = async (): Promise<void> => {
+  resetLocalRealtimeState();
   await disconnectRedis();
 };
-
-export default realtimeBus;

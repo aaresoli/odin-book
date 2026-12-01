@@ -1,59 +1,71 @@
 import type { NextFunction, Request, Response } from "express";
-import jwt from "jsonwebtoken";
+import prisma from "../db/prisma.js";
 import { AppError } from "../lib/AppError.js";
+import { verifyAccessToken } from "../modules/auth/tokens.js";
 import type { AuthUserPayload } from "../types/express.js";
 
-const tokenUserFields: (keyof AuthUserPayload)[] = [
-  "id",
-  "email",
-  "username",
-  "handler",
-  "avatar",
-  "about",
-  "banner",
-  "avatarPublicId",
-  "bannerPublicId",
-];
+export const authUserSelect = {
+  id: true,
+  email: true,
+  username: true,
+  handler: true,
+  avatar: true,
+  about: true,
+  banner: true,
+  avatarPublicId: true,
+  bannerPublicId: true,
+  createdAt: true,
+  isDemo: true,
+  tokenVersion: true,
+} as const;
 
-const buildUserFromDecoded = (decoded: jwt.JwtPayload): AuthUserPayload => {
-  const user = {} as AuthUserPayload;
-  for (const field of tokenUserFields) {
-    (user as unknown as Record<string, unknown>)[field] =
-      (decoded as Record<string, unknown>)[field] ?? null;
+const authenticated = new WeakSet<Request>();
+
+const readBearer = (req: Request): string => {
+  const header = req.headers.authorization;
+  if (!header) throw AppError.unauthorized("Authorization header missing");
+  const match = /^Bearer\s+(\S+)$/i.exec(header.trim());
+  if (!match) throw AppError.unauthorized("Malformed authorization header");
+  return match[1];
+};
+
+/** Resolves a bearer token to the current user, or throws 401. */
+export const authenticateToken = async (token: string): Promise<AuthUserPayload> => {
+  const claims = verifyAccessToken(token);
+  const user = await prisma.user.findUnique({ where: { id: claims.sub }, select: authUserSelect });
+  if (!user || user.tokenVersion !== claims.tv) {
+    throw AppError.unauthorized("Session is no longer valid, please sign in again");
   }
   return user;
 };
 
+/**
+ * Bearer-token authentication. Loads the user from the DB on every request (fresh `req.user`),
+ * rejects unknown users and revoked tokens (tokenVersion mismatch). Every failure is a 401.
+ * Idempotent: a second call within the same request is a no-op.
+ */
 export const verifyToken = (req: Request, _res: Response, next: NextFunction): void => {
-  const authHeader = req.headers.authorization;
-
-  if (!authHeader) {
-    throw AppError.unauthorized("Authorization header missing");
-  }
-
-  const tokenParts = authHeader.split(" ");
-
-  if (tokenParts.length !== 2 || tokenParts[0] !== "Bearer") {
-    throw AppError.unauthorized("Malformed authorization header");
-  }
-
-  const token = tokenParts[1];
-
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET as string);
-
-    if (!decoded || typeof decoded !== "object" || !("id" in decoded)) {
-      throw AppError.unauthorized("Invalid token payload");
-    }
-
-    req.user = buildUserFromDecoded(decoded as jwt.JwtPayload);
+  if (authenticated.has(req)) {
     next();
-  } catch (error) {
-    if (error instanceof AppError) {
-      throw error;
-    }
-    throw AppError.forbidden("Invalid or expired token");
+    return;
   }
+
+  let token: string;
+  try {
+    token = readBearer(req);
+  } catch (error) {
+    next(error);
+    return;
+  }
+
+  authenticateToken(token).then(
+    (user) => {
+      req.user = user;
+      authenticated.add(req);
+      next();
+    },
+    (error: unknown) => next(error),
+  );
 };
 
 export default verifyToken;
