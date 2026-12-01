@@ -1,3 +1,7 @@
+/**
+ * The authenticated user, loaded fresh from the database on every request by `verifyToken`
+ * (never trusted from token claims). Field names are stable for domain code.
+ */
 export interface AuthUserPayload {
   id: string;
   email: string;
@@ -8,6 +12,9 @@ export interface AuthUserPayload {
   banner: string | null;
   avatarPublicId: string | null;
   bannerPublicId: string | null;
+  createdAt: Date;
+  isDemo: boolean;
+  tokenVersion: number;
 }
 
 declare global {

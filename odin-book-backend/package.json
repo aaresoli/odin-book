@@ -4,7 +4,7 @@
   "main": "src/server.ts",
   "type": "module",
   "scripts": {
-    "start": "node dist/odin-book-backend/src/server.js",
+    "start": "node --import ./dist/odin-book-backend/src/instrument.js dist/odin-book-backend/src/server.js",
     "build": "tsc -p .",
     "dev": "tsx watch src/server.ts",
     "typecheck": "tsc -p . --noEmit",

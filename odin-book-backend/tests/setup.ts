@@ -5,9 +5,6 @@ import prisma from "../src/db/prisma.js";
 import { setTestApp } from "./testApp.js";
 
 const ensureTestEnv = () => {
-  process.env.NODE_ENV = "test";
-  process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret";
-  process.env.SKIP_REDIS = "true";
   if (!process.env.DATABASE_URL) {
     throw new Error(
       "DATABASE_URL must be set for tests (point at a disposable test DB).",
@@ -23,7 +20,7 @@ beforeAll(async () => {
   ensureTestEnv();
   runMigrations();
   await prisma.$connect();
-  setTestApp(await buildApp());
+  setTestApp(buildApp());
 });
 
 beforeEach(async () => {

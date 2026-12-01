@@ -1,68 +1,169 @@
-import { createClient, type RedisClientType } from "redis";
+import { createClient } from "redis";
+import { getEnv } from "../config/env.js";
 import logger from "./logger.js";
 
-const redisUrl = process.env.REDIS_URL;
-const redisExplicitlySkipped = process.env.SKIP_REDIS === "true";
+/**
+ * Redis is optional. Design (BE-02):
+ * - Clients reconnect forever with capped exponential backoff + jitter; they never give up.
+ * - The offline queue is disabled, so commands fail fast while disconnected instead of hanging.
+ * - Callers ask for a *ready* client per call (`getCommandClient()` → client | null) and degrade
+ *   per call when Redis is down. Nothing in the request path may throw because Redis is down.
+ */
 
-let publisher: RedisClientType | null = null;
-let subscriber: RedisClientType | null = null;
-let setupPromise: Promise<{
-  publisher: RedisClientType;
-  subscriber: RedisClientType;
-} | null> | null = null;
+export type RedisClient = ReturnType<typeof createClient>;
 
-let redisEnabled = Boolean(redisUrl) && !redisExplicitlySkipped;
+type RedisState = {
+  url: string;
+  command: RedisClient;
+  subscriber: RedisClient;
+};
 
-export const getRedisClients = async () => {
-  if (!redisEnabled) {
+let state: RedisState | null = null;
+let disabledUrl: string | null | undefined;
+const subscriberReadyListeners = new Set<() => void>();
+
+const LOG_THROTTLE_MS = 30_000;
+const lastErrorLog = new Map<string, number>();
+
+const logThrottled = (role: string, error: unknown) => {
+  const now = Date.now();
+  if ((lastErrorLog.get(role) ?? 0) + LOG_THROTTLE_MS > now) return;
+  lastErrorLog.set(role, now);
+  logger.warn({ role, err: error instanceof Error ? { message: error.message, code: (error as { code?: string }).code } : error }, "Redis error");
+};
+
+export const reconnectDelay = (retries: number): number => {
+  const base = Math.min(5_000, 100 * 2 ** Math.min(retries, 6));
+  return base + Math.floor(Math.random() * 250);
+};
+
+const makeClient = (url: string, role: string): RedisClient => {
+  const client = createClient({
+    url,
+    disableOfflineQueue: true,
+    pingInterval: 10_000,
+    socket: {
+      connectTimeout: 5_000,
+      reconnectStrategy: (retries) => reconnectDelay(retries),
+    },
+  });
+  client.on("error", (error) => logThrottled(role, error));
+  client.on("ready", () => {
+    lastErrorLog.delete(role);
+    logger.info({ role }, "Redis ready");
+  });
+  client.on("reconnecting", () => logger.debug({ role }, "Redis reconnecting"));
+  return client;
+};
+
+/**
+ * Creates the clients (once) and starts connecting in the background. Safe to call many times.
+ * `url` overrides the configured REDIS_URL (tests); `null` disables Redis.
+ */
+export const initRedis = (url: string | null = getEnv().redisUrl): RedisState | null => {
+  if (state) return state;
+  if (!url) {
+    if (disabledUrl === undefined) logger.info("Redis disabled; using in-process fallbacks");
+    disabledUrl = null;
     return null;
   }
 
-  if (publisher && subscriber) {
-    return { publisher, subscriber };
+  const command = makeClient(url, "command");
+  const subscriber = makeClient(url, "subscriber");
+  subscriber.on("ready", () => {
+    subscriberReadyListeners.forEach((listener) => listener());
+  });
+  state = { url, command, subscriber };
+
+  for (const [role, client] of [
+    ["command", command],
+    ["subscriber", subscriber],
+  ] as const) {
+    client.connect().catch((error: unknown) => logThrottled(role, error));
   }
+  return state;
+};
 
-  if (!setupPromise) {
-    setupPromise = (async () => {
-      try {
-        const client = createClient({
-          url: redisUrl,
-          socket: { reconnectStrategy: false },
-        });
-        const sub = client.duplicate();
+/** True when Redis is configured (it may still be temporarily unavailable). */
+export const isRedisConfigured = (): boolean => Boolean(state ?? initRedis());
 
-        client.on("error", () => undefined);
-        sub.on("error", () => undefined);
+/** Ready command client, or null when Redis is disabled or currently unavailable. */
+export const getReadyCommandClient = (): RedisClient | null => {
+  const current = state ?? initRedis();
+  return current?.command.isReady ? current.command : null;
+};
 
-        await Promise.all([client.connect(), sub.connect()]);
+/** Async alias kept for existing callers. */
+export const getCommandClient = async (): Promise<RedisClient | null> => getReadyCommandClient();
 
-        publisher = client as RedisClientType;
-        subscriber = sub as RedisClientType;
+/** The dedicated pub/sub client (may not be ready yet), or null when Redis is disabled. */
+export const getSubscriberClient = (): RedisClient | null => (state ?? initRedis())?.subscriber ?? null;
 
-        return { publisher, subscriber };
-      } catch (error) {
-        redisEnabled = false;
-        publisher = null;
-        subscriber = null;
-        logger.warn(
-          { code: (error as { code?: string }).code || "unknown" },
-          "Redis unavailable; running with in-process bus",
-        );
-        return null;
-      } finally {
-        setupPromise = null;
+/** Called every time the subscriber becomes ready (initial connect and every reconnect). */
+export const onSubscriberReady = (listener: () => void): (() => void) => {
+  subscriberReadyListeners.add(listener);
+  return () => subscriberReadyListeners.delete(listener);
+};
+
+/** Waits until the command client is ready (tests / scripts). */
+export const waitForRedis = async (timeoutMs = 5_000): Promise<boolean> => {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (getReadyCommandClient() && state?.subscriber.isReady) return true;
+    if (!isRedisConfigured()) return false;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  return false;
+};
+
+/** Health probe: "disabled" | "ok" | "error". Never throws. */
+export const pingRedis = async (timeoutMs = 1_000): Promise<"disabled" | "ok" | "error"> => {
+  if (!isRedisConfigured()) return "disabled";
+  const client = getReadyCommandClient();
+  if (!client) return "error";
+  try {
+    let timer: NodeJS.Timeout | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("Redis ping timeout")), timeoutMs);
+    });
+    try {
+      await Promise.race([client.ping(), timeout]);
+    } finally {
+      clearTimeout(timer);
+    }
+    return "ok";
+  } catch {
+    return "error";
+  }
+};
+
+export const disconnectRedis = async (): Promise<void> => {
+  const current = state;
+  state = null;
+  disabledUrl = undefined;
+  if (!current) return;
+  await Promise.allSettled(
+    [current.command, current.subscriber].map(async (client) => {
+      if (client.isOpen) {
+        try {
+          await client.close();
+        } catch {
+          client.destroy();
+        }
+      } else {
+        try {
+          client.destroy();
+        } catch {
+          // already closed
+        }
       }
-    })();
-  }
-
-  return setupPromise;
+    }),
+  );
 };
 
-export const getCommandClient = async () => {
-  const clients = await getRedisClients();
-  return clients?.publisher ?? null;
-};
-
-export const disconnectRedis = async () => {
-  await Promise.allSettled([publisher?.quit?.(), subscriber?.quit?.()]);
+/** Backwards-compatible helper (realtime used to own both clients). */
+export const getRedisClients = async () => {
+  const current = state ?? initRedis();
+  if (!current || !current.command.isReady) return null;
+  return { publisher: current.command, subscriber: current.subscriber };
 };
