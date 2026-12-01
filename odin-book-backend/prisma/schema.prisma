@@ -17,9 +17,9 @@ datasource db {
 
 model User {
   id  String @id @default(uuid())
-  email String @unique
+  email String @unique @db.Citext
   username String 
-  handler String @unique
+  handler String @unique @db.Citext
   password String
   about String?
   banner String?
@@ -46,31 +46,47 @@ model User {
 
 
   @@index([username])
-  @@index([handler])
+  // pg_trgm indexes (search). Expression indexes Prisma cannot represent live
+  // in SQL only: Post_content_search_idx, Post_content_trgm_idx,
+  // User_search_document_idx (migration 20260320213000).
+  @@index([username(ops: raw("gin_trgm_ops"))], type: Gin, map: "User_username_trgm_idx")
+  @@index([handler(ops: raw("gin_trgm_ops"))], type: Gin, map: "User_handler_trgm_idx")
 }
 
 model Post {
   id String @id @default(uuid())
   content String?
   media Media[] 
-  author User @relation(references: [id], fields: [authorId])
+  author User @relation(references: [id], fields: [authorId], onDelete: Cascade)
   authorId  String
   likes Like[] 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   reposts Repost[]
   parentId String?
-  parent Post? @relation("Replies", fields: [parentId], references: [id])
+  parent Post? @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
   replies Post[] @relation("Replies")
   quotedPostId String?
-  quotedPost Post? @relation("QuotedPosts", fields: [quotedPostId], references: [id])
+  quotedPost Post? @relation("QuotedPosts", fields: [quotedPostId], references: [id], onDelete: SetNull)
   quotedByPosts Post[] @relation("QuotedPosts")
   bookmarks Bookmark[]
   notifications Notification[]
   reports Report[]
   viewCount Int @default(0)
+  deletedAt DateTime?
+  editedAt DateTime?
+  // Counters are maintained by Postgres triggers (migration
+  // 20261201000400_post_soft_delete_and_counters). Never write them from app code.
+  likeCount Int @default(0)
+  repostCount Int @default(0)
+  replyCount Int @default(0)
+  bookmarkCount Int @default(0)
+  quoteCount Int @default(0)
+  hashtags PostHashtag[]
 
-  @@index([authorId])
+  // SQL-only: partial index "Post_live_top_level_idx" (createdAt DESC, id DESC)
+  // WHERE parentId IS NULL AND deletedAt IS NULL.
+  @@index([authorId, createdAt(sort: Desc), id(sort: Desc)])
   @@index([createdAt])
   @@index([parentId, createdAt])
   @@index([quotedPostId])
@@ -79,46 +95,56 @@ model Post {
 
 
 model Follows {
-  follower User @relation("followers", fields: [followerId], references: [id])
+  follower User @relation("followers", fields: [followerId], references: [id], onDelete: Cascade)
   followerId String
-  following User @relation("following", fields: [followingId], references: [id])
+  following User @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
   followingId String
+  createdAt DateTime @default(now())
 
   @@id([followerId, followingId])
+  @@index([followingId, createdAt(sort: Desc)])
+  @@index([followerId, createdAt(sort: Desc)])
 
 }
 
 
 model Like {
-  user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId String
   post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
   postId String
+  createdAt DateTime @default(now())
 
   @@id([userId, postId])
+  @@index([postId, createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
 
 }
 
 model Repost {
   id        String   @id @default(uuid())
-  user      User     @relation(fields: [userId], references: [id])
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId    String
   post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
   postId    String
   createdAt DateTime @default(now())
 
   @@unique([userId, postId])
+  @@index([postId, createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
 }
 
 
 model Bookmark {
-  user      User     @relation(fields: [userId], references: [id])
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId    String
   post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
   postId    String
   createdAt DateTime @default(now())
 
   @@id([userId, postId])
+  @@index([postId])
+  @@index([userId, createdAt(sort: Desc)])
 }
 
 
@@ -132,7 +158,24 @@ model Media {
   postId String
   createdAt DateTime @default(now())
   urlPublicId String?
+  alt String?
+  width Int?
+  height Int?
 
+  @@index([postId])
+}
+
+// Filled by the Post hashtag trigger (migration 20261201000600_post_hashtags);
+// tag is lowercase without "#". Never written by app code.
+model PostHashtag {
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postId String
+  tag String
+  createdAt DateTime @default(now())
+
+  @@id([postId, tag])
+  @@index([tag, createdAt(sort: Desc), postId(sort: Desc)])
+  @@index([createdAt])
 }
 
 
@@ -141,19 +184,21 @@ model Media {
 model Notification {
   id String @id @default(uuid())
   userId String
-  user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   type NotificationType
   content String
   isRead Boolean @default(false)
   createdAt DateTime @default(now())
   relatedUserId String?
-  actor User? @relation("NotificationActor", fields: [relatedUserId], references: [id])
+  actor User? @relation("NotificationActor", fields: [relatedUserId], references: [id], onDelete: Cascade)
   post Post? @relation(fields: [postId], references: [id], onDelete: Cascade)
   postId String?
 
-  @@index([userId])
-  @@index([createdAt])
-  @@index([postId]) 
+  // SQL-only partial indexes: "Notification_userId_unread_idx" (isRead = false),
+  // "Notification_post_dedupe_key" and "Notification_follow_dedupe_key"
+  // (unique dedupe, migration 20261201001000_notification_dedupe).
+  @@index([userId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([postId])
 }
 
 model Message {
@@ -166,8 +211,10 @@ model Message {
   createdAt DateTime @default(now())
   isRead Boolean @default(false)
 
+  // SQL-only partial index: "Message_recipientId_unread_idx" (isRead = false).
   @@index([senderId, createdAt])
   @@index([recipientId, createdAt])
+  @@index([senderId, recipientId, createdAt(sort: Desc)])
 }
 
 model Mute {
@@ -178,6 +225,7 @@ model Mute {
   createdAt DateTime @default(now())
 
   @@id([muterId, mutedUserId])
+  @@index([mutedUserId])
 }
 
 model Block {
@@ -188,6 +236,7 @@ model Block {
   createdAt DateTime @default(now())
 
   @@id([blockerId, blockedUserId])
+  @@index([blockedUserId])
 }
 
 model Report {
@@ -201,6 +250,8 @@ model Report {
   reason String
   createdAt DateTime @default(now())
 
+  @@unique([reporterId, postId])
+  @@unique([reporterId, targetUserId])
   @@index([reporterId, createdAt])
   @@index([targetUserId])
   @@index([postId])
@@ -219,5 +270,6 @@ enum NotificationType {
   FOLLOW 
   REPLY
   MENTION
+  QUOTE
 }
 
