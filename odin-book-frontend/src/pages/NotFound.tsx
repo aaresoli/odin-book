@@ -1,26 +1,29 @@
 import { Link } from "react-router-dom";
-import { Home } from "lucide-react";
 import useTitle from "../hooks/useTitle";
+import { LogoMark } from "../components/ui/Logo";
+import { buttonClasses } from "../components/ui/Button";
 
 export default function NotFound() {
-  useTitle("Not found / Odin Book");
+  useTitle("Page not found");
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-black p-4 text-gray-100">
-      <h1 className="mb-4 text-6xl font-bold">404</h1>
-      <p className="mb-8 text-2xl">Oops! Page not found</p>
-      <div className="mb-8 max-w-md text-center">
-        <p className="text-muted">
-          The page you are looking for might have been removed, had its name
-          changed, or is temporarily unavailable.
-        </p>
+    <main className="flex min-h-[100dvh] flex-col items-center justify-center bg-black px-6 text-center text-fg">
+      <LogoMark size={56} title="Odin Book" />
+      <p className="mt-10 text-sm font-semibold tabular-nums text-accent">404</p>
+      <h1 className="mt-2 text-[31px] font-extrabold leading-tight tracking-[-0.03em]">
+        This page doesn&apos;t exist
+      </h1>
+      <p className="mt-3 max-w-sm text-[15px] text-muted">
+        The link may be broken or the page may have been removed. Try searching
+        for what you were after.
+      </p>
+      <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+        <Link to="/home" className={buttonClasses({ size: "lg" })}>
+          Go to Home
+        </Link>
+        <Link to="/explore" className={buttonClasses({ variant: "secondary", size: "lg" })}>
+          Search Odin Book
+        </Link>
       </div>
-      <Link
-        to="/home"
-        className="flex items-center rounded-full bg-accent px-5 py-2 text-white transition duration-200 hover:bg-accent/90"
-      >
-        <Home className="mr-2" size={18} />
-        Go back home
-      </Link>
     </main>
   );
 }
