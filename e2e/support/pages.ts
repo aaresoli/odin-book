@@ -108,6 +108,16 @@ export class MessagesPage {
     return this.page.getByLabel("Message text");
   }
 
+  /** Entry in the conversation list (its accessible name includes the partner's name). */
+  conversationWith(name: string) {
+    return this.page.getByRole("button", { name: new RegExp(`conversation with ${name}`, "i") });
+  }
+
+  /** A message text; it can appear both in the thread and as the list preview. */
+  message(text: string) {
+    return this.page.getByText(text).first();
+  }
+
   async send(content: string) {
     await expect(this.input).toBeEnabled({ timeout: 15_000 });
     await this.input.fill(content);

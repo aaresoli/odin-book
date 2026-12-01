@@ -3,7 +3,6 @@ import { expect, test } from "../support/fixtures";
 
 test.describe("Messages", () => {
   test("a user can reply in an existing DM conversation", async ({
-    page,
     account,
     messagesPage,
   }) => {
@@ -14,10 +13,11 @@ test.describe("Messages", () => {
     await sendMessageViaApi(partner, account, opener);
 
     await messagesPage.goto();
-    await expect(page.getByText(opener)).toBeVisible();
+    await expect(messagesPage.conversationWith(partner.username)).toBeVisible();
+    await expect(messagesPage.message(opener)).toBeVisible();
 
     const content = `e2e hello ${Date.now()}`;
     await messagesPage.send(content);
-    await expect(page.getByText(content)).toBeVisible();
+    await expect(messagesPage.message(content)).toBeVisible();
   });
 });
