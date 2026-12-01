@@ -1,23 +1,36 @@
 import { Link, NavLink } from "react-router-dom";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import {
   Bell,
   Bookmark,
+  Feather,
+  Home,
+  Keyboard,
   LogOut,
   Mail,
+  MoreHorizontal,
   Search,
   User,
-  Feather,
+  type LucideIcon,
 } from "lucide-react";
-import HomeSVG from "./HomeSVG";
 import AvatarIcon from "./Avatar";
+import { LogoMark } from "./ui/Logo";
 import useAuth from "../features/auth/context/useAuth";
 import useNotificationsQuery from "../features/notifications/hooks/useNotificationsQuery";
 import { useComposer } from "../features/posts/context/ComposerContext";
 import { formatHandle } from "../utils/formatJoinDate";
+import { cn } from "../shared/lib/cn";
 
-const SIZE = 26;
+const ICON_SIZE = 26;
 
-export default function LeftSidebar() {
+interface LeftSidebarProps {
+  onOpenShortcuts?: () => void;
+}
+
+const menuItemClass =
+  "flex cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-semibold text-fg outline-none data-[highlighted]:bg-white/[0.08]";
+
+export default function LeftSidebar({ onOpenShortcuts }: LeftSidebarProps) {
   const { logout, user } = useAuth();
   const { open: openComposer } = useComposer();
   const { data } = useNotificationsQuery(user?.id ?? "", {
@@ -29,34 +42,36 @@ export default function LeftSidebar() {
   const hasUnread = data?.allRead === false;
 
   return (
-    <aside className="sticky top-0 hidden h-screen w-[88px] shrink-0 flex-col justify-between border-r border-white/10 bg-black px-3 sm:flex xl:w-[275px] xl:px-6">
-      <nav className="flex flex-col items-center gap-1 pt-2 xl:items-start">
-        <Link to="/home" className="rounded-full p-3 hover:bg-white/5">
-          <img src="/logo.svg" alt="Odin Book" className="h-7 w-auto" />
-        </Link>
-        <SidebarLink to="/home" Icon={HomeSVG} label="Home" />
-        <SidebarLink to="/explore" Icon={Search} label="Explore" />
-        <SidebarLink
-          to="/notifications"
-          Icon={Bell}
-          label="Notifications"
-          unread={hasUnread}
-        />
-        <SidebarLink to="/messages" Icon={Mail} label="Messages" />
-        <SidebarLink to="/bookmarks" Icon={Bookmark} label="Bookmarks" />
-        <SidebarLink to={`/${user.handler}`} Icon={User} label="Profile" />
-        <button
-          type="button"
-          onClick={logout}
-          className="mt-1 flex w-full items-center gap-4 rounded-full px-3 py-3 text-lg text-fg transition-colors hover:bg-white/5"
+    <header className="sticky top-0 hidden h-[100dvh] w-[88px] shrink-0 flex-col justify-between overflow-y-auto px-3 sm:flex xl:w-[275px] xl:px-4">
+      <div className="flex flex-col items-center xl:items-stretch">
+        <Link
+          to="/home"
+          aria-label="Odin Book home"
+          title="Odin Book"
+          className="mt-2 flex h-[52px] w-[52px] items-center justify-center gap-2.5 rounded-full transition-colors hover:bg-white/[0.08] xl:w-auto xl:justify-start xl:self-start xl:px-3"
         >
-          <LogOut size={SIZE} />
-          <span className="hidden xl:inline">Sign out</span>
-        </button>
+          <LogoMark size={34} />
+          <span
+            aria-hidden="true"
+            className="hidden text-[22px] font-extrabold tracking-[-0.04em] text-fg xl:inline"
+          >
+            Odin Book
+          </span>
+        </Link>
+
+        <nav aria-label="Primary" className="mt-1 flex w-full flex-col items-center gap-0.5 xl:items-stretch">
+          <SidebarLink to="/home" Icon={Home} label="Home" />
+          <SidebarLink to="/explore" Icon={Search} label="Explore" />
+          <SidebarLink to="/notifications" Icon={Bell} label="Notifications" unread={hasUnread} />
+          <SidebarLink to="/messages" Icon={Mail} label="Messages" />
+          <SidebarLink to="/bookmarks" Icon={Bookmark} label="Bookmarks" />
+          <SidebarLink to={`/${user.handler}`} Icon={User} label="Profile" end />
+        </nav>
+
         <button
           type="button"
           onClick={() => openComposer()}
-          className="mt-2 hidden h-12 w-full rounded-full bg-white text-lg font-bold text-black transition-colors hover:bg-white/90 xl:block"
+          className="mt-4 hidden h-[52px] w-full rounded-full bg-accent text-[17px] font-bold text-accent-fg shadow-[0_0_0_1px_rgb(var(--color-accent)/0.2)] transition-colors hover:bg-accent/90 xl:block"
         >
           Post
         </button>
@@ -64,61 +79,98 @@ export default function LeftSidebar() {
           type="button"
           onClick={() => openComposer()}
           aria-label="New post"
-          className="mt-2 flex h-12 w-12 items-center justify-center rounded-full bg-white text-black transition-colors hover:bg-white/90 xl:hidden"
+          title="New post"
+          className="mt-4 grid h-[52px] w-[52px] place-items-center rounded-full bg-accent text-accent-fg transition-colors hover:bg-accent/90 xl:hidden"
         >
-          <Feather size={20} />
+          <Feather size={22} aria-hidden="true" />
         </button>
-      </nav>
+      </div>
 
-      <Link
-        to={`/${user.handler}`}
-        className="mb-4 flex w-full items-center gap-2 rounded-full p-3 transition-colors hover:bg-white/5"
-      >
-        {user.avatar ? (
-          <img
-            src={user.avatar}
-            alt={user.username}
-            loading="lazy"
-            decoding="async"
-            className="h-10 w-10 rounded-full object-cover"
-          />
-        ) : (
-          <AvatarIcon size={40} />
-        )}
-        <div className="hidden min-w-0 flex-col leading-tight xl:flex">
-          <span className="truncate text-sm font-bold">{user.username}</span>
-          <span className="truncate text-sm text-muted">
-            {formatHandle(user.handler)}
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger
+          aria-label={`Account menu for ${user.username}`}
+          title="Account"
+          className="mb-3 mt-4 flex w-full items-center justify-center gap-3 rounded-full p-2 text-left transition-colors hover:bg-white/[0.08] data-[state=open]:bg-white/[0.08] xl:justify-start xl:p-3"
+        >
+          {user.avatar ? (
+            <img
+              src={user.avatar}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="h-10 w-10 shrink-0 rounded-full object-cover"
+            />
+          ) : (
+            <AvatarIcon size={40} />
+          )}
+          <span className="hidden min-w-0 flex-1 flex-col leading-tight xl:flex">
+            <span className="truncate text-[15px] font-bold text-fg">{user.username}</span>
+            <span className="truncate text-[15px] text-muted">{formatHandle(user.handler)}</span>
           </span>
-        </div>
-      </Link>
-    </aside>
+          <MoreHorizontal size={18} aria-hidden="true" className="hidden shrink-0 text-fg xl:block" />
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content
+            side="top"
+            align="start"
+            sideOffset={8}
+            className="z-overlay min-w-[260px] rounded-2xl border border-border bg-black p-1.5 shadow-elevated data-[state=open]:animate-fade-in"
+          >
+            <DropdownMenu.Item asChild className={menuItemClass}>
+              <Link to={`/${user.handler}`}>
+                <User size={18} aria-hidden="true" /> Profile
+              </Link>
+            </DropdownMenu.Item>
+            {onOpenShortcuts && (
+              <DropdownMenu.Item className={menuItemClass} onSelect={onOpenShortcuts}>
+                <Keyboard size={18} aria-hidden="true" /> Keyboard shortcuts
+              </DropdownMenu.Item>
+            )}
+            <DropdownMenu.Separator className="my-1 h-px bg-border" />
+            <DropdownMenu.Item className={menuItemClass} onSelect={logout}>
+              <LogOut size={18} aria-hidden="true" /> Sign out {formatHandle(user.handler)}
+            </DropdownMenu.Item>
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
+    </header>
   );
 }
 
 interface SidebarLinkProps {
   to: string;
-  Icon: React.ComponentType<React.SVGProps<SVGSVGElement> & { size?: number | string }>;
+  Icon: LucideIcon;
   label: string;
   unread?: boolean;
+  end?: boolean;
 }
 
-const SidebarLink = ({ to, Icon, label, unread }: SidebarLinkProps) => (
+const SidebarLink = ({ to, Icon, label, unread, end }: SidebarLinkProps) => (
   <NavLink
     to={to}
+    end={end}
+    title={label}
     className={({ isActive }) =>
-      `relative flex w-full items-center gap-4 rounded-full px-3 py-3 text-lg transition-colors hover:bg-white/5 ${
-        isActive ? "font-bold text-white" : "text-fg"
-      }`
+      cn(
+        "group flex h-[52px] w-[52px] items-center justify-center gap-4 rounded-full text-xl transition-colors hover:bg-white/[0.08] xl:w-auto xl:justify-start xl:self-start xl:px-3 xl:pr-6",
+        isActive ? "font-bold text-fg" : "text-fg/90",
+      )
     }
   >
-    <Icon size={SIZE} />
-    <span className="hidden xl:inline">{label}</span>
-    {unread && (
-      <span
-        aria-label="Unread"
-        className="absolute left-7 top-2 h-2.5 w-2.5 rounded-full bg-accent"
-      />
+    {({ isActive }) => (
+      <>
+        <span className="relative">
+          <Icon size={ICON_SIZE} strokeWidth={isActive ? 2.6 : 1.9} aria-hidden="true" />
+          {unread && (
+            <span
+              aria-hidden="true"
+              className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-black"
+            />
+          )}
+        </span>
+        <span className="sr-only xl:not-sr-only">{label}</span>
+        {unread && <span className="sr-only">, unread</span>}
+      </>
     )}
   </NavLink>
 );
