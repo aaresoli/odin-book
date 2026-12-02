@@ -32,7 +32,7 @@ Odin Book ships as two pieces:
 | `VITE_API_URL` | yes | API base URL, e.g. `https://odin-book-api.fly.dev` |
 | `VITE_TOKEN` | no | localStorage key for the JWT; use `odin_book_token` |
 | `VITE_SENTRY_DSN` | no | browser Sentry |
-| `VITE_GIPHY_API_KEY` | no | GIF picker |
+| `VITE_GIPHY_API_KEY` | no | GIF picker (hidden without a key) |
 
 ### nginx image (run time)
 
@@ -133,6 +133,14 @@ To change the policy or the API host:
 3. Run `npm run check:csp` (with `VITE_API_URL=…` to check a specific API URL).
 
 Optionally roll a risky change out first as `Content-Security-Policy-Report-Only`.
+
+## Before going live
+
+- **Social previews need absolute URLs.** `odin-book-frontend/index.html` points `og:image` and `twitter:image` at `/og-image.png`. Facebook, LinkedIn, Slack and X ignore relative image URLs. Once the domain is known, change both to the absolute URL (e.g. `https://odin-book.vercel.app/og-image.png`) and add `<meta property="og:url" content="https://odin-book.vercel.app/">`. Check the result with the platforms' card validators.
+- **Giphy key.** Earlier revisions committed a Giphy API key in the frontend. Rotate it in the Giphy dashboard and set the new key only as `VITE_GIPHY_API_KEY` in Vercel (or as the nginx image's build environment). The SPA hides the GIF picker when no key is set.
+- **Secrets.** Set `JWT_SECRET` with `openssl rand -hex 32`. Rotating it signs everyone out, which is the intended "panic button".
+- **Demo account.** The release command keeps `demo@example.com` present and read-only (`isDemo`). Don't run `npm run db:seed` against production: it wipes the database, and it refuses to run when `NODE_ENV=production` unless forced.
+- **CORS and CSP.** `CLIENT_URL` on the API must contain the exact SPA origin(s), and the SPA's CSP `connect-src` must contain the API origin (see above).
 
 ## Full stack with Docker Compose
 
