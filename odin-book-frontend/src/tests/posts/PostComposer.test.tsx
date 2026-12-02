@@ -189,7 +189,7 @@ describe("PostComposer", () => {
     const { queryClient } = renderPosts(<CreatePost replyTo={parent} />);
     queryClient.setQueryData(queryKeys.posts.detail(parent.id), parent);
     expect(screen.getByText(/Replying to/)).toHaveTextContent("Replying to @grace");
-    await user.type(screen.getByPlaceholderText("Post your reply"), "Agreed");
+    await user.type(screen.getByPlaceholderText("Write a reply…"), "Agreed");
     await user.click(screen.getByRole("button", { name: "Reply" }));
     await waitFor(() => expect(body).toEqual({ content: "Agreed", parentId: parent.id }));
     await waitFor(() =>

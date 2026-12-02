@@ -319,7 +319,7 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
     };
 
     const editingAlt = attachments.find((item) => item.key === altKey) ?? null;
-    const placeholder = placeholderText ?? (parentId ? "Post your reply" : "What's happening?");
+    const placeholder = placeholderText ?? (parentId ? "Write a reply…" : "Share a thought…");
 
     return (
       <section

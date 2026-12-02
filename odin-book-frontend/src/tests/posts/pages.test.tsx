@@ -105,7 +105,7 @@ describe("post pages", () => {
     renderPosts(<PostView />, { path: `/grace/status/${post.id}`, route: "/:handler/status/:postId" });
     expect(await screen.findByText("focal content")).toBeInTheDocument();
     expect(await screen.findByText("a reply")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Post your reply")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Write a reply…")).toBeInTheDocument();
     expect(requests.some((r) => r.endsWith("/view"))).toBe(false);
     server.events.removeAllListeners();
   });

@@ -132,7 +132,7 @@ const FocalThread = ({ post, isAuthor, onOpenSheet, onDeleted }: FocalThreadProp
         <Stat icon={<Bookmark size={14} />} label="Bookmarks" value={post._count.bookmarks} />
       </section>
     )}
-    <CreatePost replyTo={post} placeholderText="Post your reply" />
+    <CreatePost replyTo={post} placeholderText="Write a reply…" />
   </>
 );
 

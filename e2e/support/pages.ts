@@ -105,7 +105,7 @@ export class PostPage {
   }
 
   replyComposer() {
-    return new Composer(this.page.getByPlaceholder("Post your reply").locator("xpath=ancestor::form"));
+    return new Composer(this.page.getByPlaceholder("Write a reply…").locator("xpath=ancestor::form"));
   }
 
   async edit(newContent: string) {
