@@ -40,11 +40,6 @@ export const useFollowListQuery = (handle: string, kind: usersApi.FollowListKind
     enabled: Boolean(handle),
   });
 
-/** @deprecated kept for callers of the old names; use `useFollowListQuery`. */
-export const useFollowersQuery = (handle: string) => useFollowListQuery(handle, "followers");
-/** @deprecated kept for callers of the old names; use `useFollowListQuery`. */
-export const useFollowingQuery = (handle: string) => useFollowListQuery(handle, "following");
-
 /** Settings → muted / blocked accounts. */
 export const useSafetyListQuery = (kind: usersApi.SafetyListKind) =>
   useInfiniteQuery({
