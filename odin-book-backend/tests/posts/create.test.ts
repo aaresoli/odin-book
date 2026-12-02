@@ -173,6 +173,34 @@ describe("POST /api/post", () => {
     expect(five.status).toBe(400);
   });
 
+  it("accepts the pre-v2 client body for one release (null ids, GIF inside media)", async () => {
+    const [user, other] = await Promise.all([createTestUser(), createTestUser()]);
+    const parent = await post(other, { content: "parent" });
+    const gifUrl = "https://media.giphy.com/media/legacy/giphy.gif";
+    const text = await api()
+      .post("/api/post")
+      .set(authHeader(user.token))
+      .send({ content: "legacy", parentId: null, quotedPostId: null, media: [] });
+    expect(text.status).toBe(201);
+    expect(text.body.media).toEqual([]);
+
+    const reply = await api()
+      .post("/api/post")
+      .set(authHeader(user.token))
+      .send({ content: "", parentId: parent.id, quotedPostId: null, media: [{ url: gifUrl, type: "GIF", urlPublicId: null }] });
+    expect(reply.status).toBe(201);
+    expect(reply.body.parentId).toBe(parent.id);
+    expect(reply.body.media[0]).toMatchObject({ url: gifUrl, type: "GIF" });
+
+    for (const media of [
+      [{ url: "https://evil.example/x.gif", type: "GIF", urlPublicId: null }],
+      [{ url: "https://res.cloudinary.com/x/image/upload/a.png", type: "IMAGE", urlPublicId: "social_media/x" }],
+    ]) {
+      const bad = await api().post("/api/post").set(authHeader(user.token)).send({ content: "x", media });
+      expect(bad.status, JSON.stringify(media)).toBe(400);
+    }
+  });
+
   it("lets the demo account post text and GIFs but not uploaded media", async () => {
     const demo = await createTestUser({ isDemo: true });
     await api().post("/api/post").set(authHeader(demo.token)).send({ content: "hi" }).expect(201);

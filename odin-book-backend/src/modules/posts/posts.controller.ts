@@ -44,16 +44,38 @@ import { getTrends } from "./services/trends.service.js";
 const postIdOf = (req: Request) => uuidParam(req, "postId", "Post not found");
 
 /**
- * `POST /api/post` body: the v2 schema, also accepting the legacy string `gif` URL for one
- * release (transition compatibility, PLAN §6).
+ * `POST /api/post` body: the v2 schema, also accepting the pre-v2 client's shapes for one release
+ * (transition compatibility, PLAN §6): `gif` as a URL string, `parentId`/`quotedPostId: null`,
+ * and a GIF sent inside `media` as `{ url, type: "GIF" }`. Validation rules are unchanged: the
+ * GIF still has to be a Giphy URL and uploaded media still needs an owned `publicId`.
  */
-export const createPostBodySchema = z.preprocess((body) => {
-  if (body && typeof body === "object" && typeof (body as { gif?: unknown }).gif === "string") {
-    const { gif, ...rest } = body as { gif: string };
-    return gif.trim() ? { ...rest, gif: { url: gif.trim() } } : rest;
+const normalizeLegacyCreateBody = (body: unknown): unknown => {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return body;
+  const next: Record<string, unknown> = { ...(body as Record<string, unknown>) };
+  for (const key of ["parentId", "quotedPostId"] as const) {
+    if (next[key] === null || next[key] === "") delete next[key];
   }
-  return body;
-}, createPostSchema);
+  if (Array.isArray(next.media)) {
+    const legacyGifs = next.media.filter(
+      (item): item is { url: unknown } =>
+        Boolean(item) && typeof item === "object" && (item as { type?: unknown }).type === "GIF" && "url" in item,
+    );
+    if (legacyGifs.length > 0) {
+      next.media = next.media.filter((item) => !legacyGifs.includes(item as { url: unknown }));
+      if (next.gif === undefined && legacyGifs.length === 1) next.gif = { url: legacyGifs[0].url };
+      else next.media = [...(next.media as unknown[]), ...legacyGifs]; // let validation reject extras
+    }
+    if ((next.media as unknown[]).length === 0) delete next.media;
+  }
+  if (typeof next.gif === "string") {
+    const url = next.gif.trim();
+    if (url) next.gif = { url };
+    else delete next.gif;
+  }
+  return next;
+};
+
+export const createPostBodySchema = z.preprocess(normalizeLegacyCreateBody, createPostSchema);
 
 export const getHomeFeed = async (req: Request, res: Response): Promise<void> => {
   const { feedType, cursor, limit } = getValidated(res, "query", feedQuerySchema);
