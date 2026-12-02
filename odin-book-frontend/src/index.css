@@ -24,6 +24,8 @@
     --color-accent-fg: 20 16 6;
     --color-accent-soft: 42 31 9;
     --color-danger: 244 33 46;
+    /* Solid danger fills behind white text (#DC1E28, 4.9:1 with white; --color-danger is 4.1:1). */
+    --color-danger-strong: 220 30 40;
     --color-danger-soft: 32 9 12;
     --color-success: 0 186 124;
     --color-warning: 255 173 51;

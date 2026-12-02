@@ -29,6 +29,7 @@ export default {
         "accent-fg": token("accent-fg"),
         "accent-soft": token("accent-soft"),
         danger: token("danger"),
+        "danger-strong": token("danger-strong"),
         "danger-soft": token("danger-soft"),
         success: token("success"),
         warning: token("warning"),

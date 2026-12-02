@@ -13,7 +13,7 @@ const variants: Record<ButtonVariant, string> = {
   contrast: "bg-fg text-black hover:bg-fg/90",
   secondary: "border border-border-strong bg-transparent text-fg hover:bg-white/[0.06]",
   ghost: "bg-transparent text-fg hover:bg-white/[0.08]",
-  danger: "bg-danger text-white hover:bg-danger/90",
+  danger: "bg-danger-strong text-white hover:bg-danger-strong/90",
 };
 
 const sizes: Record<ButtonSize, string> = {

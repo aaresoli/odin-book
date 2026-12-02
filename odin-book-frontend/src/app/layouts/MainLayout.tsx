@@ -4,7 +4,6 @@ import RightSidebar from "../../components/RightSidebar";
 import MobileNav from "../../components/MobileNav";
 import ShortcutsHelp from "../../components/ShortcutsHelp";
 import { LogoMark } from "../../components/ui/Logo";
-import useRealtimeEvents from "../../hooks/useRealtimeEvents";
 import useKeyboardShortcuts from "../../hooks/useKeyboardShortcuts";
 import GlobalComposer from "../../features/posts/components/GlobalComposer";
 
@@ -15,7 +14,6 @@ import GlobalComposer from "../../features/posts/components/GlobalComposer";
  */
 export default function MainLayout() {
   const location = useLocation();
-  useRealtimeEvents();
   const { helpOpen, openHelp, setHelpOpen } = useKeyboardShortcuts();
 
   if (location.pathname === "/") {
