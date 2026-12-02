@@ -3,13 +3,16 @@
   "private": true,
   "type": "module",
   "description": "Odin Book monorepo root: fan-out scripts for the backend, frontend and e2e packages",
+  "license": "ISC",
   "scripts": {
-    "setup": "npm ci --prefix odin-book-backend && npm ci --prefix odin-book-frontend && npm ci --prefix e2e && npm --prefix odin-book-backend exec prisma generate",
+    "setup": "npm ci && npm ci --prefix odin-book-backend && npm ci --prefix odin-book-frontend && npm ci --prefix e2e && npm --prefix odin-book-backend exec prisma generate",
     "db:up": "docker compose -f compose.local.yml up -d",
     "dev": "npm run dev:backend & npm run dev:frontend & wait",
     "dev:backend": "npm --prefix odin-book-backend run dev",
     "dev:frontend": "npm --prefix odin-book-frontend run dev",
-    "lint": "npm --prefix odin-book-frontend run lint",
+    "lint": "npm --prefix odin-book-backend run lint && npm --prefix odin-book-frontend run lint && npm --prefix e2e run lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "typecheck": "npm --prefix odin-book-backend run typecheck && npm --prefix odin-book-frontend run typecheck && npm --prefix e2e run typecheck",
     "test": "npm run test:backend && npm run test:frontend",
     "test:backend": "npm --prefix odin-book-backend test",
@@ -20,6 +23,9 @@
     "e2e": "npm --prefix e2e test",
     "check:csp": "node .github/scripts/check-csp.mjs",
     "test:all": "npm run lint && npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.1"
   },
   "engines": {
     "node": ">=22.18.0 <23"
