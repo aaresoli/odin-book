@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Hash, Search, SearchX, X } from "lucide-react";
 import { MAX_SEARCH_QUERY_LENGTH, MIN_SEARCH_QUERY_LENGTH } from "@shared/schemas/common";
+import type { FeedItem, Post } from "@shared/types";
 import { usePostSearch, useTrendingTopics } from "../features/posts/hooks/usePosts";
 import useTitle from "../hooks/useTitle";
 import useDebouncedValue from "../hooks/useDebouncedValue";
-import Post from "../components/Post";
+import PostCard from "../features/posts/components/PostCard";
 import UserList from "../components/UserList";
 import VirtualizedPostList from "../components/VirtualizedPostList";
 import { PostSkeletonLoader } from "../components/LoadingSkeleton";
@@ -16,7 +17,6 @@ import { Skeleton } from "../components/ui/Skeleton";
 import { VisuallyHidden } from "../components/ui/VisuallyHidden";
 import { useSuggestedUsersQuery, useUserSearchQuery } from "../features/social/hooks/useUsersQuery";
 import { isApiError } from "../shared/api/ApiError";
-import type { Post as PostType } from "../shared/types";
 
 /** Normalises "#Vercel" / "vercel" to the bare tag; the UI adds the "#" (FE-16/UX-19). */
 const bareTag = (tag: string) => tag.replace(/^#+/, "");
@@ -105,7 +105,7 @@ const SearchResults = ({ query }: { query: string }) => {
   const postList = useMemo(() => posts.data?.pages.flatMap((page) => page.posts) ?? [], [posts.data]);
   const users = people.data?.users ?? [];
   const renderPost = useCallback(
-    (post: PostType) => <Post post={post} key={(post as PostType & { feedItemId?: string }).feedItemId ?? post.id} />,
+    (post: Post | FeedItem) => <PostCard post={post} key={"feedItemId" in post ? post.feedItemId : post.id} />,
     [],
   );
 

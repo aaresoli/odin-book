@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse, delay } from "msw";
-import { apiFetch, authenticatedFetch } from "../shared/api/authenticatedFetch";
+import { apiFetch } from "../shared/api/authenticatedFetch";
 import { ApiError, getFieldErrors, isApiError } from "../shared/api/ApiError";
 import { onUnauthorized } from "../shared/api/authEvents";
 import { shouldRetryQuery } from "../shared/api/queryClient";
@@ -114,7 +114,7 @@ describe("apiFetch", () => {
   it("fails without a token and without calling the API (no unauthorized event)", async () => {
     const listener = vi.fn();
     const off = onUnauthorized(listener);
-    const error = await capture(authenticatedFetch("/api/anything"));
+    const error = await capture(apiFetch("/api/anything"));
     off();
     expect(error).toMatchObject({ status: 401, code: "unauthorized" });
     expect(listener).not.toHaveBeenCalled();
@@ -191,9 +191,10 @@ describe("queryKeys", () => {
     expect(queryKeys.posts.user("ada")).toEqual(["posts", "user", "ada", "posts"]);
   });
 
-  it("keeps legacy names as aliases of the new layout", () => {
-    expect(queryKeys.posts.trends).toEqual(queryKeys.trends.all);
-    expect(queryKeys.posts.likers("p1")).toEqual(queryKeys.users.interactors("p1", "likes"));
+  it("roots every other domain at its own key", () => {
+    expect(queryKeys.trends.all).toEqual(["trends"]);
+    expect(queryKeys.users.interactors("p1", "likes")).toEqual(["users", "interactors", "p1", "likes"]);
+    expect(queryKeys.users.search("ada", 6)).not.toEqual(queryKeys.users.search("ada", 12));
     expect(queryKeys.notifications.list()).toEqual(["notifications", "list"]);
     expect(queryKeys.users.suggested(3)[0]).toBe("users");
     expect(queryKeys.messages.thread("u2")).toEqual(["messages", "thread", "u2"]);

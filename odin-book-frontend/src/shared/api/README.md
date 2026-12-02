@@ -30,7 +30,6 @@ apiFetch<null>(`/api/post/${id}`, { method: "DELETE" });
   (toast text), `getFieldErrors(err)` (`validation_error` → `{ field: message }`).
 - Branch on `error.code`, not on messages: `demo_read_only`, `likes_private`, `rate_limited`,
   `uploads_disabled`, `not_found`, …
-- `authenticatedFetch` is the legacy name of `apiFetch` (same function).
 
 ## Query client (`shared/api/queryClient.ts`)
 
@@ -60,9 +59,7 @@ queryClient.invalidateQueries({ queryKey: queryKeys.users.all });
 | `messages.conversations` · `messages.thread(userId)` · `messages.unreadCount` | DMs |
 | `realtime.presence(ids)` | `string[]` of online ids (managed by `usePresence`) |
 
-Keys hold no user id: the whole cache is cleared on logout and account switch. Names marked
-`@deprecated` (`posts.trends`, `posts.likers/reposters/bookmarkers`) are
-aliases kept until wave 3 migrates its callers; remove them as you go.
+Keys hold no user id: the whole cache is cleared on logout and account switch.
 
 ## Session (`features/auth`)
 
@@ -100,8 +97,6 @@ const online = usePresence(conversationUserIds); // Set<string>; snapshot + live
 const status = useRealtimeStatus(); // "idle" | "connecting" | "open" | "reconnecting"
 ```
 
-`hooks/useRealtimeEvents.ts` is a deprecated wrapper (listener bag → `useRealtimeEvent`); it no
-longer opens a connection.
 
 ## Tests
 

@@ -53,10 +53,7 @@ export const useSafetyListQuery = (kind: usersApi.SafetyListKind) =>
 export const usePostInteractorsQuery = (postId: string, type: InteractorKind, enabled = true) =>
   useInfiniteQuery({
     queryKey: queryKeys.users.interactors(postId, type),
-    queryFn: ({ pageParam, signal }) =>
-      type === "bookmarks"
-        ? Promise.resolve<UserListResponse>({ users: [], nextCursor: null })
-        : usersApi.fetchPostInteractors(postId, type, pageParam, signal),
+    queryFn: ({ pageParam, signal }) => usersApi.fetchPostInteractors(postId, type, pageParam, signal),
     getNextPageParam: nextCursor,
     initialPageParam: null as string | null,
     enabled: enabled && Boolean(postId),

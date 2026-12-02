@@ -106,7 +106,7 @@ describe("EditProfileForm", () => {
       dialog.querySelectorAll<HTMLInputElement>('input[type="file"]')[1],
       new File(["x"], "notes.txt", { type: "text/plain" }),
     );
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Choose a JPEG, PNG, WebP or GIF image.");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("notes.txt: unsupported file type. Use JPG, PNG, WebP, GIF.");
   });
 
   it("asks before discarding unsaved edits", async () => {

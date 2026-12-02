@@ -2,10 +2,10 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import * as Tabs from "@radix-ui/react-tabs";
 import { ArrowLeft, Ban, CalendarDays, Heart, Image as ImageIcon, Mail, MessageCircle, Search, UserX, VolumeX } from "lucide-react";
-import type { ProfileUser } from "@shared/types";
+import type { FeedItem, Post, ProfileUser } from "@shared/types";
 import useTitle from "../hooks/useTitle";
 import { useUserPosts } from "../features/posts/hooks/usePosts";
-import Post from "../components/Post";
+import PostCard from "../features/posts/components/PostCard";
 import VirtualizedPostList from "../components/VirtualizedPostList";
 import ToggleFollowButton from "../components/ToggleFollowButton";
 import EditProfileForm from "../components/EditProfileForm";
@@ -23,7 +23,6 @@ import { useBlockMutation, useMuteMutation } from "../features/social/hooks/useS
 import ProfileActionsMenu from "../features/social/components/ProfileActionsMenu";
 import { isApiError } from "../shared/api/ApiError";
 import { formatHandle, formatJoinDate } from "../utils/formatJoinDate";
-import type { Post as PostType } from "../shared/types";
 
 export type ProfileTab = "posts" | "replies" | "media" | "likes";
 
@@ -322,15 +321,8 @@ const ProfilePosts = ({ profile, tab }: { profile: ProfileUser; tab: ProfileTab 
   const posts = useMemo(() => query.data?.pages.flatMap((page) => page.posts) ?? [], [query.data]);
 
   const renderPost = useCallback(
-    (post: PostType) => (
-      <Post
-        post={post}
-        key={(post as PostType & { feedItemId?: string }).feedItemId ?? post.id}
-        handler={profile.handler}
-        profile={profile}
-      />
-    ),
-    [profile],
+    (post: Post | FeedItem) => <PostCard post={post} key={"feedItemId" in post ? post.feedItemId : post.id} />,
+    [],
   );
 
   if (query.isError) {

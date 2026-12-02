@@ -1,10 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import type { MediaItem } from "../../shared/types";
+import type { Media } from "@shared/types";
 
 export interface MediaLightboxProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  media: MediaItem[];
+  media: Media[];
   initialIndex?: number;
 }
 
