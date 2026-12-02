@@ -41,21 +41,23 @@ export async function searchPosts(viewerId: string, rawQuery: string, page: Page
   try {
     rows = await prisma.$transaction(async (tx) => {
       await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = ${SEARCH_TIMEOUT_MS}`);
+      // Inline tsquery + `= ANY(ARRAY(…))` let the planner BitmapOr the content full-text,
+      // content trigram and Post(authorId, …) indexes (verified with EXPLAIN on 50k posts).
+      const tsquery = Prisma.sql`websearch_to_tsquery('simple', ${query})`;
+      const document = Prisma.sql`to_tsvector('simple', COALESCE(p."content", ''))`;
       return tx.$queryRaw<Array<{ id: string }>>`
-        WITH q AS (SELECT websearch_to_tsquery('simple', ${query}) AS ts),
-        matching_authors AS (
-          SELECT u.id FROM "User" u
-          WHERE u."handler"::text ILIKE ${like} OR u."username" ILIKE ${like}
-          LIMIT 200
-        )
         SELECT p.id
-        FROM "Post" p, q
+        FROM "Post" p
         WHERE p."deletedAt" IS NULL
           AND p."parentId" IS NULL
           AND (
-            to_tsvector('simple', COALESCE(p."content", '')) @@ q.ts
+            ${document} @@ ${tsquery}
             OR COALESCE(p."content", '') ILIKE ${like}
-            OR p."authorId" IN (SELECT id FROM matching_authors)
+            OR p."authorId" = ANY (ARRAY(
+              SELECT u.id FROM "User" u
+              WHERE u."handler"::text ILIKE ${like} OR u."username" ILIKE ${like}
+              LIMIT 200
+            ))
           )
           AND NOT EXISTS (
             SELECT 1 FROM "Block" b
@@ -67,7 +69,7 @@ export async function searchPosts(viewerId: string, rawQuery: string, page: Page
           )
         ORDER BY
           (
-            ts_rank_cd(to_tsvector('simple', COALESCE(p."content", '')), q.ts)
+            ts_rank_cd(${document}, ${tsquery})
             + CASE WHEN COALESCE(p."content", '') ILIKE ${like} THEN 0.3 ELSE 0 END
             + LEAST(p."likeCount" * 0.015 + p."repostCount" * 0.03 + p."replyCount" * 0.01 + p."bookmarkCount" * 0.015, 1.5)
             - GREATEST(0, EXTRACT(EPOCH FROM (NOW() - p."createdAt")) / 3600) * 0.002
