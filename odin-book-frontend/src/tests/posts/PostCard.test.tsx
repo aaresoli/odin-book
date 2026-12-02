@@ -1,0 +1,208 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { HttpResponse, delay, http } from "msw";
+import { useQuery } from "@tanstack/react-query";
+import type { LikeStateResponse, Post } from "@shared/types";
+import PostCard from "../../features/posts/components/PostCard";
+import { queryKeys } from "../../shared/api/queryKeys";
+import { server } from "../mocks/server";
+import { TOKEN_KEY, apiPath, regularUser } from "../mocks/fixtures";
+import { asFeedItem, infinite, makePost, viewer } from "../mocks/posts";
+import { renderPosts } from "./render";
+
+vi.mock("../../features/auth/context/useAuth", () => ({
+  default: () => ({ user: regularUser, status: "authenticated" }),
+}));
+
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock("sonner", () => ({
+  toast: Object.assign(vi.fn(), { success: vi.fn(), error: toastError }),
+}));
+
+/** Renders the card from the cache, like a real list does. */
+const CachedCard = ({ id }: { id: string }) => {
+  const { data } = useQuery<Post>({ queryKey: queryKeys.posts.detail(id), queryFn: () => Promise.reject(new Error("no")), staleTime: Infinity });
+  return data ? <PostCard post={data} /> : null;
+};
+
+const location = () => screen.getByTestId("location").textContent;
+
+describe("PostCard", () => {
+  beforeEach(() => {
+    toastError.mockClear();
+    localStorage.setItem(TOKEN_KEY, "test-token");
+  });
+
+  it("is a plain article labelled by its author, with a timestamp link and rich text", () => {
+    const post = makePost({ editedAt: "2026-11-30T13:00:00.000Z" });
+    renderPosts(<PostCard post={post} />);
+    const article = screen.getByRole("article", { name: "Grace Hopper" });
+    expect(article).not.toHaveAttribute("role", "link");
+    expect(article).not.toHaveAttribute("tabindex");
+    const time = within(article).getByRole("link", { name: /2026/ });
+    expect(time).toHaveAttribute("href", `/grace/status/${post.id}`);
+    expect(within(article).getByText("Edited")).toBeInTheDocument();
+    expect(within(article).getByRole("link", { name: "#World" })).toHaveAttribute("href", "/tag/world");
+    expect(within(article).getByRole("link", { name: "@grace" })).toHaveAttribute("href", "/grace");
+    const url = within(article).getByRole("link", { name: "example.com/docs" });
+    expect(url).toHaveAttribute("href", "https://example.com/docs");
+    expect(url).toHaveAttribute("rel", "noopener noreferrer nofollow ugc");
+    expect(url).toHaveAttribute("target", "_blank");
+  });
+
+  it("shows who reposted and the unavailable-quote placeholder", () => {
+    const post = asFeedItem(makePost({ quotedPostId: "x", quoteUnavailable: true }), { ...viewer, id: "someone", username: "Ada L" });
+    renderPosts(<PostCard post={post} />);
+    expect(screen.getByRole("link", { name: "Ada L reposted" })).toBeInTheDocument();
+    expect(screen.getByText("This post is unavailable.")).toBeInTheDocument();
+  });
+
+  it("opens the post on a click in empty space, but not from controls", async () => {
+    const user = userEvent.setup();
+    const post = makePost({ content: "plain text" });
+    renderPosts(<PostCard post={post} />);
+    await user.click(screen.getByRole("button", { name: /more options/i }));
+    await user.keyboard("{Escape}");
+    expect(location()).toBe("/");
+    await user.click(screen.getByText("plain text"));
+    expect(location()).toBe(`/grace/status/${post.id}`);
+  });
+
+  it("Enter on Like likes the post (PUT) instead of opening it, and updates every copy", async () => {
+    const user = userEvent.setup();
+    const post = makePost();
+    let calls = 0;
+    server.use(
+      http.put(apiPath("/api/post/:id/like"), async () => {
+        calls += 1;
+        await delay(30);
+        return HttpResponse.json<LikeStateResponse>({ liked: true, likeCount: 7 });
+      }),
+    );
+    const { queryClient } = renderPosts(<CachedCard id={post.id} />);
+    act(() => {
+      queryClient.setQueryData(queryKeys.posts.detail(post.id), post);
+      queryClient.setQueryData(queryKeys.posts.feed("for-you"), infinite([asFeedItem(post)]));
+    });
+    const like = await screen.findByRole("button", { name: "Like, 2 likes" });
+    like.focus();
+    await user.keyboard("{Enter}");
+    // optimistic
+    await waitFor(() => expect(screen.getByRole("button", { name: /^like/i })).toHaveAttribute("aria-pressed", "true"));
+    // double activation while pending is ignored
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Like, 7 likes" })).toBeInTheDocument());
+    expect(calls).toBe(1);
+    expect(location()).toBe("/");
+    const feed = queryClient.getQueryData<{ pages: { posts: Post[] }[] }>(queryKeys.posts.feed("for-you"));
+    expect(feed?.pages[0].posts[0]._count.likes).toBe(7);
+  });
+
+  it("rolls every cache back and toasts when the interaction fails", async () => {
+    const user = userEvent.setup();
+    const post = makePost({ viewer: { liked: false, reposted: false, bookmarked: true }, _count: { likes: 0, replies: 0, reposts: 0, bookmarks: 4, quotes: 0 } });
+    server.use(
+      http.delete(apiPath("/api/post/:id/bookmark"), () =>
+        HttpResponse.json({ code: "internal_error", message: "boom" }, { status: 500 }),
+      ),
+    );
+    const { queryClient } = renderPosts(<CachedCard id={post.id} />);
+    act(() => {
+      queryClient.setQueryData(queryKeys.posts.detail(post.id), post);
+      queryClient.setQueryData(queryKeys.posts.bookmarks(""), infinite([post]));
+    });
+    await user.click(await screen.findByRole("button", { name: "Bookmark, 4 bookmarks" }));
+    await waitFor(() => expect(toastError).toHaveBeenCalled());
+    expect(screen.getByRole("button", { name: "Bookmark, 4 bookmarks" })).toHaveAttribute("aria-pressed", "true");
+    const list = queryClient.getQueryData<{ pages: { posts: Post[] }[] }>(queryKeys.posts.bookmarks(""));
+    expect(list?.pages[0].posts[0].viewer.bookmarked).toBe(true);
+  });
+
+  it("offers Report (with a reason) on others' posts and Edit/Delete on own posts", async () => {
+    const user = userEvent.setup();
+    let reported: unknown = null;
+    server.use(
+      http.post(apiPath("/api/post/:id/report"), async ({ request }) => {
+        reported = await request.json();
+        return HttpResponse.json({ success: true }, { status: 201 });
+      }),
+    );
+    const other = makePost();
+    const { unmount } = renderPosts(<PostCard post={other} />);
+    await user.click(screen.getByRole("button", { name: "More options" }));
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Report post", "Copy link"]);
+    await user.click(screen.getByRole("menuitem", { name: "Report post" }));
+    const dialog = await screen.findByRole("dialog", { name: "Report post" });
+    const submit = within(dialog).getByRole("button", { name: "Report" });
+    expect(submit).toBeDisabled();
+    await user.click(within(dialog).getByRole("radio", { name: /spam/i }));
+    await user.click(submit);
+    await waitFor(() => expect(reported).toEqual({ reason: "Spam" }));
+    expect(location()).toBe("/");
+    unmount();
+
+    const own = makePost({ author: viewer, authorId: viewer.id });
+    renderPosts(<PostCard post={own} />);
+    await user.click(screen.getByRole("button", { name: "More options" }));
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Edit post", "Delete post", "Copy link"]);
+  });
+
+  it("asks before deleting and only then calls DELETE /api/post/:id", async () => {
+    const user = userEvent.setup();
+    const own = makePost({ author: viewer, authorId: viewer.id });
+    const deleted = vi.fn();
+    server.use(
+      http.delete(apiPath("/api/post/:id"), ({ params }) => {
+        deleted(params.id);
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { queryClient } = renderPosts(<PostCard post={own} />);
+    queryClient.setQueryData(queryKeys.posts.feed("for-you"), infinite([asFeedItem(own)]));
+    await user.click(screen.getByRole("button", { name: "More options" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete post" }));
+    const confirm = await screen.findByRole("alertdialog", { name: "Delete post?" });
+    expect(deleted).not.toHaveBeenCalled();
+    await user.click(within(confirm).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(deleted).toHaveBeenCalledWith(own.id));
+    await waitFor(() =>
+      expect(queryClient.getQueryData<{ pages: { posts: Post[] }[] }>(queryKeys.posts.feed("for-you"))?.pages[0].posts).toHaveLength(0),
+    );
+    expect(location()).toBe("/");
+  });
+
+  it("edits inline: typing in the dialog doesn't open the post, and the server version replaces the cache", async () => {
+    const user = userEvent.setup();
+    const own = makePost({ author: viewer, authorId: viewer.id, content: "old" });
+    server.use(
+      http.patch(apiPath("/api/post/:id"), async ({ request }) => {
+        const body = (await request.json()) as { content: string };
+        return HttpResponse.json<Post>({ ...own, content: body.content, editedAt: "2026-12-01T00:00:00.000Z" });
+      }),
+    );
+    const { queryClient } = renderPosts(<CachedCard id={own.id} />);
+    act(() => {
+      queryClient.setQueryData(queryKeys.posts.detail(own.id), own);
+    });
+    await user.click(await screen.findByRole("button", { name: "More options" }));
+    await user.click(screen.getByRole("menuitem", { name: "Edit post" }));
+    const field = await screen.findByLabelText("Edit post content");
+    await user.click(field);
+    await user.type(field, "{End} and new{Enter}line");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.getByText(/old and new/)).toBeInTheDocument());
+    expect(screen.getByText("Edited")).toBeInTheDocument();
+    expect(location()).toBe("/");
+  });
+
+  it("opens the composer in reply mode from Reply", async () => {
+    const user = userEvent.setup();
+    const post = makePost();
+    renderPosts(<PostCard post={post} />);
+    await user.click(screen.getByRole("button", { name: /^reply/i }));
+    const dialog = await screen.findByRole("dialog", { name: "Reply" });
+    expect(within(dialog).getByText("@grace", { selector: "span.text-accent" })).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Post content")).toHaveFocus();
+  });
+});

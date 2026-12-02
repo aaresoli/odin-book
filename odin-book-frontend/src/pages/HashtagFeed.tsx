@@ -1,72 +1,53 @@
-import { useCallback, useMemo } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
-import { useHashtagPosts } from "../features/posts/hooks/usePosts";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, Hash } from "lucide-react";
+import { hashtagSchema } from "@shared/schemas/common";
 import useTitle from "../hooks/useTitle";
-import Post from "../components/Post";
-import VirtualizedPostList from "../components/VirtualizedPostList";
-import { PostSkeletonLoader } from "../components/LoadingSkeleton";
-import type { Post as PostType } from "../shared/types";
+import { useHashtagPosts } from "../features/posts/hooks/usePosts";
+import PostList from "../features/posts/components/PostList";
+import { EmptyState } from "../components/ui/EmptyState";
+import { IconButton } from "../components/ui/IconButton";
+import { normalizeTag } from "../shared/api/queryKeys";
 
+/** Posts (and replies) with an exact hashtag. URLs use the bare lowercase tag (`/tag/webdev`). */
 export default function HashtagFeed() {
-  const { tag } = useParams<{ tag: string }>();
+  const { tag: rawTag = "" } = useParams<{ tag: string }>();
   const navigate = useNavigate();
-  useTitle(tag ? `#${tag} / Odin Book` : "Trending");
+  const parsed = hashtagSchema.safeParse(rawTag);
+  const tag = parsed.success ? parsed.data : normalizeTag(rawTag);
+  const query = useHashtagPosts(parsed.success ? tag : "");
+  useTitle(`#${tag}`);
 
-  const {
-    status,
-    fetchNextPage,
-    hasNextPage,
-    data,
-    isFetchingNextPage,
-    error,
-  } = useHashtagPosts(tag ?? "");
-
-  const posts = useMemo(
-    () => data?.pages.flatMap((page) => page.posts) ?? [],
-    [data],
-  );
-  const renderPost = useCallback(
-    (post: PostType) => <Post post={post} key={post.id} />,
-    [],
-  );
+  if (parsed.success && rawTag !== tag) return <Navigate to={`/tag/${encodeURIComponent(tag)}`} replace />;
 
   return (
-    <>
-      <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-white/10 bg-black/80 pl-2 backdrop-blur">
-        <button
-          type="button"
-          aria-label="Go back"
-          className="rounded-full p-2 hover:bg-white/10"
-          onClick={() => navigate(-1)}
-        >
-          <ArrowLeft color="white" size={20} />
-        </button>
-        <div className="flex flex-col">
-          <h1 className="text-[21px] font-bold text-white">#{tag}</h1>
-          <span className="text-[13px] text-muted">
-            Hashtag · Trending posts
-          </span>
+    <div>
+      <div className="sticky top-0 z-10 flex h-[53px] items-center gap-6 border-b border-border bg-black/80 px-2 backdrop-blur-md">
+        <IconButton label="Back" icon={<ArrowLeft size={20} />} onClick={() => navigate(-1)} />
+        <div className="min-w-0">
+          <h1 className="truncate text-xl font-bold leading-tight text-fg">#{tag}</h1>
+          <p className="text-[13px] leading-tight text-muted">Hashtag</p>
         </div>
-      </header>
-      {status === "error" && (
-        <div className="px-4 py-10 text-sm text-red-400">
-          {error?.message || "Could not load hashtag feed"}
-        </div>
-      )}
-      {status === "pending" || !data ? (
-        <PostSkeletonLoader />
+      </div>
+      {parsed.success ? (
+        <PostList
+          query={query}
+          empty={
+            <EmptyState
+              icon={<Hash size={26} />}
+              title={`No posts with #${tag} yet`}
+              description="Use the hashtag in a post and it will show up here."
+            />
+          }
+          endText={`That's everything tagged #${tag}`}
+          errorTitle="Couldn't load this hashtag."
+        />
       ) : (
-        <VirtualizedPostList
-          items={posts}
-          renderItem={renderPost}
-          hasNextPage={hasNextPage}
-          isFetchingNextPage={isFetchingNextPage}
-          fetchNextPage={fetchNextPage}
-          endText={`No more posts for #${tag}`}
-          emptyText={`No posts tagged #${tag} yet`}
+        <EmptyState
+          icon={<Hash size={26} />}
+          title="That isn't a valid hashtag"
+          description="Hashtags use letters, numbers and underscores, with at least one letter."
         />
       )}
-    </>
+    </div>
   );
 }

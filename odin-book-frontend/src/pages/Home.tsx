@@ -1,83 +1,82 @@
-import { useCallback, useMemo, useState } from "react";
-import { usePostsFeed } from "../features/posts/hooks/usePosts";
+import * as Tabs from "@radix-ui/react-tabs";
+import { Link, useSearchParams } from "react-router-dom";
+import { Sparkles, Users } from "lucide-react";
 import useTitle from "../hooks/useTitle";
-import Post from "../components/Post";
-import { PostSkeletonLoader } from "../components/LoadingSkeleton";
+import { usePostsFeed } from "../features/posts/hooks/usePosts";
+import type { HomeFeedType } from "../features/posts/api/postsApi";
 import CreatePost from "../features/posts/components/CreatePost";
-import VirtualizedPostList from "../components/VirtualizedPostList";
-import type { FeedType, Post as PostType } from "../shared/types";
+import PostList from "../features/posts/components/PostList";
+import { EmptyState } from "../components/ui/EmptyState";
+import { VisuallyHidden } from "../components/ui/VisuallyHidden";
+import { buttonClasses } from "../components/ui/Button";
 
+const FEEDS: { value: HomeFeedType; label: string }[] = [
+  { value: "for-you", label: "For you" },
+  { value: "following", label: "Following" },
+];
+
+const Feed = ({ feedType }: { feedType: HomeFeedType }) => {
+  const query = usePostsFeed(feedType);
+  const empty =
+    feedType === "following" ? (
+      <EmptyState
+        icon={<Users size={26} />}
+        title="Welcome to your timeline"
+        description="Posts and reposts from people you follow show up here."
+        action={
+          <Link to="/explore" className={buttonClasses()}>
+            Find people to follow
+          </Link>
+        }
+      />
+    ) : (
+      <EmptyState
+        icon={<Sparkles size={26} />}
+        title="Nothing here yet"
+        description="Be the first to post something."
+      />
+    );
+  return <PostList query={query} empty={empty} endText="You're all caught up" errorTitle="Couldn't load your timeline." />;
+};
+
+/** Home: the composer plus the "For you" / "Following" timelines (UX-22: real tabs, in the URL). */
 export default function Home() {
-  const [feedType, setFeedType] = useState<FeedType>("for-you");
-  const {
-    status,
-    fetchNextPage,
-    hasNextPage,
-    data,
-    isFetchingNextPage,
-    error,
-  } = usePostsFeed(feedType);
-
-  useTitle("Home / Odin Book");
-
-  const posts = useMemo(
-    () => data?.pages.flatMap((page) => page.posts) ?? [],
-    [data],
-  );
-  const renderPost = useCallback(
-    (post: PostType) => <Post post={post} key={post.id} />,
-    [],
-  );
+  const [params, setParams] = useSearchParams();
+  const feedType: HomeFeedType = params.get("feed") === "following" ? "following" : "for-you";
+  useTitle("Home");
 
   return (
-    <>
-      <header className="sticky top-0 z-10 grid h-14 grid-cols-2 border-b border-white/10 bg-black/80 backdrop-blur">
-        <button
-          type="button"
-          aria-pressed={feedType === "for-you"}
-          className={`relative text-sm font-bold transition-colors ${
-            feedType === "for-you" ? "text-white" : "text-muted"
-          }`}
-          onClick={() => setFeedType("for-you")}
+    <div>
+      <VisuallyHidden as="h1">Home</VisuallyHidden>
+      <Tabs.Root
+        value={feedType}
+        onValueChange={(value) => setParams(value === "following" ? { feed: "following" } : {}, { replace: true })}
+      >
+        <Tabs.List
+          aria-label="Timelines"
+          className="sticky top-0 z-10 grid h-[53px] grid-cols-2 border-b border-border bg-black/80 backdrop-blur-md"
         >
-          For you
-          {feedType === "for-you" && (
-            <span className="absolute inset-x-1/4 bottom-0 h-1 rounded-full bg-accent" />
-          )}
-        </button>
-        <button
-          type="button"
-          aria-pressed={feedType === "following"}
-          className={`relative text-sm font-bold transition-colors ${
-            feedType === "following" ? "text-white" : "text-muted"
-          }`}
-          onClick={() => setFeedType("following")}
-        >
-          Following
-          {feedType === "following" && (
-            <span className="absolute inset-x-1/4 bottom-0 h-1 rounded-full bg-accent" />
-          )}
-        </button>
-      </header>
-      <CreatePost />
-      {status === "error" && (
-        <div className="flex justify-center pt-12 text-sm text-red-400">
-          {error?.message || "Could not load posts"}
-        </div>
-      )}
-      {status !== "error" && (status === "pending" || !data) ? (
-        <PostSkeletonLoader />
-      ) : (
-        <VirtualizedPostList
-          items={posts}
-          renderItem={renderPost}
-          hasNextPage={hasNextPage}
-          isFetchingNextPage={isFetchingNextPage}
-          fetchNextPage={fetchNextPage}
-          endText="No more posts to load"
-          emptyText="Nothing here yet. Follow some people!"
-        />
-      )}
-    </>
+          {FEEDS.map(({ value, label }) => (
+            <Tabs.Trigger
+              key={value}
+              value={value}
+              className="group relative flex items-center justify-center text-[15px] font-medium text-muted transition-colors hover:bg-white/[0.04] data-[state=active]:font-bold data-[state=active]:text-fg"
+            >
+              {label}
+              <span
+                aria-hidden="true"
+                className="absolute bottom-0 left-1/2 hidden h-1 w-14 -translate-x-1/2 rounded-full bg-accent group-data-[state=active]:block"
+              />
+            </Tabs.Trigger>
+          ))}
+        </Tabs.List>
+        <CreatePost />
+        {FEEDS.map(({ value }) => (
+          <Tabs.Content key={value} value={value} className="outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
+            <Feed feedType={value} />
+          </Tabs.Content>
+        ))}
+      </Tabs.Root>
+    </div>
   );
 }
