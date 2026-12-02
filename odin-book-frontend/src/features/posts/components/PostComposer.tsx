@@ -1,495 +1,632 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ImageIcon, Loader2, Save, Smile, X } from "lucide-react";
-import AvatarIcon from "../../../components/Avatar";
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { FileText, ImageIcon, Smile, X } from "lucide-react";
+import type { Post } from "@shared/types";
+import { MAX_ALT_LENGTH, MAX_POST_LENGTH, MAX_POST_MEDIA } from "@shared/schemas/common";
 import GifIcon from "../../../components/GifIcon";
+import { Button } from "../../../components/ui/Button";
+import { IconButton } from "../../../components/ui/IconButton";
+import { Modal } from "../../../components/ui/Modal";
+import { getErrorMessage, isApiError, isAbortError } from "../../../shared/api/ApiError";
+import { resourceTypeOf, validateUploadFile } from "../../../shared/api/uploadsApi";
+import { cn } from "../../../shared/lib/cn";
 import useAuth from "../../auth/context/useAuth";
-import useCreatePostMutation from "../hooks/useCreatePostMutation";
-import { uploadFilesToCloudinary } from "../../../shared/api/uploadsApi";
-import type { MediaItem, Post } from "../../../shared/types";
-import { useDrafts } from "../../../hooks/useDrafts";
+import { useCreatePost } from "../hooks/useCreatePost";
+import { addDraft } from "../hooks/useDrafts";
+import { markUploadsUnavailable, useUploadsUnavailable } from "../lib/uploadAvailability";
+import CharacterCounter from "./CharacterCounter";
+import { EmojiPicker, GifPicker, type PickedGif } from "./ComposerPickers";
+import DraftsDialog from "./DraftsDialog";
+import QuoteCard, { postPath } from "./QuoteCard";
+import UserAvatar from "./UserAvatar";
 
-type EmojiPickerComponent = (props: {
-  data: unknown;
-  onEmojiSelect: (emoji: { native: string }) => void;
-  theme?: string;
-  set?: string;
-  emojiButtonColors?: string[];
-  emojiSize?: number;
-  perLine?: number;
-  previewPosition?: string;
-  skinTonePosition?: string;
-  maxFrequentRows?: number;
-  navPosition?: string;
-  backgroundImageFn?: () => string;
-}) => JSX.Element;
-
-interface GiphyImage {
-  id: string;
-  title: string;
-  images: {
-    original: { url: string };
-    fixed_height_small: { url: string };
-  };
-}
-
-interface SelectedMedia {
+interface Attachment {
+  key: string;
   file: File;
   preview: string;
-  type: "VIDEO" | "IMAGE";
+  kind: "IMAGE" | "VIDEO";
+  alt: string;
+}
+
+export interface ComposerStatus {
+  canSubmit: boolean;
+  pending: boolean;
+  submitLabel: string;
+}
+
+export interface PostComposerHandle {
+  focus: () => void;
+  /** Text, media, a GIF or an upload in progress. */
+  isDirty: () => boolean;
+  /** Closes an open emoji/GIF popover; `true` if one was open. */
+  closePopover: () => boolean;
+  /** Saves the current text as a draft; `true` if something was saved. */
+  saveDraft: () => boolean;
 }
 
 export interface PostComposerProps {
+  /** Reply target: shows "Replying to @handle" (and, in the modal, the post itself). */
+  replyTo?: Post | null;
+  /** @deprecated pass `replyTo`; an id alone can't show the reply context. */
   parentId?: string | null;
   quotedPost?: Post | null;
   placeholderText?: string;
   showAvatar?: boolean;
+  /** `modal`: inside the global composer dialog (the header holds the Post button on phones). */
+  variant?: "inline" | "modal";
+  className?: string;
+  /** @deprecated use `className`. */
   containerClassName?: string;
   onSuccess?: (post: Post) => void | Promise<void>;
   onQuotedPostClear?: () => void;
   initialContent?: string;
+  /** Lets a parent render its own submit button (`form={formId}`). */
+  formId?: string;
+  onStatusChange?: (status: ComposerStatus) => void;
 }
 
-const MAX_CHARS = 300;
+const newKey = () =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
 
-const PostComposer = ({
-  parentId,
-  quotedPost,
-  placeholderText = "What's on your mind?",
-  showAvatar = true,
-  containerClassName = "flex p-4 border-b border-white/10 gap-3 text-xl",
-  onSuccess,
-  onQuotedPostClear,
-  initialContent = "",
-}: PostComposerProps) => {
-  const [postContent, setPostContent] = useState(initialContent);
-  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-  const [showGifPicker, setShowGifPicker] = useState(false);
-  const [EmojiPicker, setEmojiPicker] = useState<EmojiPickerComponent | null>(null);
-  const [emojiData, setEmojiData] = useState<unknown>(null);
-  const [selectedMedia, setSelectedMedia] = useState<SelectedMedia[]>([]);
-  const [selectedGif, setSelectedGif] = useState<GiphyImage | null>(null);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [gifResults, setGifResults] = useState<GiphyImage[]>([]);
-  const [giphyClient, setGiphyClient] = useState<{
-    trending: (args: { limit: number }) => Promise<{ data: GiphyImage[] }>;
-    search: (
-      term: string,
-      args: { limit: number },
-    ) => Promise<{ data: GiphyImage[] }>;
-  } | null>(null);
+/**
+ * Post / reply / quote composer.
+ *
+ * - One mutation covers uploads + create (FE-10): no double submit, progress per attachment,
+ *   uploads aborted when the composer goes away, uploaded assets reused on retry.
+ * - Media via a real button (UX-04, FE-07: no shared ids), alt text per image (UX-30), at most
+ *   4 attachments including a GIF, type/size checked before upload. `uploads_disabled` and the
+ *   demo account disable the media button with an explanation (GIFs still work).
+ * - Text may exceed the limit; the ring turns amber/red and Post is disabled (UX-32, UX-26).
+ * - Emoji are inserted at the caret (FE-33); text drafts per user (FE-11).
+ */
+const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
+  (
+    {
+      replyTo = null,
+      parentId: legacyParentId = null,
+      quotedPost = null,
+      placeholderText,
+      showAvatar = true,
+      variant = "inline",
+      className,
+      containerClassName,
+      onSuccess,
+      onQuotedPostClear,
+      initialContent = "",
+      formId: formIdProp,
+      onStatusChange,
+    },
+    ref,
+  ) => {
+    const { user } = useAuth();
+    const navigate = useNavigate();
+    const uploadsUnavailable = useUploadsUnavailable();
+    const parentId = replyTo?.id ?? legacyParentId ?? null;
 
-  const { user } = useAuth();
-  const { saveDraft } = useDrafts();
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+    const [content, setContent] = useState(initialContent);
+    const [attachments, setAttachments] = useState<Attachment[]>([]);
+    const [gif, setGif] = useState<PickedGif | null>(null);
+    const [progress, setProgress] = useState<Record<string, number>>({});
+    const [popover, setPopover] = useState<"emoji" | "gif" | null>(null);
+    const [altKey, setAltKey] = useState<string | null>(null);
+    const [draftsOpen, setDraftsOpen] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
-  const clearSelectedMedia = useCallback(() => {
-    setSelectedMedia((current) => {
-      current.forEach((media) => URL.revokeObjectURL(media.preview));
-      return [];
+    const generatedFormId = useId();
+    const formId = formIdProp ?? generatedFormId;
+    const counterId = useId();
+    const errorId = useId();
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const popoverRef = useRef<HTMLDivElement>(null);
+    const toolbarRef = useRef<HTMLDivElement>(null);
+    const caretRef = useRef<{ start: number; end: number } | null>(null);
+
+    const create = useCreatePost({
+      onProgress: (key, fraction) => setProgress((current) => ({ ...current, [key]: fraction })),
     });
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  }, []);
 
-  const createPostMutation = useCreatePostMutation({
-    parentId,
-    onSuccess: async (post) => {
-      setPostContent("");
-      setSelectedGif(null);
-      setSearchTerm("");
-      clearSelectedMedia();
-      onQuotedPostClear?.();
-      if (onSuccess) await onSuccess(post);
-    },
-  });
+    const mediaCount = attachments.length + (gif ? 1 : 0);
+    const slotsLeft = MAX_POST_MEDIA - mediaCount;
+    const length = content.length;
+    const over = length > MAX_POST_LENGTH;
+    const hasBody = content.trim().length > 0 || mediaCount > 0 || Boolean(quotedPost);
+    const pending = create.isPending;
+    const canSubmit = hasBody && !over && !pending;
+    const uploading = pending && attachments.some((item) => (progress[item.key] ?? 0) < 1);
+    const submitLabel = parentId ? "Reply" : "Post";
 
-  useEffect(() => {
-    return () => {
-      selectedMedia.forEach((media) => URL.revokeObjectURL(media.preview));
-    };
-  }, [selectedMedia]);
+    const isDemo = Boolean(user?.isDemo);
+    const mediaDisabledReason = isDemo
+      ? "The demo account can't upload photos or videos. GIFs still work."
+      : uploadsUnavailable
+        ? "Photo and video uploads are unavailable right now."
+        : slotsLeft <= 0
+          ? `You can attach up to ${MAX_POST_MEDIA} items.`
+          : null;
 
-  useEffect(() => {
-    if (textareaRef.current) {
-      textareaRef.current.style.height = "auto";
-      textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
-    }
-  }, [postContent]);
+    useEffect(() => {
+      onStatusChange?.({ canSubmit, pending, submitLabel });
+    }, [canSubmit, onStatusChange, pending, submitLabel]);
 
-  useEffect(() => {
-    if (!showGifPicker) return;
-    let cancelled = false;
-    void (async () => {
-      const { giphyClient: loadedClient } = await import(
-        "../../../shared/lib/giphyClient"
-      );
-      if (!cancelled) setGiphyClient(loadedClient as never);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [showGifPicker]);
+    // Free object URLs when attachments go away.
+    const previewsRef = useRef<string[]>([]);
+    useEffect(() => {
+      const current = attachments.map((item) => item.preview);
+      previewsRef.current.filter((url) => !current.includes(url)).forEach((url) => URL.revokeObjectURL(url));
+      previewsRef.current = current;
+    }, [attachments]);
+    useEffect(() => () => previewsRef.current.forEach((url) => URL.revokeObjectURL(url)), []);
 
-  useEffect(() => {
-    if (!showEmojiPicker || (EmojiPicker && emojiData)) return;
-    let cancelled = false;
-    void (async () => {
-      const [pickerModule, dataModule] = await Promise.all([
-        import("@emoji-mart/react"),
-        import("@emoji-mart/data"),
-      ]);
-      if (cancelled) return;
-      setEmojiPicker(() => pickerModule.default as EmojiPickerComponent);
-      setEmojiData(dataModule.default);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [EmojiPicker, emojiData, showEmojiPicker]);
+    // Auto-grow the textarea.
+    useEffect(() => {
+      const textarea = textareaRef.current;
+      if (!textarea) return;
+      textarea.style.height = "auto";
+      textarea.style.height = `${textarea.scrollHeight}px`;
+    }, [content]);
 
-  const handleImageSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files || []).slice(0, 4);
-    if (files.length === 0) return;
-    clearSelectedMedia();
-    setSelectedMedia(
-      files.map((file) => ({
-        file,
-        preview: URL.createObjectURL(file),
-        type: file.type.startsWith("video/") ? "VIDEO" : "IMAGE",
-      })),
+    // Close popovers on outside pointer down.
+    useEffect(() => {
+      if (!popover) return undefined;
+      const onPointerDown = (event: PointerEvent) => {
+        const target = event.target as Node;
+        if (popoverRef.current?.contains(target) || toolbarRef.current?.contains(target)) return;
+        setPopover(null);
+      };
+      document.addEventListener("pointerdown", onPointerDown);
+      return () => document.removeEventListener("pointerdown", onPointerDown);
+    }, [popover]);
+
+    const saveDraftNow = useCallback(
+      (): boolean => Boolean(user && content.trim() && addDraft(user.id, content)),
+      [content, user],
     );
-    setSelectedGif(null);
-  };
 
-  const searchGifs = useCallback(
-    async (term: string) => {
-      if (!giphyClient) return;
-      try {
-        const result =
-          term === "trending"
-            ? await giphyClient.trending({ limit: 9 })
-            : await giphyClient.search(term, { limit: 9 });
-        setGifResults(result.data);
-      } catch (error) {
-        console.error("Error searching GIFs:", error);
-      }
-    },
-    [giphyClient],
-  );
+    useImperativeHandle(
+      ref,
+      () => ({
+        focus: () => textareaRef.current?.focus(),
+        isDirty: () => content.trim().length > 0 || mediaCount > 0 || pending,
+        closePopover: () => {
+          if (!popover) return false;
+          setPopover(null);
+          return true;
+        },
+        saveDraft: saveDraftNow,
+      }),
+      [content, mediaCount, pending, popover, saveDraftNow],
+    );
 
-  useEffect(() => {
-    const id = window.setTimeout(() => {
-      if (!giphyClient) return;
-      if (searchTerm) searchGifs(searchTerm);
-      else if (showGifPicker) searchGifs("trending");
-    }, 300);
-    return () => window.clearTimeout(id);
-  }, [giphyClient, searchGifs, searchTerm, showGifPicker]);
+    const reset = () => {
+      setContent("");
+      setAttachments([]);
+      setGif(null);
+      setProgress({});
+      setError(null);
+      setPopover(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    };
 
-  const addEmoji = (emoji: { native: string }) => {
-    if ((postContent + emoji.native).length > MAX_CHARS) return;
-    setPostContent((prev) => prev + emoji.native);
-    setShowEmojiPicker(false);
-  };
-
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    try {
-      const uploadedMedia =
-        selectedMedia.length > 0
-          ? await uploadFilesToCloudinary(selectedMedia.map((m) => m.file))
-          : ([] as MediaItem[]);
-
-      if (selectedGif) {
-        uploadedMedia.push({
-          url: selectedGif.images.original.url,
-          type: "GIF",
-          urlPublicId: null,
+    const addFiles = (event: ChangeEvent<HTMLInputElement>) => {
+      const files = Array.from(event.target.files ?? []);
+      event.target.value = "";
+      if (files.length === 0) return;
+      const problems: string[] = [];
+      const accepted: Attachment[] = [];
+      for (const file of files) {
+        const problem = validateUploadFile(file);
+        if (problem) {
+          problems.push(problem);
+          continue;
+        }
+        if (accepted.length >= slotsLeft) {
+          problems.push(`You can attach up to ${MAX_POST_MEDIA} items.`);
+          break;
+        }
+        accepted.push({
+          key: newKey(),
+          file,
+          preview: URL.createObjectURL(file),
+          kind: resourceTypeOf(file) === "video" ? "VIDEO" : "IMAGE",
+          alt: "",
         });
       }
+      if (accepted.length) setAttachments((current) => [...current, ...accepted]);
+      if (problems.length) toast.error(problems[0], problems.length > 1 ? { description: problems.slice(1).join(" ") } : undefined);
+      setError(null);
+    };
 
-      await createPostMutation.mutateAsync({
-        content: postContent,
-        parentId: parentId ?? null,
-        quotedPostId: quotedPost?.id ?? null,
-        media: uploadedMedia,
+    const removeAttachment = (key: string) => {
+      setAttachments((current) => current.filter((item) => item.key !== key));
+      create.forget(key);
+    };
+
+    const insertEmoji = (emoji: string) => {
+      const textarea = textareaRef.current;
+      const caret = caretRef.current ?? {
+        start: textarea?.selectionStart ?? content.length,
+        end: textarea?.selectionEnd ?? content.length,
+      };
+      const next = content.slice(0, caret.start) + emoji + content.slice(caret.end);
+      const position = caret.start + emoji.length;
+      setContent(next);
+      caretRef.current = { start: position, end: position };
+      requestAnimationFrame(() => {
+        textarea?.focus();
+        textarea?.setSelectionRange(position, position);
       });
-    } catch (error) {
-      console.error("Error submitting post", error);
-    }
-  };
+    };
 
-  const handleSaveDraft = () => {
-    const id = saveDraft(postContent);
-    if (id) setPostContent("");
-  };
+    const rememberCaret = () => {
+      const textarea = textareaRef.current;
+      if (textarea) caretRef.current = { start: textarea.selectionStart, end: textarea.selectionEnd };
+    };
 
-  const isSubmitDisabled = useMemo(
-    () =>
-      createPostMutation.isPending ||
-      (postContent.trim() === "" &&
-        selectedMedia.length === 0 &&
-        !selectedGif &&
-        !quotedPost),
-    [
-      createPostMutation.isPending,
-      postContent,
-      quotedPost,
-      selectedGif,
-      selectedMedia.length,
-    ],
-  );
-
-  return (
-    <section className={containerClassName}>
-      {showAvatar && (
-        <div className="shrink-0">
-          {user?.avatar ? (
-            <img
-              src={user.avatar}
-              className="h-11 w-11 rounded-full object-cover"
-              alt={`${user.username}'s avatar`}
-            />
-          ) : (
-            <AvatarIcon size={44} />
-          )}
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit} className="relative flex w-full flex-col">
-        <textarea
-          ref={textareaRef}
-          aria-label="Post content"
-          className="min-h-[64px] w-full resize-none overflow-hidden bg-transparent text-xl text-white outline-none placeholder:text-muted"
-          rows={2}
-          placeholder={placeholderText}
-          value={postContent}
-          disabled={createPostMutation.isPending}
-          onChange={(event) => {
-            if (
-              event.target.value.length <= MAX_CHARS ||
-              event.target.value.length < postContent.length
-            ) {
-              setPostContent(event.target.value);
+    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      if (!canSubmit) return;
+      setError(null);
+      create.mutate(
+        {
+          content,
+          parentId,
+          quotedPostId: quotedPost?.id ?? null,
+          media: attachments.map(({ key, file, alt }) => ({ key, file, alt })),
+          gif: gif ? { url: gif.url, alt: gif.alt, width: gif.width, height: gif.height } : null,
+        },
+        {
+          onSuccess: async (post) => {
+            reset();
+            onQuotedPostClear?.();
+            toast.success(post.parentId ? "Your reply was sent" : "Your post was sent", {
+              action: { label: "View", onClick: () => navigate(postPath(post)) },
+            });
+            await onSuccess?.(post);
+          },
+          onError: (err) => {
+            if (isAbortError(err)) return;
+            if (isApiError(err) && err.code === "uploads_disabled") {
+              markUploadsUnavailable();
+              setError("Photo and video uploads are unavailable right now. Remove the media to post your text.");
+              return;
             }
-          }}
-        />
+            setError(getErrorMessage(err, "Couldn't send your post. Please try again."));
+          },
+        },
+      );
+    };
 
-        {selectedMedia.length > 0 && (
-          <div
-            className={`relative mt-2 grid gap-2 ${
-              selectedMedia.length > 1 ? "grid-cols-2" : "grid-cols-1"
-            }`}
-          >
-            {selectedMedia.map((media, index) => (
-              <div key={media.preview} className="relative">
-                {media.type === "VIDEO" ? (
-                  <video
-                    src={media.preview}
-                    className="max-h-[50vh] w-full rounded-2xl object-cover"
-                    controls
-                  />
-                ) : (
-                  <img
-                    src={media.preview}
-                    alt={`Selected media ${index + 1}`}
-                    className="max-h-[50vh] w-full rounded-2xl object-cover"
-                  />
-                )}
+    const editingAlt = attachments.find((item) => item.key === altKey) ?? null;
+    const placeholder = placeholderText ?? (parentId ? "Post your reply" : "What's happening?");
+
+    return (
+      <section
+        className={cn(
+          containerClassName ?? className ?? (variant === "inline" ? "flex gap-3 border-b border-border px-4 pb-2 pt-3" : "flex gap-3"),
+        )}
+      >
+        {showAvatar && user && (
+          <div className="shrink-0 pt-1">
+            <UserAvatar user={user} size={40} />
+          </div>
+        )}
+
+        <form id={formId} onSubmit={handleSubmit} className="relative flex min-w-0 flex-1 flex-col" aria-busy={pending || undefined}>
+          {variant === "modal" && replyTo && (
+            <div className="mb-3 flex gap-2 text-[15px]">
+              <div className="min-w-0">
+                <p className="truncate">
+                  <span className="font-bold text-fg">{replyTo.author.username}</span>{" "}
+                  <span className="text-muted">@{replyTo.author.handler}</span>
+                </p>
+                {replyTo.content && <p className="line-clamp-3 whitespace-pre-wrap break-words text-fg">{replyTo.content}</p>}
               </div>
-            ))}
-            <button
-              type="button"
-              onClick={clearSelectedMedia}
-              aria-label="Remove selected media"
-              className="absolute left-2 top-2 rounded-full bg-black/70 p-1 text-white"
-            >
-              <X size={16} />
-            </button>
-          </div>
-        )}
-
-        {selectedGif && (
-          <div className="relative mb-2 mt-2">
-            <img
-              src={selectedGif.images.original.url}
-              alt={selectedGif.title}
-              className="h-auto max-w-full rounded-2xl"
-            />
-            <button
-              type="button"
-              onClick={() => setSelectedGif(null)}
-              aria-label="Remove GIF"
-              className="absolute left-2 top-2 rounded-full bg-black/70 p-1 text-white"
-            >
-              <X size={16} />
-            </button>
-          </div>
-        )}
-
-        {quotedPost && (
-          <div className="relative mt-3 rounded-2xl border border-white/15 p-3">
-            <button
-              type="button"
-              onClick={onQuotedPostClear}
-              aria-label="Remove quoted post"
-              className="absolute right-2 top-2 rounded-full p-1 text-muted hover:bg-white/10"
-            >
-              <X size={16} />
-            </button>
-            <div className="text-xs uppercase tracking-wide text-muted">
-              Quoting
             </div>
-            <div className="mt-1 flex items-center gap-2 text-sm">
-              <span className="font-semibold text-white">
-                {quotedPost.author.username}
-              </span>
-              <span className="text-muted">
-                @{quotedPost.author.handler}
-              </span>
-            </div>
-            {quotedPost.content && (
-              <p className="mt-2 break-words text-sm text-white">
-                {quotedPost.content}
-              </p>
-            )}
-          </div>
-        )}
+          )}
+          {replyTo && (
+            <p className="mb-1 text-[15px] text-muted">
+              Replying to <span className="text-accent">@{replyTo.author.handler}</span>
+            </p>
+          )}
 
-        <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3">
-          <div className="flex items-center gap-3">
-            <label
-              htmlFor="image-upload"
-              className="cursor-pointer rounded-full p-1.5 text-accent hover:bg-accent-soft"
-              aria-label="Add media"
-            >
-              <ImageIcon size={18} />
-            </label>
-            <input
-              id="image-upload"
-              type="file"
-              multiple
-              ref={fileInputRef}
-              onChange={handleImageSelect}
-              accept="image/*,video/*"
-              className="hidden"
-            />
-            <button
-              type="button"
-              aria-label="Pick a GIF"
-              className="rounded-full p-1.5 text-accent hover:bg-accent-soft"
-              onClick={() => {
-                setShowGifPicker(!showGifPicker);
-                setShowEmojiPicker(false);
+          <textarea
+            ref={textareaRef}
+            aria-label="Post content"
+            aria-describedby={`${counterId}${error ? ` ${errorId}` : ""}`}
+            aria-invalid={over || undefined}
+            className="min-h-[56px] w-full resize-none overflow-hidden bg-transparent py-2 text-xl leading-7 text-fg outline-none placeholder:text-muted focus-visible:outline-none"
+            rows={1}
+            placeholder={placeholder}
+            value={content}
+            readOnly={pending}
+            onChange={(event) => setContent(event.target.value)}
+            onSelect={rememberCaret}
+            onBlur={rememberCaret}
+          />
+
+          {attachments.length > 0 && (
+            <ul className={cn("mt-2 grid gap-2", attachments.length > 1 ? "grid-cols-2" : "grid-cols-1")} aria-label="Attached media">
+              {attachments.map((item, index) => {
+                const fraction = progress[item.key];
+                const label = `${item.kind === "VIDEO" ? "Video" : "Image"} ${index + 1}`;
+                return (
+                  <li key={item.key} className="relative overflow-hidden rounded-2xl border border-border bg-surface">
+                    {item.kind === "VIDEO" ? (
+                      <video src={item.preview} className="max-h-[320px] w-full object-cover" muted playsInline controls aria-label={label} />
+                    ) : (
+                      <img src={item.preview} alt={item.alt || label} className="max-h-[320px] w-full object-cover" />
+                    )}
+                    <div className="absolute left-2 top-2 flex gap-1">
+                      <IconButton
+                        label={`Remove ${label.toLowerCase()}`}
+                        icon={<X size={16} />}
+                        size="sm"
+                        className="bg-black/75 text-white hover:bg-black/90"
+                        onClick={() => removeAttachment(item.key)}
+                        disabled={pending}
+                      />
+                    </div>
+                    {item.kind === "IMAGE" && (
+                      <button
+                        type="button"
+                        onClick={() => setAltKey(item.key)}
+                        disabled={pending}
+                        className="absolute bottom-2 left-2 rounded-full bg-black/75 px-2.5 py-1 text-xs font-bold text-white hover:bg-black/90 disabled:opacity-60"
+                        aria-label={item.alt ? `Edit description for ${label.toLowerCase()}` : `Add description to ${label.toLowerCase()}`}
+                      >
+                        {item.alt ? "ALT ✓" : "+ ALT"}
+                      </button>
+                    )}
+                    {fraction !== undefined && pending && (
+                      <div className="absolute inset-x-0 bottom-0 h-1 bg-black/60">
+                        <div
+                          role="progressbar"
+                          aria-label={`Uploading ${label.toLowerCase()}`}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={Math.round(fraction * 100)}
+                          className="h-full bg-accent transition-[width]"
+                          style={{ width: `${Math.round(fraction * 100)}%` }}
+                        />
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          {gif && (
+            <div className="relative mt-2 w-fit max-w-full overflow-hidden rounded-2xl border border-border">
+              <img src={gif.previewUrl} alt={gif.alt} className="max-h-[260px] w-auto" />
+              <IconButton
+                label="Remove GIF"
+                icon={<X size={16} />}
+                size="sm"
+                className="absolute left-2 top-2 bg-black/75 text-white hover:bg-black/90"
+                onClick={() => setGif(null)}
+                disabled={pending}
+              />
+            </div>
+          )}
+
+          {quotedPost && (
+            <div className="relative">
+              <QuoteCard post={quotedPost} static />
+              {onQuotedPostClear && (
+                <IconButton
+                  label="Remove quoted post"
+                  icon={<X size={16} />}
+                  size="sm"
+                  className="absolute right-2 top-5 bg-black/75 text-white hover:bg-black/90"
+                  onClick={onQuotedPostClear}
+                  disabled={pending}
+                />
+              )}
+            </div>
+          )}
+
+          {error && (
+            <p id={errorId} role="alert" className="mt-2 text-sm text-danger">
+              {error}
+            </p>
+          )}
+
+          <div className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2">
+            <div ref={toolbarRef} className="-ml-2 flex items-center">
+              <IconButton
+                label={mediaDisabledReason ?? "Add photos or video"}
+                icon={<ImageIcon size={20} />}
+                tone="accent"
+                aria-disabled={mediaDisabledReason ? true : undefined}
+                className={cn(mediaDisabledReason && "cursor-not-allowed opacity-40 hover:bg-transparent")}
+                disabled={pending}
+                onClick={() => {
+                  if (mediaDisabledReason) {
+                    toast(mediaDisabledReason);
+                    return;
+                  }
+                  fileInputRef.current?.click();
+                }}
+              />
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,video/mp4,video/webm,video/quicktime"
+                onChange={addFiles}
+                className="sr-only"
+                tabIndex={-1}
+                aria-hidden="true"
+              />
+              <IconButton
+                label="Add a GIF"
+                icon={<GifIcon size={20} />}
+                tone="accent"
+                aria-expanded={popover === "gif"}
+                aria-haspopup="dialog"
+                disabled={pending || (slotsLeft <= 0 && !gif)}
+                onClick={() => setPopover((current) => (current === "gif" ? null : "gif"))}
+              />
+              <IconButton
+                label="Add emoji"
+                icon={<Smile size={20} />}
+                tone="accent"
+                aria-expanded={popover === "emoji"}
+                aria-haspopup="dialog"
+                disabled={pending}
+                onClick={() => {
+                  rememberCaret();
+                  setPopover((current) => (current === "emoji" ? null : "emoji"));
+                }}
+              />
+              <IconButton
+                label="Drafts"
+                icon={<FileText size={20} />}
+                tone="accent"
+                aria-haspopup="dialog"
+                disabled={pending}
+                onClick={() => setDraftsOpen(true)}
+              />
+            </div>
+
+            <div className="flex items-center gap-3">
+              <CharacterCounter id={counterId} length={length} />
+              <Button
+                type="submit"
+                size="sm"
+                disabled={!canSubmit}
+                loading={pending}
+                loadingText={uploading ? "Uploading" : "Posting"}
+                className={cn("px-4", variant === "modal" && "hidden sm:inline-flex")}
+              >
+                {submitLabel}
+              </Button>
+            </div>
+          </div>
+
+          {popover && (
+            <div
+              ref={popoverRef}
+              role="dialog"
+              aria-label={popover === "gif" ? "Choose a GIF" : "Choose an emoji"}
+              className={cn(
+                "absolute left-0 top-full z-30 mt-1 rounded-2xl border border-border bg-black shadow-elevated",
+                popover === "gif" && "w-[min(360px,calc(100vw-2rem))] p-3",
+              )}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  event.stopPropagation();
+                  setPopover(null);
+                }
               }}
             >
-              <GifIcon size={18} />
-            </button>
-            <button
-              type="button"
-              aria-label="Add emoji"
-              className="rounded-full p-1.5 text-accent hover:bg-accent-soft"
-              onClick={() => {
-                setShowEmojiPicker(!showEmojiPicker);
-                setShowGifPicker(false);
-              }}
-            >
-              <Smile size={18} />
-            </button>
-            <button
-              type="button"
-              onClick={handleSaveDraft}
-              disabled={!postContent.trim()}
-              aria-label="Save draft"
-              className="rounded-full p-1.5 text-accent hover:bg-accent-soft disabled:opacity-40"
-            >
-              <Save size={18} />
-            </button>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {postContent.length > 0 && (
-              <span className="text-sm text-accent">
-                {postContent.length}/{MAX_CHARS}
-              </span>
-            )}
-            <button type="submit" className="btn-primary" disabled={isSubmitDisabled}>
-              {createPostMutation.isPending ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Posting
-                </>
-              ) : (
-                "Post"
-              )}
-            </button>
-          </div>
-        </div>
-
-        {showEmojiPicker && EmojiPicker && emojiData ? (
-          <div className="absolute left-12 top-full z-10 mt-2">
-            <EmojiPicker
-              data={emojiData}
-              onEmojiSelect={addEmoji}
-              theme="dark"
-              set="native"
-              emojiButtonColors={["#F5B83D"]}
-              emojiSize={20}
-              perLine={8}
-              previewPosition="none"
-              skinTonePosition="search"
-              maxFrequentRows={4}
-              navPosition="bottom"
-              backgroundImageFn={() => "none"}
-            />
-          </div>
-        ) : null}
-
-        {showGifPicker && (
-          <div className="absolute left-8 top-full z-10 mt-2 w-full max-w-md rounded-2xl border border-white/10 bg-black p-4">
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-              placeholder="Search GIFs"
-              aria-label="Search GIFs"
-              className="mb-3 w-full rounded-lg bg-white/5 p-2 text-sm text-white outline-none placeholder:text-muted"
-            />
-            <div className="grid grid-cols-3 gap-2">
-              {!giphyClient && (
-                <div className="col-span-3 flex items-center justify-center py-6 text-sm text-muted">
-                  Loading GIF picker...
-                </div>
-              )}
-              {gifResults.map((gif) => (
-                <button
-                  type="button"
-                  key={gif.id}
-                  onClick={() => {
-                    setSelectedGif(gif);
-                    setShowGifPicker(false);
-                    setSearchTerm("");
-                    clearSelectedMedia();
+              {popover === "gif" ? (
+                <GifPicker
+                  onPick={(picked) => {
+                    setGif(picked);
+                    setPopover(null);
+                    textareaRef.current?.focus();
                   }}
-                >
-                  <img
-                    src={gif.images.fixed_height_small.url}
-                    alt={gif.title}
-                    className="h-auto w-full rounded"
-                  />
-                </button>
-              ))}
+                />
+              ) : (
+                <EmojiPicker onPick={insertEmoji} />
+              )}
             </div>
-          </div>
-        )}
+          )}
+        </form>
 
-        {createPostMutation.error && (
-          <span className="mt-2 text-sm text-red-500">
-            {createPostMutation.error.message || "Unknown error"}
-          </span>
+        {editingAlt && (
+          <AltTextDialog
+            attachment={editingAlt}
+            onClose={() => setAltKey(null)}
+            onSave={(alt) => {
+              setAttachments((current) => current.map((item) => (item.key === editingAlt.key ? { ...item, alt } : item)));
+              setAltKey(null);
+            }}
+          />
         )}
+        <DraftsDialog
+          open={draftsOpen}
+          onOpenChange={setDraftsOpen}
+          currentText={content}
+          onUse={(text) => {
+            setContent(text);
+            setDraftsOpen(false);
+            requestAnimationFrame(() => textareaRef.current?.focus());
+          }}
+          onSaved={() => setContent("")}
+        />
+      </section>
+    );
+  },
+);
+PostComposer.displayName = "PostComposer";
+
+interface AltTextDialogProps {
+  attachment: Attachment;
+  onClose: () => void;
+  onSave: (alt: string) => void;
+}
+
+/** Image description editor (UX-30). */
+const AltTextDialog = ({ attachment, onClose, onSave }: AltTextDialogProps) => {
+  const [value, setValue] = useState(attachment.alt);
+  const fieldId = useId();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  return (
+    <Modal
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title="Image description"
+      description="Describe the image for people who use screen readers or can't see it."
+      maxWidth="sm:max-w-md"
+      mobile="fullscreen"
+      initialFocusRef={textareaRef}
+    >
+      <form
+        className="mt-4 flex flex-col gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          onSave(value.trim());
+        }}
+      >
+        <img src={attachment.preview} alt="" className="max-h-[220px] w-full rounded-xl object-contain" />
+        <label htmlFor={fieldId} className="text-sm font-semibold text-fg">
+          Description
+        </label>
+        <textarea
+          id={fieldId}
+          ref={textareaRef}
+          value={value}
+          maxLength={MAX_ALT_LENGTH}
+          rows={4}
+          onChange={(event) => setValue(event.target.value)}
+          className="field resize-y"
+        />
+        <div className="flex items-center justify-between text-sm text-muted">
+          <span>
+            {value.length}/{MAX_ALT_LENGTH}
+          </span>
+          <Button type="submit" size="sm">
+            Save
+          </Button>
+        </div>
       </form>
-    </section>
+    </Modal>
   );
 };
 

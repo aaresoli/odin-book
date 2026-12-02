@@ -1,85 +1,54 @@
-import { useCallback, useMemo, useState } from "react";
-import { Search } from "lucide-react";
-import { useBookmarksFeed } from "../features/posts/hooks/usePosts";
+import { useState } from "react";
+import { Bookmark, Search, SearchX } from "lucide-react";
 import useTitle from "../hooks/useTitle";
-import Post from "../components/Post";
+import useDebouncedValue from "../hooks/useDebouncedValue";
 import useAuth from "../features/auth/context/useAuth";
-import { PostSkeletonLoader } from "../components/LoadingSkeleton";
-import VirtualizedPostList from "../components/VirtualizedPostList";
-import { formatHandle } from "../utils/formatJoinDate";
-import type { Post as PostType } from "../shared/types";
+import { useBookmarksFeed } from "../features/posts/hooks/usePosts";
+import PostList from "../features/posts/components/PostList";
+import { EmptyState } from "../components/ui/EmptyState";
 
+/** The viewer's bookmarks (newest bookmark first), filterable by text. */
 export default function Bookmarks() {
-  const [filter, setFilter] = useState("");
   const { user } = useAuth();
-  const {
-    status,
-    fetchNextPage,
-    hasNextPage,
-    data,
-    isFetchingNextPage,
-    error,
-  } = useBookmarksFeed(filter);
-  useTitle("Bookmarks / Odin Book");
+  const [filter, setFilter] = useState("");
+  const debounced = useDebouncedValue(filter.trim(), 300);
+  const query = useBookmarksFeed(debounced);
+  useTitle("Bookmarks");
 
-  const posts = useMemo(
-    () => data?.pages.flatMap((page) => page.posts) ?? [],
-    [data],
-  );
-  const renderPost = useCallback(
-    (post: PostType) => <Post post={post} key={post.id} />,
-    [],
+  const empty = debounced ? (
+    <EmptyState
+      icon={<SearchX size={26} />}
+      title="No matches"
+      description={`None of your bookmarks mention “${debounced}”.`}
+    />
+  ) : (
+    <EmptyState
+      icon={<Bookmark size={26} />}
+      title="Save posts for later"
+      description="Bookmark posts to easily find them again in the future."
+    />
   );
 
   return (
-    <>
-      <header className="sticky top-0 z-10 flex h-28 items-center border-b border-white/10 bg-black/80 p-4 backdrop-blur">
-        <div className="flex w-full flex-col">
-          <h1 className="text-[21px] font-bold leading-tight text-white">
-            Bookmarks
-          </h1>
-          {user && (
-            <span className="text-[13px] leading-tight text-muted">
-              {formatHandle(user.handler)}
-            </span>
-          )}
-          <div className="relative mt-4 w-full">
-            <Search
-              size={16}
-              className="absolute left-3 top-3 text-muted"
-            />
-            <input
-              type="search"
-              aria-label="Search bookmarks"
-              autoComplete="off"
-              value={filter}
-              onChange={(event) => setFilter(event.target.value)}
-              placeholder="Search bookmarks"
-              className="h-10 w-full rounded-full border border-muted bg-black px-9 text-sm text-white outline-none placeholder:text-muted focus:border-accent"
-            />
-          </div>
-        </div>
-      </header>
-      <div>
-        {status === "error" && (
-          <div className="flex justify-center pt-12 text-sm text-red-400">
-            {error?.message || "Could not load bookmarks"}
-          </div>
-        )}
-        {status === "pending" || !data ? (
-          <PostSkeletonLoader />
-        ) : (
-          <VirtualizedPostList
-            items={posts}
-            renderItem={renderPost}
-            hasNextPage={hasNextPage}
-            isFetchingNextPage={isFetchingNextPage}
-            fetchNextPage={fetchNextPage}
-            endText="No more bookmarks"
-            emptyText="No bookmarks yet"
+    <div>
+      <div className="sticky top-0 z-10 border-b border-border bg-black/80 px-4 pb-3 pt-2 backdrop-blur-md">
+        <h1 className="text-xl font-bold leading-tight text-fg">Bookmarks</h1>
+        {user && <p className="text-[13px] leading-tight text-muted">@{user.handler}</p>}
+        <div className="relative mt-3">
+          <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+          <input
+            type="search"
+            aria-label="Search bookmarks"
+            autoComplete="off"
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+            placeholder="Search bookmarks"
+            maxLength={100}
+            className="field h-10 rounded-full pl-10"
           />
-        )}
+        </div>
       </div>
-    </>
+      <PostList query={query} empty={empty} endText="That's all your bookmarks" errorTitle="Couldn't load your bookmarks." />
+    </div>
   );
 }

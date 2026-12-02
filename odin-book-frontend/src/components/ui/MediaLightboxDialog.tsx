@@ -92,12 +92,12 @@ const MediaLightboxDialog = ({
                 className="max-h-[90dvh] max-w-[92vw] rounded-lg"
                 controls
                 playsInline
-                aria-label={total > 1 ? `Video ${position}` : "Video"}
+                aria-label={current.alt || (total > 1 ? `Video ${position}` : "Video")}
               />
             ) : (
               <img
                 src={current.url}
-                alt=""
+                alt={current.alt ?? ""}
                 className="max-h-[90dvh] max-w-[92vw] rounded-lg object-contain"
               />
             )}

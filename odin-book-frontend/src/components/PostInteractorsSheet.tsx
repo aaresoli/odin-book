@@ -1,6 +1,8 @@
 import { useMemo } from "react";
-import { Loader2 } from "lucide-react";
 import { Modal } from "./ui/Modal";
+import { ErrorState } from "./ui/ErrorState";
+import { Button } from "./ui/Button";
+import Spinner from "./Spinner";
 import UserList from "./UserList";
 import { usePostInteractorsQuery } from "../features/social/hooks/useUsersQuery";
 
@@ -8,51 +10,35 @@ interface PostInteractorsSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   postId: string;
-  type: "likes" | "reposts" | "bookmarks";
+  /** "Who bookmarked" was removed for privacy (D9). */
+  type: "likes" | "reposts";
 }
 
 const titleMap: Record<PostInteractorsSheetProps["type"], string> = {
   likes: "Liked by",
   reposts: "Reposted by",
-  bookmarks: "Bookmarked by",
 };
 
-const PostInteractorsSheet = ({
-  open,
-  onOpenChange,
-  postId,
-  type,
-}: PostInteractorsSheetProps) => {
+const PostInteractorsSheet = ({ open, onOpenChange, postId, type }: PostInteractorsSheetProps) => {
   const query = usePostInteractorsQuery(postId, type, open);
-  const users = useMemo(
-    () => query.data?.pages.flatMap((page) => page.users) ?? [],
-    [query.data],
-  );
+  const users = useMemo(() => query.data?.pages.flatMap((page) => page.users) ?? [], [query.data]);
 
   return (
-    <Modal
-      open={open}
-      onOpenChange={onOpenChange}
-      title={titleMap[type]}
-      maxWidth="max-w-md"
-    >
-      <div className="mt-4 max-h-[60vh] overflow-y-auto">
-        {query.isLoading ? (
-          <div className="flex justify-center py-10">
-            <Loader2 className="h-5 w-5 animate-spin text-muted" />
-          </div>
+    <Modal open={open} onOpenChange={onOpenChange} title={titleMap[type]} maxWidth="sm:max-w-md">
+      <div className="-mx-4 mt-2 min-h-[120px] sm:-mx-5">
+        {query.isPending ? (
+          <Spinner className="py-10" />
+        ) : query.isError ? (
+          <ErrorState compact title="Couldn't load this list." onRetry={() => void query.refetch()} retrying={query.isRefetching} />
         ) : (
           <>
-            <UserList users={users} emptyText="No one here yet" />
+            <UserList users={users} emptyText={type === "likes" ? "No likes yet" : "No reposts yet"} />
             {query.hasNextPage && (
-              <button
-                type="button"
-                onClick={() => query.fetchNextPage()}
-                className="btn-secondary mx-auto my-4 flex"
-                disabled={query.isFetchingNextPage}
-              >
-                {query.isFetchingNextPage ? "Loading..." : "Load more"}
-              </button>
+              <div className="flex justify-center py-3">
+                <Button variant="secondary" size="sm" onClick={() => void query.fetchNextPage()} loading={query.isFetchingNextPage}>
+                  Show more
+                </Button>
+              </div>
             )}
           </>
         )}
