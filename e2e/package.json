@@ -10,7 +10,8 @@
     "test:headed": "playwright test --headed",
     "typecheck": "tsc -p .",
     "report": "playwright show-report",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "screenshots": "playwright test -c scripts/screenshots.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

@@ -1,126 +1,134 @@
 # Odin Book
 
-Portfolio-grade social feed inspired by X (Twitter): posts, replies, quotes, likes, reposts, bookmarks, @mentions, notifications, follows, DMs with typing and read receipts, hashtag feeds, trending (Redis-backed), and a glass-dark UI with keyboard shortcuts and accessible patterns.
+[![CI](https://github.com/aaresoli/odin-book/actions/workflows/ci.yml/badge.svg)](https://github.com/aaresoli/odin-book/actions/workflows/ci.yml)
 
-## Deployment targets
+**A full-stack social network: posts, threads, quotes, real-time DMs and notifications.** It's built as a portfolio project with production habits: a typed REST + SSE API on Express/Prisma/Postgres/Redis, a React SPA with its own design system, shared zod contracts, and Playwright tests against production builds.
 
-| | URL |
-|---|---|
-| **Web app** | Vercel-ready (`odin-book-frontend/vercel.json`) |
-| **API** | Fly.io-ready (`fly.toml`) |
+![Odin Book home feed: the sidebar with unread badges, a "For you" feed with an image post, trending hashtags and suggestions](docs/screenshots/home.png)
 
-Sign in with the seeded demo account: `demo@example.com` / `123456789`.
+> **Try it:** sign in with the demo account `demo@example.com` / `123456789` (the login page has a one-click "Try the demo account" button). The demo account is read-only for identity settings and uploads. Run it locally in a few minutes with the [quick start](#quick-start).
 
 ## Screenshots
 
-| Home feed | Post thread |
-|-----------|-------------|
-| ![Home feed](docs/screenshots/home-feed.svg) | ![Post thread](docs/screenshots/post-thread.svg) |
+| Thread with owner analytics | Profile |
+|---|---|
+| ![A post with view, like, repost and bookmark analytics cards, and replies below](docs/screenshots/thread.png) | ![Maya Chen's profile: banner, bio, follow state, "Follows you" and the Posts / Replies / Media tabs](docs/screenshots/profile.png) |
+| **Direct messages: typing indicator and read receipt** | **Notifications** |
+| ![A DM thread with day separators, "Seen" under the last message and "Maya Chen is typing…"](docs/screenshots/messages.png) | ![Mixed notifications: likes, a new follower, a quote and a mention](docs/screenshots/notifications.png) |
+| **Quote composer** | **Mobile (390 × 844)** |
+| ![The composer dialog quoting a post with an image](docs/screenshots/composer.png) | <img src="docs/screenshots/mobile-home.png" alt="Mobile home feed with the bottom tab bar" width="48%"> <img src="docs/screenshots/mobile-thread.png" alt="Mobile thread view with the reply composer" width="48%"> |
 
-Replace the SVG previews with PNG/GIF captures from your deployment for a richer README (`docs/screenshots/`).
+Every image is a real capture of the seeded app, regenerated with one command (`npm run screenshots` in `e2e/`, see [CONTRIBUTING](CONTRIBUTING.md#readme-screenshots)).
+
+## Features
+
+- **Posts and threads**: text, up to 4 images or a video, GIFs (Giphy), alt text, replies, quotes, reposts, likes, bookmarks, edit (with an "Edited" label), soft delete, reports, linkified URLs, @mentions and #hashtags.
+- **Timelines**: *For you* and *Following* (including reposts with "X reposted"), profile tabs (posts, replies, media and an owner-only likes tab), hashtag feeds, trends (last 7 days, ranked by distinct authors) and search. Everything is infinite-scrolling and virtualized, with keyset pagination.
+- **Real time over SSE**: live notifications and DMs, unread badges (sidebar, mobile tabs and the document title), typing indicators, read receipts and online presence.
+- **Social graph and safety**: follow, mute (with undo), block (with confirmation; hides everything both ways), muted and blocked lists in Settings, and owner-only likes.
+- **Account**: change password (signs out other sessions), log out everywhere, a keyboard-shortcuts toggle and a read-only demo account.
+- **Accessibility and UX**: keyboard shortcuts (`?` lists them), visible focus rings, Radix dialogs, menus and tabs with focus management, live regions, reduced motion, skeletons with empty and error states, and confirmations for destructive actions. Layout is responsive from 320 px phones (bottom tabs, full-screen composer) to wide desktops.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  Browser[React + Vite] -->|REST + SSE| API[Express + TypeScript]
-  API --> PG[(PostgreSQL)]
-  API --> Redis[(Redis)]
-  API --> CDN[Cloudinary signatures]
-  Browser --> CDN
+  subgraph Browser
+    SPA["React SPA<br/>(Vercel or nginx)"]
+  end
+  SPA -- "REST + Bearer JWT" --> API["Express API<br/>(Fly.io)"]
+  SPA -- "SSE (single-use ticket)" --> API
+  SPA -- "signed direct upload" --> CDN[(Cloudinary)]
+  SPA -- "GIF search" --> Giphy[(Giphy)]
+  API --> PG[("PostgreSQL 16<br/>triggers · FTS · pg_trgm")]
+  API <--> Redis[("Redis 7<br/>pub/sub · rate limits · presence · views")]
+  API -- "sign / destroy" --> CDN
 ```
 
-- **Frontend:** `odin-book-frontend` — React 18, TanStack Query, Tailwind, Radix Dialog, Framer Motion, Sonner, Virtuoso virtualized feeds.
-- **Backend:** `odin-book-backend` — Express, Prisma, Zod (shared schemas), Pino, optional Sentry, SSE realtime, Redis for pub/sub, presence, trending cache, and rate limits.
-- **Contracts:** `shared/` — Zod schemas and re-exported types for both apps.
+- **API** (`odin-book-backend`): Express 4 + TypeScript in modules (auth, posts, users, profile, notifications, messages, uploads, realtime). Prisma 5 on Postgres, Redis for pub/sub and shared state, pino logs with request ids, optional Sentry.
+- **SPA** (`odin-book-frontend`): React 18 + Vite. TanStack Query (one cache, optimistic updates with rollback), react-router 6, Tailwind with design tokens, Radix primitives, react-virtuoso, Sonner, optional Sentry.
+- **Contracts** (`shared/`): zod 4 request schemas and response types that both apps import.
+- **Data model**: post counters and hashtags maintained by Postgres triggers, soft-deleted posts, `citext` emails and handles, and keyset cursors everywhere.
 
-## Highlights
+Details: [API reference](docs/api.md) · [architecture decisions](docs/decisions.md) · [deployment](docs/deployment.md).
 
-- Server-side profile tabs (`posts` | `replies` | `media` | `likes`), hashtag pages, followers/following lists, likers/reposters/bookmarkers sheets.
-- @mention notifications, optimistic follow/social mutations, composer context (no `window` events), drafts (localStorage), per-post analytics and batched view counts (Redis → hourly flush).
-- Auth shell (login / signup + demo account), modal + media lightbox, global shortcuts (`?` for help).
-- CI: GitHub Actions — backend + frontend + Playwright e2e (Postgres + Redis services).
-- Docker: `compose.yml` runs Postgres, Redis, API, and nginx-hosted SPA in one command.
+## Tech stack
 
-## Quick start (local)
+| Layer | Tools |
+|---|---|
+| Frontend | React 18, TypeScript, Vite 6, TanStack Query 5, React Router 6, Tailwind CSS 3, Radix UI, react-virtuoso, emoji-mart, Sonner, Inter (self-hosted) |
+| Backend | Node 22, Express 4, TypeScript, Prisma 5, PostgreSQL 16, Redis 7, zod 4, pino, bcrypt, Cloudinary, Sentry |
+| Testing | Vitest + Supertest (API, against a real Postgres), Vitest + Testing Library + MSW (SPA), Playwright (e2e on production builds) |
+| Delivery | GitHub Actions, Docker (multi-stage, non-root), Fly.io (API), Vercel or nginx (SPA), Dependabot |
 
-**1. Data services only** (if you run Node on the host):
+## Security model
+
+- **Auth**: short-claim JWTs (`sub`, `tv`), pinned HS256 with issuer and audience checks, and a 7-day expiry. The user is reloaded on every request, and a token-version check means a password change or "log out everywhere" revokes all sessions instantly.
+- **Passwords**: bcrypt cost 12, 8–72 bytes, equalized timing for unknown accounts, and a per-account login limiter.
+- **Realtime**: SSE uses 60-second single-use tickets, so the JWT never appears in a URL. Streams are capped at 5 per user.
+- **Authorization**: block and mute rules are enforced in one helper module for every query. Likes are owner-only, and bookmarks never leak.
+- **Uploads**: the server picks and signs every Cloudinary `public_id`. Clients can only attach media under their own prefix, and the API never accepts file bytes.
+- **Browser**: a strict CSP (`script-src 'self'`, explicit `connect-src`, `frame-ancestors 'none'`), HSTS, `nosniff`, a referrer policy, and no raw HTML rendering.
+- **Platform**: per-user and per-IP rate limits that fail open on Redis errors, env validation (production refuses weak secrets), a uniform error envelope without stack traces, redacted logs, and non-root containers.
+
+> **Giphy key:** an older revision of the frontend contained a hard-coded Giphy API key. Treat that key as public: **rotate it** in the Giphy dashboard and supply the new one only through `VITE_GIPHY_API_KEY`. Without a key the GIF button is hidden.
+
+## Quick start
+
+Prerequisites: Node 22 (`.nvmrc`), and Docker for Postgres + Redis (or your own PostgreSQL 16 and, optionally, Redis 7).
 
 ```bash
-docker compose -f compose.local.yml up -d
+npm run setup                     # npm ci in all three packages + prisma generate
+npm run db:up                     # Postgres + Redis from compose.local.yml (localhost only)
+
+cp odin-book-backend/.env.example odin-book-backend/.env
+cp odin-book-frontend/.env.example odin-book-frontend/.env
+(cd odin-book-backend && npx prisma migrate deploy && npm run db:seed)
+
+npm run dev                       # API http://localhost:3000 · app http://localhost:5173
 ```
 
-**2. Backend**
+Sign in as `demo@example.com` / `123456789` (read-only demo), or as any seeded persona with full access, e.g. `maya_codes@example.com` / `password123`. Media uploads need `CLOUDINARY_*` in the backend `.env`, and GIFs need `VITE_GIPHY_API_KEY` in the frontend `.env`. Without them the UI explains why those buttons are disabled.
 
-```bash
-cd odin-book-backend
-cp .env.example .env   # create and edit if needed
-npm install
-npx prisma migrate deploy
-npm run db:seed         # optional: demo@example.com / 123456789
-npm run dev
-```
-
-**3. Frontend**
-
-```bash
-cd odin-book-frontend
-# .env or shell:
-export VITE_API_URL=http://localhost:3000
-export VITE_TOKEN=odin_book_token
-npm install
-npm run dev
-```
-
-## Full stack with Docker
-
-From the repo root:
-
-```bash
-docker compose up --build
-```
-
-- API: http://localhost:3000  
-- UI: http://localhost:8080 (static build; `VITE_API_URL` is baked as `http://localhost:3000` for the browser)
-
-Override secrets in production via environment (see below).
-
-## Environment variables
-
-| Variable | App | Purpose |
-|----------|-----|---------|
-| `DATABASE_URL` | Backend | PostgreSQL connection string |
-| `REDIS_URL` | Backend | Optional but recommended for multi-instance rate limits, trends, realtime, view batching |
-| `JWT_SECRET` | Backend | Signing key for access tokens |
-| `CLIENT_URL` | Backend | CORS origin(s), comma-separated |
-| `CLOUDINARY_*` | Backend | Signed upload URLs |
-| `SENTRY_DSN` | Either | Optional error reporting |
-| `VITE_API_URL` | Frontend | Base URL of the API (must match what the **browser** can reach) |
-| `VITE_TOKEN` | Frontend | `localStorage` key name for the JWT (not the secret) |
-
-Realtime uses the same base as posts: `EventSource(\`${VITE_API_URL}/api/realtime/stream?...\`)`.
+The whole stack in production mode (nginx SPA, API, migrations, Postgres, Redis) runs with `docker compose up --build`; see [deployment](docs/deployment.md#full-stack-with-docker-compose).
 
 ## Scripts
 
-| Command | Where | Description |
-|---------|-------|-------------|
-| `npm run test:all` | repo root | Backend + frontend CI checks (see [CONTRIBUTING.md](CONTRIBUTING.md)) |
-| `npm run dev` | backend / frontend | Development servers |
-| `npm run build` | both | Production build |
-| `npm run typecheck` | both | `tsc --noEmit` |
-| `npm test` | both | Vitest |
-| `npm run db:seed` | backend | Faker-powered demo dataset |
-| `npm test` | `e2e/` | Playwright (expects app URLs via `E2E_BASE_URL`) |
+From the repository root:
 
-## Deploy
+| Command | What it does |
+|---|---|
+| `npm run setup` | install all packages (`npm ci`) and generate the Prisma client |
+| `npm run db:up` | start Postgres + Redis for development (`compose.local.yml`) |
+| `npm run dev` | API (`tsx watch`, :3000) and SPA (Vite, :5173) together |
+| `npm run lint` · `typecheck` · `test` · `build` | checks for both apps (`test` = backend + frontend unit/integration tests) |
+| `npm run test:all` | lint + typecheck + tests + builds |
+| `npm run e2e` | Playwright suite (needs built apps, see CONTRIBUTING) |
+| `npm run check:csp` | verify the nginx and Vercel CSPs agree |
 
-- **Frontend:** Vercel (see `odin-book-frontend/vercel.json`). Set `VITE_API_URL` to your public API URL.
-- **Backend:** Fly.io example — `fly.toml` at repo root; build context is the repository root (see Dockerfile paths). Attach Postgres and Redis (e.g. Upstash) and set `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `CLIENT_URL` to your Vercel origin(s).
+Backend (`odin-book-backend/`): `npm run db:seed` (wipes and re-seeds), `npm run db:ensure-demo`, `npm run db:check-drift`, `npm run delete:user -- @handle`. See the [backend README](odin-book-backend/README.md) and the [frontend README](odin-book-frontend/README.md).
 
-## Docs
+## Testing
 
-- [Architecture decisions](docs/decisions.md) — SSE vs WebSockets, search, JWT storage, Redis usage.
-- [Contributing](CONTRIBUTING.md) — local setup and CI commands.
+- **API**: Vitest + Supertest against a real Postgres. It covers every route, including the block matrix, idempotency under concurrency, soft-delete effects, cursors, triggers, rate-limit keying, SSE tickets and presence, and graceful shutdown.
+- **SPA**: Vitest + Testing Library + MSW with real API shapes. It covers optimistic updates and rollback across caches, the composer and upload flow, session handling, the realtime client, messages and settings.
+- **End-to-end**: Playwright against **production builds**, with users registered through the API and a fixture that fails any test with a CSP violation. It covers sign-in, posting, liking and replying, bookmarks and edits, DMs, blocking, live DMs across two browsers (typing and "Seen"), password-change revocation, likes privacy, live notification badges, hashtags and a mobile viewport. CI runs it against the real nginx image.
+
+How to run each suite: [CONTRIBUTING.md](CONTRIBUTING.md#testing).
+
+## Deployment
+
+The API ships as a Docker image to **Fly.io**; its release command runs migrations and creates the demo account. The SPA deploys to **Vercel**, or anywhere as the nginx image. Step-by-step instructions, environment variables and the CSP setup are in **[docs/deployment.md](docs/deployment.md)**.
+
+## Roadmap
+
+- Two-pane desktop Messages layout (list and thread side by side).
+- A server-side "Mentions" notification filter.
+- Mute and Block entries in the post ⋯ menu.
+- Highlighting over-limit text in the composer.
+- Light theme, hover cards, link-preview unfurls, account deletion.
+- Major upgrades held back on purpose (Express 5, Prisma 6+, React 19, Tailwind 4, …): see [ADR-016](docs/decisions.md#adr-016-deferred-major-upgrades).
+- An OpenAPI document generated from the shared zod schemas.
 
 ## License
 

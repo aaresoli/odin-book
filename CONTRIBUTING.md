@@ -22,7 +22,7 @@ cd ../odin-book-frontend
 cp .env.example .env
 ```
 
-Demo account after seeding: `demo@example.com` / `123456789`.
+After seeding, sign in as the read-only demo account `demo@example.com` / `123456789`, or as any seeded persona with full access: `<handle>@example.com` / `password123` (e.g. `maya_codes@example.com`). The seed is deterministic and takes about a second, so re-run it whenever you want a clean slate.
 
 ### Dev and test databases are separate
 
@@ -95,6 +95,40 @@ CLIENT_URL=http://localhost:8080 E2E_WEB_SERVER=api E2E_BASE_URL=http://localhos
 ```
 
 Locally an already-running server on the same port is reused. Reports: `npm --prefix e2e run report`.
+
+Writing specs:
+- Import `test`/`expect` from `support/fixtures` (this gives you the logged-in `account`, page objects and the CSP guard).
+- Register any extra users with `registerAccount()`, and use a dedicated account when a test changes global state for that user (password, unread counts).
+- Keep selectors in `support/pages.ts`.
+- For multi-user flows, open a second `browser.newContext({ storageState: storageStateFor(other) })`.
+- Check stability with `npx playwright test --repeat-each=2` before pushing.
+
+### README screenshots
+
+`docs/screenshots/*.png` are real captures of the seeded app, produced by `e2e/scripts/screenshots.spec.ts`: desktop 1440 × 900 and mobile 390 × 844 @2x. To regenerate them, use a **dedicated** database, because the run re-seeds (wipes) the one in `DATABASE_URL`:
+
+```bash
+export DATABASE_URL=postgresql://odin_book:odin_book@localhost:5432/odin_book_demo
+export JWT_SECRET=local-demo-secret-at-least-32-characters
+(cd odin-book-backend && npx prisma migrate deploy && npm run build)
+VITE_API_URL=http://localhost:3000 npm run build:frontend
+npm --prefix e2e run screenshots          # seeds, starts the API + vite preview, writes docs/screenshots/
+python3 -I e2e/scripts/optimize_screenshots.py   # optional: 256-colour quantization, ~60% smaller (needs Pillow)
+```
+
+The same `E2E_*` variables apply (e.g. `E2E_WEB_SERVER=off` against servers you started yourself). `SCREENSHOTS_SEED=0` skips the re-seed. Open every PNG before committing it.
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `npm run db:up` fails: port 5432/6379 already in use | Another Postgres/Redis is running. Stop it, or point `DATABASE_URL`/`REDIS_URL` at it |
+| `@prisma/client did not initialize` or type errors after a pull | `npx prisma generate` in `odin-book-backend` (and `npx prisma migrate deploy` for new migrations) |
+| The browser console shows CORS errors | `CLIENT_URL` in the backend `.env` must list the SPA origin exactly (e.g. `http://localhost:5173`) |
+| `429 rate_limited` during e2e or scripted runs | Start the API with `RATE_LIMITS=off` (ignored in production); Playwright's `webServer` does this |
+| "Photo and video uploads are unavailable right now" | Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` |
+| No GIF button | Set `VITE_GIPHY_API_KEY` and rebuild/restart Vite |
+| Live updates don't arrive | Check the network tab for `/api/realtime/stream`. `VITE_API_URL` must be the API origin as the browser sees it, and multi-instance setups need `REDIS_URL` |
 
 ## Continuous integration
 

@@ -104,3 +104,30 @@ export async function sendMessageViaApi(
     await api.dispose();
   }
 }
+
+/** Runs `fn` with an API request context authenticated as `account` (or anonymous). */
+export async function withApi<T>(
+  account: TestAccount | null,
+  fn: (api: APIRequestContext) => Promise<T>,
+): Promise<T> {
+  const api = await newApiContext(account?.token);
+  try {
+    return await fn(api);
+  } finally {
+    await api.dispose();
+  }
+}
+
+export async function likeViaApi(account: TestAccount, postId: string) {
+  await withApi(account, async (api) => {
+    const res = await api.put(`/api/post/${postId}/like`);
+    expect(res.status(), `like failed: ${await res.text()}`).toBe(200);
+  });
+}
+
+export async function followViaApi(follower: TestAccount, target: TestAccount) {
+  await withApi(follower, async (api) => {
+    const res = await api.put(`/api/user/${target.id}/follow`);
+    expect(res.status(), `follow failed: ${await res.text()}`).toBe(200);
+  });
+}

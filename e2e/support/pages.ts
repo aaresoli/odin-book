@@ -35,6 +35,14 @@ export class HomePage {
   composer() {
     return new Composer(this.page.getByLabel("Post content").first().locator("xpath=ancestor::form"));
   }
+
+  /** Opens the global composer dialog with the `n` shortcut. */
+  async openComposerDialog() {
+    await this.page.keyboard.press("n");
+    const dialog = this.page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    return new Composer(dialog.getByLabel("Post content").locator("xpath=ancestor::form"));
+  }
 }
 
 export class Composer {
@@ -80,6 +88,24 @@ export class PostPage {
     return post.getByRole("button", { name: /^bookmark/i });
   }
 
+  /** A post card's permalink (the timestamp link). */
+  permalink(scope: Locator, handler: string, postId: string) {
+    return scope.locator(`a[href="/${handler}/status/${postId}"]`);
+  }
+
+  repostButton(post: Locator = this.focalPost) {
+    return post.getByRole("button", { name: /^repost(ed)?,/i });
+  }
+
+  /** Repost menu → Quote: opens the composer dialog with this post attached. */
+  async openQuoteComposer(post: Locator = this.focalPost) {
+    await this.repostButton(post).click();
+    await this.page.getByRole("menuitem", { name: "Quote" }).click();
+    const dialog = this.page.getByRole("dialog", { name: "Quote post" });
+    await expect(dialog).toBeVisible();
+    return new Composer(dialog.getByLabel("Post content").locator("xpath=ancestor::form"));
+  }
+
   replyComposer() {
     return new Composer(
       this.page.getByPlaceholder("Post your reply").locator("xpath=ancestor::form"),
@@ -122,9 +148,129 @@ export class MessagesPage {
     return this.page.getByText(text).first();
   }
 
+  /** "Seen" / "Sent" under the last outgoing message. */
+  get readReceipt() {
+    return this.page.getByText(/\bSeen$/);
+  }
+
+  get sentReceipt() {
+    return this.page.getByText(/\bSent$/);
+  }
+
+  typingIndicator(name: string) {
+    return this.page.getByRole("status").filter({ hasText: `${name} is typing…` });
+  }
+
   async send(content: string) {
     await expect(this.input).toBeEnabled({ timeout: 15_000 });
     await this.input.fill(content);
     await this.page.getByRole("button", { name: /send message/i }).click();
+  }
+}
+
+export class NotificationsPage {
+  constructor(private readonly page: Page) {}
+
+  async goto() {
+    await this.page.goto("/notifications");
+    await expect(this.page.getByRole("heading", { level: 1, name: "Notifications" })).toBeVisible();
+  }
+
+  get list() {
+    return this.page.getByRole("list", { name: "All notifications" });
+  }
+
+  get markAllRead() {
+    return this.page.getByRole("button", { name: "Mark all as read" });
+  }
+}
+
+type NavItem = "Home" | "Explore" | "Notifications" | "Messages";
+
+/** Primary navigation (left sidebar on desktop, bottom tab bar on mobile). */
+export class AppNav {
+  constructor(private readonly page: Page) {}
+
+  get primary() {
+    return this.page.getByRole("navigation", { name: "Primary" });
+  }
+
+  /** Links carry the unread count in their accessible name: "Notifications, 2 unread". */
+  link(name: NavItem) {
+    return this.primary.getByRole("link", { name: new RegExp(`^${name}\\s*(,\\s*\\d+ unread)?$`) });
+  }
+
+  async expectUnread(name: NavItem, count: number) {
+    await expect(this.link(name)).toHaveAccessibleName(
+      count > 0 ? new RegExp(`^${name}\\s*,\\s*${count} unread$`) : new RegExp(`^${name}$`),
+    );
+  }
+
+  /** The floating "New post" button (phones; hidden on Home, threads and Messages). */
+  newPostButton() {
+    return this.page.getByRole("button", { name: "New post" });
+  }
+
+  composerDialog() {
+    return this.page.getByRole("dialog", { name: "New post" });
+  }
+}
+
+export class ProfilePage {
+  constructor(private readonly page: Page) {}
+
+  async goto(handler: string, tab?: "replies" | "media" | "likes") {
+    await this.page.goto(tab ? `/${handler}/${tab}` : `/${handler}`);
+  }
+
+  get tabs() {
+    return this.page.getByRole("tablist");
+  }
+
+  tab(name: "Posts" | "Replies" | "Media" | "Likes") {
+    return this.tabs.getByRole("tab", { name });
+  }
+
+  async block(handler: string) {
+    await this.page.getByRole("button", { name: `More actions for @${handler}` }).click();
+    await this.page.getByRole("menuitem", { name: `Block @${handler}` }).click();
+    const dialog = this.page.getByRole("alertdialog", { name: `Block @${handler}?` });
+    await dialog.getByRole("button", { name: "Block", exact: true }).click();
+  }
+
+  blockedNotice(handler: string) {
+    return this.page.getByText(`You blocked @${handler}`);
+  }
+
+  unblockButton(handler: string) {
+    return this.page.getByRole("button", { name: `Unblock @${handler}` });
+  }
+
+  followButton(handler: string) {
+    return this.page.getByRole("button", { name: `Follow @${handler}` });
+  }
+}
+
+export class SettingsPage {
+  constructor(private readonly page: Page) {}
+
+  async goto() {
+    await this.page.goto("/settings");
+    await expect(this.page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+  }
+
+  async changePassword(current: string, next: string) {
+    await this.page.getByLabel("Current password", { exact: true }).fill(current);
+    await this.page.getByLabel("New password", { exact: true }).fill(next);
+    await this.page.getByLabel("Confirm new password", { exact: true }).fill(next);
+    await this.page.getByRole("button", { name: "Change password" }).click();
+  }
+}
+
+export class HashtagPage {
+  constructor(private readonly page: Page) {}
+
+  heading(tag: string) {
+    return this.page.getByRole("heading", { level: 1, name: `#${tag}` });
   }
 }
