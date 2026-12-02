@@ -128,6 +128,17 @@ describe("PostComposer", () => {
     expect(screen.queryByRole("list", { name: "Attached media" })).not.toBeInTheDocument();
   });
 
+  it("explains instead of opening the GIF picker when no Giphy key is configured (SEC-23)", async () => {
+    const user = userEvent.setup();
+    const { toast } = await import("sonner");
+    renderPosts(<CreatePost />);
+    const button = screen.getByRole("button", { name: /no Giphy API key configured/ });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    await user.click(button);
+    expect(toast).toHaveBeenCalledWith(expect.stringMatching(/GIFs aren't available/));
+    expect(screen.queryByRole("dialog", { name: "Choose a GIF" })).not.toBeInTheDocument();
+  });
+
   it("lets text run over the limit but disables Post and announces the overflow", async () => {
     const user = userEvent.setup();
     renderPosts(<CreatePost />);

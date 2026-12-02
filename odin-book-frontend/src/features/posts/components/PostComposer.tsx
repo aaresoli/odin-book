@@ -26,6 +26,7 @@ import { useCreatePost } from "../hooks/useCreatePost";
 import { addDraft } from "../hooks/useDrafts";
 import { markUploadsUnavailable, useUploadsUnavailable } from "../lib/uploadAvailability";
 import CharacterCounter from "./CharacterCounter";
+import { GIPHY_UNAVAILABLE_REASON, isGiphyConfigured } from "../../../shared/lib/giphyConfig";
 import { EmojiPicker, GifPicker, type PickedGif } from "./ComposerPickers";
 import DraftsDialog from "./DraftsDialog";
 import { postPath } from "../lib/postPath";
@@ -150,12 +151,13 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
 
     const isDemo = Boolean(user?.isDemo);
     const mediaDisabledReason = isDemo
-      ? "The demo account can't upload photos or videos. GIFs still work."
+      ? `The demo account can't upload photos or videos.${isGiphyConfigured ? " GIFs still work." : ""}`
       : uploadsUnavailable
         ? "Photo and video uploads are unavailable right now."
         : slotsLeft <= 0
           ? `You can attach up to ${MAX_POST_MEDIA} items.`
           : null;
+    const gifDisabledReason = isGiphyConfigured ? null : GIPHY_UNAVAILABLE_REASON;
 
     useEffect(() => {
       onStatusChange?.({ canSubmit, pending, submitLabel });
@@ -473,13 +475,21 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
                 aria-hidden="true"
               />
               <IconButton
-                label="Add a GIF"
+                label={gifDisabledReason ?? "Add a GIF"}
                 icon={<GifIcon size={20} />}
                 tone="accent"
-                aria-expanded={popover === "gif"}
-                aria-haspopup="dialog"
+                aria-expanded={gifDisabledReason ? undefined : popover === "gif"}
+                aria-haspopup={gifDisabledReason ? undefined : "dialog"}
+                aria-disabled={gifDisabledReason ? true : undefined}
+                className={cn(gifDisabledReason && "cursor-not-allowed opacity-40 hover:bg-transparent")}
                 disabled={pending || (slotsLeft <= 0 && !gif)}
-                onClick={() => setPopover((current) => (current === "gif" ? null : "gif"))}
+                onClick={() => {
+                  if (gifDisabledReason) {
+                    toast(gifDisabledReason);
+                    return;
+                  }
+                  setPopover((current) => (current === "gif" ? null : "gif"));
+                }}
               />
               <IconButton
                 label="Add emoji"

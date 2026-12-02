@@ -92,6 +92,8 @@ services:
       args:
         VITE_API_URL: ${PUBLIC_API_URL:-http://localhost:3000}
         VITE_TOKEN: odin_book_token
+        # Optional: enables the GIF picker (no built-in key).
+        VITE_GIPHY_API_KEY: ${VITE_GIPHY_API_KEY:-}
     restart: unless-stopped
     environment:
       # CSP connect-src; defaults to the origin of VITE_API_URL above.
