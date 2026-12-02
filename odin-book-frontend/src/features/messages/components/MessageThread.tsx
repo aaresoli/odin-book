@@ -26,7 +26,7 @@ import Spinner from "../../../components/Spinner";
 import { Button } from "../../../components/ui/Button";
 import { IconButton } from "../../../components/ui/IconButton";
 import { ErrorState } from "../../../components/ui/ErrorState";
-import { getErrorMessage } from "../../../shared/api/ApiError";
+import { getErrorMessage, isApiError } from "../../../shared/api/ApiError";
 import { formatHandle } from "../../../utils/formatJoinDate";
 import { cn } from "../../../shared/lib/cn";
 
@@ -71,7 +71,9 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
   const { user: me } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const query = useMessageThread(partner.id);
+  const blocked = Boolean(relationship?.blocking || relationship?.blockedBy);
+  // Blocked pairs can't read or send DMs (D8): don't even ask.
+  const query = useMessageThread(partner.id, !blocked);
   const sendMutation = useSendMessageMutation(partner.id);
   const markRead = useMarkThreadReadMutation(partner.id);
   const visible = useDocumentVisible();
@@ -86,7 +88,7 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const messages = useMemo(() => flattenThread(query.data), [query.data]);
-  const blocked = Boolean(relationship?.blocking || relationship?.blockedBy);
+  const forbidden = blocked || (isApiError(query.error) && query.error.status === 403);
 
   // ---- realtime: incoming messages, typing, read receipts --------------------------------
   useRealtimeEvent("message", ({ fromUserId, message }) => {
@@ -254,7 +256,17 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
       </div>
 
       <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
-        {query.isError ? (
+        {forbidden ? (
+          <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
+            <Ban size={28} aria-hidden="true" className="text-muted" />
+            <p className="font-bold text-fg">This conversation isn&apos;t available</p>
+            <p className="text-sm text-muted">
+              {relationship?.blocking
+                ? `You blocked ${formatHandle(partner.handler)}. Unblock them from their profile to message again.`
+                : `You can't exchange messages with ${formatHandle(partner.handler)}.`}
+            </p>
+          </div>
+        ) : query.isError ? (
           <ErrorState
             title="Couldn't load this conversation."
             onRetry={() => void query.refetch()}
@@ -290,8 +302,10 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
               )}
             </div>
             <div role="log" aria-live="polite" aria-relevant="additions" aria-label={`Messages with ${partner.username}`} className="pb-3">
-              {messages.map((message: Message) => {
+              {messages.map((message: Message, index) => {
                 const outgoing = message.senderId === me?.id;
+                const next: { senderId: string; createdAt: string } | undefined =
+                  messages[index + 1] ?? (pending[0] && me ? { senderId: me.id, createdAt: pending[0].createdAt } : undefined);
                 return (
                   <Fragment key={message.id}>
                     {separator(message.createdAt)}
@@ -299,6 +313,7 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
                       outgoing={outgoing}
                       content={message.content}
                       createdAt={message.createdAt}
+                      showTime={endsGroup(message, next)}
                       status={
                         outgoing && message.id === lastOutgoingId && pending.length === 0
                           ? message.isRead
@@ -325,14 +340,7 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
         {typing ? `${partner.username} is typing…` : ""}
       </p>
 
-      {blocked ? (
-        <p className="flex shrink-0 items-center gap-2 border-t border-border px-4 py-4 text-sm text-muted">
-          <Ban size={16} aria-hidden="true" />
-          {relationship?.blocking
-            ? `You blocked ${formatHandle(partner.handler)}. Unblock them to send a message.`
-            : `You can't message ${formatHandle(partner.handler)}.`}
-        </p>
-      ) : (
+      {forbidden ? null : (
         <form onSubmit={onSubmit} className="flex shrink-0 items-end gap-2 border-t border-border px-3 py-2">
           <div className="flex min-w-0 flex-1 flex-col rounded-2xl bg-surface-raised px-4 py-2.5 focus-within:ring-2 focus-within:ring-accent">
             <textarea
@@ -373,8 +381,21 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
   );
 };
 
+/** Messages from the same sender within 5 minutes form a group; only the last shows its time. */
+const GROUP_GAP_MS = 5 * 60_000;
+const endsGroup = (
+  message: { senderId: string; createdAt: string },
+  next: { senderId: string; createdAt: string } | undefined,
+): boolean =>
+  !next ||
+  next.senderId !== message.senderId ||
+  new Date(next.createdAt).getTime() - new Date(message.createdAt).getTime() > GROUP_GAP_MS ||
+  dayKey(next.createdAt) !== dayKey(message.createdAt);
+
 interface BubbleProps {
   outgoing: boolean;
+  /** Show the time line (end of a group); always shown with a status or a pending state. */
+  showTime?: boolean;
   content: string;
   createdAt: string;
   /** "Seen" / "Sent" under the last outgoing message. */
@@ -384,8 +405,9 @@ interface BubbleProps {
   onDiscard?: () => void;
 }
 
-const Bubble = ({ outgoing, content, createdAt, status, pending, onRetry, onDiscard }: BubbleProps) => {
+const Bubble = ({ outgoing, showTime = true, content, createdAt, status, pending, onRetry, onDiscard }: BubbleProps) => {
   const failed = pending?.status === "failed";
+  const meta = showTime || Boolean(status) || Boolean(pending);
   return (
     <div className={cn("flex flex-col py-0.5", outgoing ? "items-end" : "items-start")}>
       <span className="sr-only">{outgoing ? "You:" : "Them:"}</span>
@@ -411,13 +433,17 @@ const Bubble = ({ outgoing, content, createdAt, status, pending, onRetry, onDisc
             Delete
           </button>
         </div>
-      ) : (
-        <span className="mt-1 px-1 text-[13px] text-muted">
+      ) : meta ? (
+        <span className="mb-1.5 mt-1 px-1 text-[13px] text-muted">
           <time dateTime={createdAt} title={fullDateLabel(createdAt)}>
             {timeLabel(createdAt)}
           </time>
           {pending?.status === "sending" && " · Sending…"}
           {status && ` · ${status}`}
+        </span>
+      ) : (
+        <span className="sr-only">
+          <time dateTime={createdAt}>{timeLabel(createdAt)}</time>
         </span>
       )}
     </div>

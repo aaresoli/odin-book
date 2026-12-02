@@ -55,7 +55,6 @@ const SearchBar = () => {
           type="search"
           aria-label="Search"
           aria-controls={showResults ? resultsId : undefined}
-          aria-expanded={showResults}
           autoComplete="off"
           enterKeyHint="search"
           maxLength={MAX_SEARCH_QUERY_LENGTH}

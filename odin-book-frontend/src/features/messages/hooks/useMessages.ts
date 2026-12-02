@@ -26,13 +26,13 @@ export const useMessagesUnreadCount = (enabled = true) =>
   });
 
 /** One thread; `fetchNextPage` loads *older* messages (FE-18). */
-export const useMessageThread = (userId: string) =>
+export const useMessageThread = (userId: string, enabled = true) =>
   useInfiniteQuery({
     queryKey: queryKeys.messages.thread(userId),
     queryFn: ({ pageParam, signal }) => messagesApi.fetchMessageThread(userId, pageParam, signal),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     initialPageParam: null as string | null,
-    enabled: Boolean(userId),
+    enabled: enabled && Boolean(userId),
     staleTime: 1000 * 10,
   });
 

@@ -272,7 +272,10 @@ const EditProfileDialog = ({ user, open, onOpenChange }: EditProfileFormProps & 
               label="Name"
               name="username"
               value={username}
-              onChange={setUsername}
+              onChange={(value) => {
+                setUsername(value);
+                if (errors.username) setErrors((prev) => ({ ...prev, username: undefined }));
+              }}
               maxLength={MAX_USERNAME_LENGTH}
               error={errors.username}
             />
@@ -280,7 +283,10 @@ const EditProfileDialog = ({ user, open, onOpenChange }: EditProfileFormProps & 
               label="Bio"
               name="about"
               value={about}
-              onChange={setAbout}
+              onChange={(value) => {
+                setAbout(value);
+                if (errors.about) setErrors((prev) => ({ ...prev, about: undefined }));
+              }}
               maxLength={MAX_ABOUT_LENGTH}
               isTextArea
               error={errors.about}

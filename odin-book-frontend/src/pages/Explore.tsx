@@ -29,7 +29,7 @@ const Trends = () => {
   return (
     <section aria-labelledby="explore-trends" className="border-b border-border pb-2">
       <h2 id="explore-trends" className={sectionHeading}>
-        Trending on Odin Book
+        Trends for you
       </h2>
       {isError ? (
         <ErrorState compact title="Couldn't load trends." onRetry={() => void refetch()} retrying={isRefetching} />
@@ -79,7 +79,7 @@ const Suggestions = () => {
   return (
     <section aria-labelledby="explore-follow">
       <h2 id="explore-follow" className={sectionHeading}>
-        Who to follow
+        Suggested for you
       </h2>
       {isError ? (
         <ErrorState compact title="Couldn't load suggestions." onRetry={() => void refetch()} retrying={isRefetching} />
@@ -212,7 +212,7 @@ export default function Explore() {
       <div className="sticky top-0 z-10 border-b border-border bg-black/80 px-4 py-2 backdrop-blur-md">
         <form
           role="search"
-          aria-label="Search Odin Book"
+          aria-label="Explore search"
           onSubmit={(event) => {
             event.preventDefault();
             const value = text.trim();
