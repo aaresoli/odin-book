@@ -21,7 +21,12 @@ vi.mock("sonner", () => ({
 
 const UPLOAD_URL = "https://api.cloudinary.com/v1_1/demo/image/upload";
 const created = (body: Record<string, unknown>): Post =>
-  makePost({ author: viewer, authorId: viewer.id, content: (body.content as string) ?? null, parentId: (body.parentId as string) ?? null });
+  makePost({
+    author: viewer,
+    authorId: viewer.id,
+    content: (body.content as string) ?? null,
+    parentId: (body.parentId as string) ?? null,
+  });
 
 const png = () => new File([new Uint8Array([137, 80, 78, 71])], "photo.png", { type: "image/png" });
 
@@ -50,7 +55,10 @@ describe("PostComposer", () => {
     await waitFor(() => expect(screen.getByLabelText("Post content")).toHaveValue(""));
     expect(bodies).toEqual([{ content: "Hello there" }]);
     const feed = queryClient.getQueryData<{ pages: { posts: Post[] }[] }>(queryKeys.posts.feed("for-you"));
-    expect(feed?.pages[0].posts[0]).toMatchObject({ content: "Hello there", feedItemId: expect.stringMatching(/^post:/) });
+    expect(feed?.pages[0].posts[0]).toMatchObject({
+      content: "Hello there",
+      feedItemId: expect.stringMatching(/^post:/),
+    });
   });
 
   it("signs, uploads with every signed field and sends publicId + alt text + dimensions", async () => {
@@ -64,13 +72,27 @@ describe("PostComposer", () => {
         return HttpResponse.json<UploadSignResponse>({
           uploadUrl: UPLOAD_URL,
           resourceType: "image",
-          fields: { public_id: "odin-book/u/post/abc", timestamp: "1", signature: "sig", api_key: "key", overwrite: "false", allowed_formats: "png" },
+          fields: {
+            public_id: "odin-book/u/post/abc",
+            timestamp: "1",
+            signature: "sig",
+            api_key: "key",
+            overwrite: "false",
+            allowed_formats: "png",
+          },
         });
       }),
       http.post(UPLOAD_URL, async ({ request }) => {
         const form = await request.formData();
-        uploaded = Object.fromEntries([...form.entries()].map(([k, v]) => [k, typeof v === "string" ? v : `file:${(v).name}`]));
-        return HttpResponse.json({ public_id: "odin-book/u/post/abc", secure_url: "https://res.cloudinary.com/demo/image/upload/abc.png", width: 800, height: 600 });
+        uploaded = Object.fromEntries(
+          [...form.entries()].map(([k, v]) => [k, typeof v === "string" ? v : `file:${v.name}`]),
+        );
+        return HttpResponse.json({
+          public_id: "odin-book/u/post/abc",
+          secure_url: "https://res.cloudinary.com/demo/image/upload/abc.png",
+          width: 800,
+          height: 600,
+        });
       }),
       http.post(apiPath("/api/post"), async ({ request }) => {
         createBody = (await request.json()) as Record<string, unknown>;
@@ -115,7 +137,10 @@ describe("PostComposer", () => {
     await user.click(screen.getByRole("button", { name: "Post" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/uploads are unavailable/i);
     expect(screen.getByLabelText("Post content")).toHaveValue("with a photo");
-    expect(screen.getByRole("button", { name: "Photo and video uploads are unavailable right now." })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Photo and video uploads are unavailable right now." })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("rejects unsupported files before uploading", async () => {
@@ -167,7 +192,9 @@ describe("PostComposer", () => {
     await user.type(screen.getByPlaceholderText("Post your reply"), "Agreed");
     await user.click(screen.getByRole("button", { name: "Reply" }));
     await waitFor(() => expect(body).toEqual({ content: "Agreed", parentId: parent.id }));
-    await waitFor(() => expect(queryClient.getQueryData<Post>(queryKeys.posts.detail(parent.id))?._count.replies).toBe(2));
+    await waitFor(() =>
+      expect(queryClient.getQueryData<Post>(queryKeys.posts.detail(parent.id))?._count.replies).toBe(2),
+    );
   });
 });
 
@@ -196,7 +223,9 @@ describe("GlobalComposer", () => {
     expect(within(confirm).getByRole("button", { name: "Cancel" })).toHaveFocus();
     await user.click(within(confirm).getByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "New post" })).not.toBeInTheDocument());
-    const stored = JSON.parse(localStorage.getItem(`odin_book:drafts:${regularUser.id}`) ?? "[]") as { content: string }[];
+    const stored = JSON.parse(localStorage.getItem(`odin_book:drafts:${regularUser.id}`) ?? "[]") as {
+      content: string;
+    }[];
     expect(stored.map((d) => d.content)).toEqual(["draft me"]);
 
     // Reopen and restore it from the Drafts dialog.

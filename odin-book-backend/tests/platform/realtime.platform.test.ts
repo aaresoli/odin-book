@@ -119,9 +119,9 @@ describe("presence", () => {
 
     const aliceTab1 = await connect(alice);
     await bobStream.waitFor((e) => e.event === "presence" && (e.data as { userId: string }).userId === alice.id);
-    expect(bobStream.events.filter((e) => e.event === "presence" && (e.data as { userId: string }).userId === alice.id)).toEqual([
-      { event: "presence", data: { userId: alice.id, online: true } },
-    ]);
+    expect(
+      bobStream.events.filter((e) => e.event === "presence" && (e.data as { userId: string }).userId === alice.id),
+    ).toEqual([{ event: "presence", data: { userId: alice.id, online: true } }]);
 
     const presence = await request(getTestApp())
       .get(`/api/realtime/presence?ids=${alice.id},${stranger.id},${bob.id}`)
@@ -134,18 +134,27 @@ describe("presence", () => {
     await aliceTab2.waitFor((e) => e.event === "connected");
     aliceTab1.close();
     await waitUntil(() => getOpenStreamCount(alice.id) === 1);
-    const stillOnline = await request(getTestApp()).get(`/api/realtime/presence?ids=${alice.id}`).set(authHeader(bob.token));
+    const stillOnline = await request(getTestApp())
+      .get(`/api/realtime/presence?ids=${alice.id}`)
+      .set(authHeader(bob.token));
     expect(stillOnline.body.online).toEqual([alice.id]);
 
     aliceTab2.close();
     await bobStream.waitFor(
-      (e) => e.event === "presence" && (e.data as { online: boolean; userId: string }).userId === alice.id && !(e.data as { online: boolean }).online,
+      (e) =>
+        e.event === "presence" &&
+        (e.data as { online: boolean; userId: string }).userId === alice.id &&
+        !(e.data as { online: boolean }).online,
     );
-    const aliceEvents = bobStream.events.filter((e) => e.event === "presence" && (e.data as { userId: string }).userId === alice.id);
+    const aliceEvents = bobStream.events.filter(
+      (e) => e.event === "presence" && (e.data as { userId: string }).userId === alice.id,
+    );
     expect(aliceEvents.map((e) => (e.data as { online: boolean }).online)).toEqual([true, false]);
 
     // Users without a DM history are not told.
-    expect(strangerStream.events.some((e) => e.event === "presence" && (e.data as { userId: string }).userId === alice.id)).toBe(false);
+    expect(
+      strangerStream.events.some((e) => e.event === "presence" && (e.data as { userId: string }).userId === alice.id),
+    ).toBe(false);
   });
 
   it("hides block-related users and validates ids", async () => {
@@ -159,7 +168,9 @@ describe("presence", () => {
     const aliceStream = await connect(alice);
     await aliceStream.waitFor((e) => e.event === "connected");
     await new Promise((r) => setTimeout(r, 100));
-    expect(bobStream.events.some((e) => e.event === "presence" && (e.data as { userId: string }).userId === alice.id)).toBe(false);
+    expect(
+      bobStream.events.some((e) => e.event === "presence" && (e.data as { userId: string }).userId === alice.id),
+    ).toBe(false);
 
     const res = await request(getTestApp()).get(`/api/realtime/presence?ids=${alice.id}`).set(authHeader(bob.token));
     expect(res.body.online).toEqual([]);
@@ -168,7 +179,10 @@ describe("presence", () => {
     expect(invalid.status).toBe(400);
     expect(invalid.body.code).toBe("validation_error");
 
-    const tooMany = Array.from({ length: 101 }, (_, i) => `00000000-0000-0000-0000-${String(i).padStart(12, "0")}`).join(",");
+    const tooMany = Array.from(
+      { length: 101 },
+      (_, i) => `00000000-0000-0000-0000-${String(i).padStart(12, "0")}`,
+    ).join(",");
     const over = await request(getTestApp()).get(`/api/realtime/presence?ids=${tooMany}`).set(authHeader(bob.token));
     expect(over.status).toBe(400);
   });
@@ -190,7 +204,9 @@ describe("shutdown", () => {
     await Promise.all([a.ended, b.ended]);
     expect(getOpenStreamCount()).toBe(0);
 
-    const presence = await request(getTestApp()).get(`/api/realtime/presence?ids=${alice.id}`).set(authHeader(bob.token));
+    const presence = await request(getTestApp())
+      .get(`/api/realtime/presence?ids=${alice.id}`)
+      .set(authHeader(bob.token));
     expect(presence.body.online).toEqual([]);
   });
 });

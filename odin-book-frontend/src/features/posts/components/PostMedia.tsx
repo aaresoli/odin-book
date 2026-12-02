@@ -58,7 +58,10 @@ const PostMedia = ({ media, interactive = true, compact = false }: PostMediaProp
         style={containerStyle}
       >
         {items.map((item, index) => {
-          const cellClass = cn("relative h-full w-full min-h-0 overflow-hidden", count === 3 && index === 0 && "row-span-2");
+          const cellClass = cn(
+            "relative h-full w-full min-h-0 overflow-hidden",
+            count === 3 && index === 0 && "row-span-2",
+          );
           const position = `${index + 1} of ${count}`;
           const alt = item.alt?.trim() || "";
 
@@ -108,7 +111,9 @@ const PostMedia = ({ media, interactive = true, compact = false }: PostMediaProp
           );
           const badges = (
             <span className="pointer-events-none absolute bottom-2 left-2 flex gap-1" aria-hidden="true">
-              {item.type === "GIF" && <span className="rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-bold text-white">GIF</span>}
+              {item.type === "GIF" && (
+                <span className="rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-bold text-white">GIF</span>
+              )}
               {alt && <span className="rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-bold text-white">ALT</span>}
             </span>
           );

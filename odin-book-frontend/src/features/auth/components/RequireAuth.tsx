@@ -44,13 +44,7 @@ const RequireAuth = () => {
   if (status === "initializing") return <BootScreen />;
   if (status === "unreachable") return <SessionUnavailable />;
   if (status === "anonymous") {
-    return (
-      <Navigate
-        to="/login"
-        replace
-        state={endedReason === "logout" ? undefined : { from: location }}
-      />
-    );
+    return <Navigate to="/login" replace state={endedReason === "logout" ? undefined : { from: location }} />;
   }
 
   return (

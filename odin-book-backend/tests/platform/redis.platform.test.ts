@@ -15,13 +15,7 @@ import {
   subscribeToRealtimeEvents,
   type RealtimeMessage,
 } from "../../src/lib/realtime.js";
-import {
-  disconnectRedis,
-  getReadyCommandClient,
-  initRedis,
-  pingRedis,
-  waitForRedis,
-} from "../../src/lib/redis.js";
+import { disconnectRedis, getReadyCommandClient, initRedis, pingRedis, waitForRedis } from "../../src/lib/redis.js";
 import {
   FLUSHING_VIEWS_PREFIX,
   PENDING_VIEWS_KEY,
@@ -106,7 +100,10 @@ describe.runIf(enabled)("with Redis", () => {
 
     it("recovers counts left in a flushing key by a crashed run and ignores unknown posts", async () => {
       const { post } = await createPost();
-      await redis().hSet(`${FLUSHING_VIEWS_PREFIX}crashed`, { [post.id]: "5", "00000000-0000-0000-0000-000000000000": "2" });
+      await redis().hSet(`${FLUSHING_VIEWS_PREFIX}crashed`, {
+        [post.id]: "5",
+        "00000000-0000-0000-0000-000000000000": "2",
+      });
       await flushPendingViews();
       expect((await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).viewCount).toBe(5);
       expect(await redis().exists(`${FLUSHING_VIEWS_PREFIX}crashed`)).toBe(0);

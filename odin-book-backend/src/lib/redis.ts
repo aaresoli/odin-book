@@ -29,7 +29,10 @@ const logThrottled = (role: string, error: unknown) => {
   const now = Date.now();
   if ((lastErrorLog.get(role) ?? 0) + LOG_THROTTLE_MS > now) return;
   lastErrorLog.set(role, now);
-  logger.warn({ role, err: error instanceof Error ? { message: error.message, code: (error as { code?: string }).code } : error }, "Redis error");
+  logger.warn(
+    { role, err: error instanceof Error ? { message: error.message, code: (error as { code?: string }).code } : error },
+    "Redis error",
+  );
 };
 
 export const reconnectDelay = (retries: number): number => {
@@ -157,4 +160,3 @@ export const disconnectRedis = async (): Promise<void> => {
     }),
   );
 };
-

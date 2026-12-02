@@ -16,28 +16,28 @@ Production build: `npm run build && npm start`. `start` loads Sentry first with 
 
 ## Scripts
 
-| Script | Description |
-|---|---|
-| `dev` | watch mode with `tsx` |
-| `build` · `start` | compile to `dist/` · run the compiled server |
-| `typecheck` | `tsc --noEmit` (includes `scripts/` and `../shared`) |
-| `test` · `test:watch` | Vitest + Supertest against a **test** database (see below) |
-| `migrate` | `prisma migrate deploy` |
-| `db:check-drift` | fails if the migrations and `schema.prisma` differ (needs `SHADOW_DATABASE_URL`) |
-| `db:seed` | **destructive** showcase seed: the demo account + 19 personas, threads, quotes, reposts, trending tags, DMs, notifications. Deterministic and takes about a second. Refuses `NODE_ENV=production` without `--force` |
-| `db:ensure-demo` | create or repair the read-only demo account (idempotent; the Fly release command runs it) |
-| `db:reset` | `prisma migrate reset --force` + seed |
-| `delete:user -- @handle` · `delete:posts -- @handle` | maintenance helpers |
+| Script                                               | Description                                                                                                                                                                                                         |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dev`                                                | watch mode with `tsx`                                                                                                                                                                                               |
+| `build` · `start`                                    | compile to `dist/` · run the compiled server                                                                                                                                                                        |
+| `typecheck`                                          | `tsc --noEmit` (includes `scripts/` and `../shared`)                                                                                                                                                                |
+| `test` · `test:watch`                                | Vitest + Supertest against a **test** database (see below)                                                                                                                                                          |
+| `migrate`                                            | `prisma migrate deploy`                                                                                                                                                                                             |
+| `db:check-drift`                                     | fails if the migrations and `schema.prisma` differ (needs `SHADOW_DATABASE_URL`)                                                                                                                                    |
+| `db:seed`                                            | **destructive** showcase seed: the demo account + 19 personas, threads, quotes, reposts, trending tags, DMs, notifications. Deterministic and takes about a second. Refuses `NODE_ENV=production` without `--force` |
+| `db:ensure-demo`                                     | create or repair the read-only demo account (idempotent; the Fly release command runs it)                                                                                                                           |
+| `db:reset`                                           | `prisma migrate reset --force` + seed                                                                                                                                                                               |
+| `delete:user -- @handle` · `delete:posts -- @handle` | maintenance helpers                                                                                                                                                                                                 |
 
 ## Environment
 
 `src/config/env.ts` validates the environment at boot. In production it requires `DATABASE_URL`, a strong `JWT_SECRET` (≥ 32 characters) and `CLIENT_URL`, and it exits with a clear message otherwise. Every variable is listed in [`.env.example`](.env.example) and in the [deployment guide](../docs/deployment.md#environment-variables). Optional integrations turn themselves off when unconfigured:
 
-| Missing | Effect |
-|---|---|
-| `REDIS_URL` | single-instance mode: in-memory rate limits, tickets and presence; in-process realtime; view counts disabled |
-| `CLOUDINARY_*` | `POST /api/uploads/sign` returns `503 uploads_disabled` (the UI disables media) |
-| `SENTRY_DSN` | no error reporting |
+| Missing        | Effect                                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| `REDIS_URL`    | single-instance mode: in-memory rate limits, tickets and presence; in-process realtime; view counts disabled |
+| `CLOUDINARY_*` | `POST /api/uploads/sign` returns `503 uploads_disabled` (the UI disables media)                              |
+| `SENTRY_DSN`   | no error reporting                                                                                           |
 
 ## Layout
 

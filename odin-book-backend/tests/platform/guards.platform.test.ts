@@ -13,7 +13,9 @@ describe("rate limits", () => {
     const user = await createTestUser({ email: "victim@example.com" });
 
     for (let i = 0; i < 10; i += 1) {
-      const res = await request(app).post("/api/auth/login").send({ email: "Victim@example.com", password: "wrong-password" });
+      const res = await request(app)
+        .post("/api/auth/login")
+        .send({ email: "Victim@example.com", password: "wrong-password" });
       expect(res.status).toBe(401);
     }
     const blocked = await request(app).post("/api/auth/login").send({ email: user.email, password: "wrong-password" });
@@ -23,7 +25,9 @@ describe("rate limits", () => {
     expect(Number(blocked.headers["retry-after"])).toBeGreaterThan(0);
 
     // Other accounts are unaffected.
-    const other = await request(app).post("/api/auth/login").send({ email: "someone@example.com", password: "wrong-password" });
+    const other = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "someone@example.com", password: "wrong-password" });
     expect(other.status).toBe(401);
   });
 
@@ -70,7 +74,9 @@ describe("rate limits", () => {
 
   it("is disabled by RATE_LIMITS=off (the test default)", async () => {
     for (let i = 0; i < 12; i += 1) {
-      const res = await request(getTestApp()).post("/api/auth/login").send({ email: "x@example.com", password: "wrong-password" });
+      const res = await request(getTestApp())
+        .post("/api/auth/login")
+        .send({ email: "x@example.com", password: "wrong-password" });
       expect(res.status).toBe(401);
     }
   });
@@ -79,9 +85,10 @@ describe("rate limits", () => {
 describe("demo guard", () => {
   it("blocks identity, credential and upload actions for the demo account", async () => {
     const demo = await createTestUser({ isDemo: true });
-    const app = request(getTestApp());
+    const agent = request(getTestApp());
+    const send = { post: (p: string) => agent.post(p), patch: (p: string) => agent.patch(p) };
 
-    const blocked: [string, string][] = [
+    const blocked: ["post" | "patch", string][] = [
       ["post", "/api/auth/password"],
       ["post", "/api/auth/logout-all"],
       ["post", "/api/user/edit"],
@@ -90,7 +97,7 @@ describe("demo guard", () => {
       ["post", "/api/uploads/sign"],
     ];
     for (const [method, path] of blocked) {
-      const res = await (app as unknown as Record<string, (p: string) => request.Test>)[method](path)
+      const res = await send[method](path)
         .set(authHeader(demo.token))
         .send({ currentPassword: demo.password, newPassword: "something-else" });
       expect(res.status, `${method} ${path}`).toBe(403);
@@ -103,7 +110,10 @@ describe("demo guard", () => {
 
   it("still lets the demo account post, and does not affect normal users", async () => {
     const demo = await createTestUser({ isDemo: true });
-    const post = await request(getTestApp()).post("/api/post").set(authHeader(demo.token)).send({ content: "hello from demo" });
+    const post = await request(getTestApp())
+      .post("/api/post")
+      .set(authHeader(demo.token))
+      .send({ content: "hello from demo" });
     expect(post.status).toBe(201);
 
     const normal = await createTestUser();

@@ -22,7 +22,11 @@ vi.mock("sonner", () => ({
 
 /** Renders the card from the cache, like a real list does. */
 const CachedCard = ({ id }: { id: string }) => {
-  const { data } = useQuery<Post>({ queryKey: queryKeys.posts.detail(id), queryFn: () => Promise.reject(new Error("no")), staleTime: Infinity });
+  const { data } = useQuery<Post>({
+    queryKey: queryKeys.posts.detail(id),
+    queryFn: () => Promise.reject(new Error("no")),
+    staleTime: Infinity,
+  });
   return data ? <PostCard post={data} /> : null;
 };
 
@@ -52,7 +56,11 @@ describe("PostCard", () => {
   });
 
   it("shows who reposted and the unavailable-quote placeholder", () => {
-    const post = asFeedItem(makePost({ quotedPostId: "x", quoteUnavailable: true }), { ...viewer, id: "someone", username: "Ada L" });
+    const post = asFeedItem(makePost({ quotedPostId: "x", quoteUnavailable: true }), {
+      ...viewer,
+      id: "someone",
+      username: "Ada L",
+    });
     renderPosts(<PostCard post={post} />);
     expect(screen.getByRole("link", { name: "Ada L reposted" })).toBeInTheDocument();
     expect(screen.getByText("This post is unavailable.")).toBeInTheDocument();
@@ -101,7 +109,10 @@ describe("PostCard", () => {
 
   it("rolls every cache back and toasts when the interaction fails", async () => {
     const user = userEvent.setup();
-    const post = makePost({ viewer: { liked: false, reposted: false, bookmarked: true }, _count: { likes: 0, replies: 0, reposts: 0, bookmarks: 4, quotes: 0 } });
+    const post = makePost({
+      viewer: { liked: false, reposted: false, bookmarked: true },
+      _count: { likes: 0, replies: 0, reposts: 0, bookmarks: 4, quotes: 0 },
+    });
     server.use(
       http.delete(apiPath("/api/post/:id/bookmark"), () =>
         HttpResponse.json({ code: "internal_error", message: "boom" }, { status: 500 }),
@@ -145,7 +156,11 @@ describe("PostCard", () => {
     const own = makePost({ author: viewer, authorId: viewer.id });
     renderPosts(<PostCard post={own} />);
     await user.click(screen.getByRole("button", { name: "More options" }));
-    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Edit post", "Delete post", "Copy link"]);
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Edit post",
+      "Delete post",
+      "Copy link",
+    ]);
   });
 
   it("asks before deleting and only then calls DELETE /api/post/:id", async () => {
@@ -167,7 +182,9 @@ describe("PostCard", () => {
     await user.click(within(confirm).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(deleted).toHaveBeenCalledWith(own.id));
     await waitFor(() =>
-      expect(queryClient.getQueryData<{ pages: { posts: Post[] }[] }>(queryKeys.posts.feed("for-you"))?.pages[0].posts).toHaveLength(0),
+      expect(
+        queryClient.getQueryData<{ pages: { posts: Post[] }[] }>(queryKeys.posts.feed("for-you"))?.pages[0].posts,
+      ).toHaveLength(0),
     );
     expect(location()).toBe("/");
   });

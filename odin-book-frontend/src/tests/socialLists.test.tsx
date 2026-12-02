@@ -22,9 +22,13 @@ describe("Settings → muted and blocked accounts", () => {
 
   it("lists muted and blocked accounts and removes a row after Unmute / Unblock", async () => {
     let muted = [makeListUser()];
-    let blocked = [makeListUser({ id: "55555555-5555-4555-8555-555555555555", username: "Mallory", handler: "mallory" })];
+    let blocked = [
+      makeListUser({ id: "55555555-5555-4555-8555-555555555555", username: "Mallory", handler: "mallory" }),
+    ];
     server.use(
-      http.get(apiPath("/api/user/me/muted"), () => HttpResponse.json<UserListResponse>({ users: muted, nextCursor: null })),
+      http.get(apiPath("/api/user/me/muted"), () =>
+        HttpResponse.json<UserListResponse>({ users: muted, nextCursor: null }),
+      ),
       http.get(apiPath("/api/user/me/blocked"), () =>
         HttpResponse.json<UserListResponse>({ users: blocked, nextCursor: null }),
       ),

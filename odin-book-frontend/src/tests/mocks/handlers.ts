@@ -68,7 +68,8 @@ export const handlers = [
   http.post(apiPath("/api/auth/password"), async ({ request }) => {
     const user = userForRequest(request);
     if (!user) return unauthorized();
-    if (user.isDemo) return HttpResponse.json(errorBody("demo_read_only", "Demo account is read-only"), { status: 403 });
+    if (user.isDemo)
+      return HttpResponse.json(errorBody("demo_read_only", "Demo account is read-only"), { status: 403 });
     const body = (await request.json()) as { currentPassword: string };
     if (body.currentPassword !== "old-password") {
       return HttpResponse.json(errorBody("invalid_password", "Current password is incorrect"), { status: 400 });

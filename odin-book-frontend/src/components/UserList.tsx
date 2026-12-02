@@ -20,7 +20,9 @@ interface UserListProps {
 
 /** Badge shown when the user follows the viewer. */
 export const FollowsYouBadge = () => (
-  <span className="shrink-0 rounded bg-surface-raised px-1 py-px text-[11.5px] font-medium text-muted">Follows you</span>
+  <span className="shrink-0 rounded bg-surface-raised px-1 py-px text-[11.5px] font-medium text-muted">
+    Follows you
+  </span>
 );
 
 /**

@@ -36,7 +36,9 @@ const Feed = ({ feedType }: { feedType: HomeFeedType }) => {
         description="Be the first to post something."
       />
     );
-  return <PostList query={query} empty={empty} endText="You're all caught up" errorTitle="Couldn't load your timeline." />;
+  return (
+    <PostList query={query} empty={empty} endText="You're all caught up" errorTitle="Couldn't load your timeline." />
+  );
 };
 
 /** Home: the composer plus the "For you" / "Following" timelines (UX-22: real tabs, in the URL). */
@@ -72,7 +74,11 @@ export default function Home() {
         </Tabs.List>
         <CreatePost />
         {FEEDS.map(({ value }) => (
-          <Tabs.Content key={value} value={value} className="outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
+          <Tabs.Content
+            key={value}
+            value={value}
+            className="outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+          >
             <Feed feedType={value} />
           </Tabs.Content>
         ))}

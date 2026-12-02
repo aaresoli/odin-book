@@ -54,7 +54,8 @@ services:
       dockerfile: odin-book-backend/Dockerfile
     image: odin-book-api:local
     restart: "no"
-    command: ["sh", "-c", "node_modules/.bin/prisma migrate deploy && node dist/odin-book-backend/scripts/ensure-demo-user.js"]
+    command:
+      ["sh", "-c", "node_modules/.bin/prisma migrate deploy && node dist/odin-book-backend/scripts/ensure-demo-user.js"]
     environment:
       <<: *backend-env
     depends_on:

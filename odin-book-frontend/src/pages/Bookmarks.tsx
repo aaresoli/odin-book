@@ -35,7 +35,11 @@ export default function Bookmarks() {
         <h1 className="text-xl font-bold leading-tight text-fg">Bookmarks</h1>
         {user && <p className="text-[13px] leading-tight text-muted">@{user.handler}</p>}
         <div className="relative mt-3">
-          <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+          <Search
+            size={16}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
+          />
           <input
             type="search"
             aria-label="Search bookmarks"
@@ -48,7 +52,12 @@ export default function Bookmarks() {
           />
         </div>
       </div>
-      <PostList query={query} empty={empty} endText="That's all your bookmarks" errorTitle="Couldn't load your bookmarks." />
+      <PostList
+        query={query}
+        empty={empty}
+        endText="That's all your bookmarks"
+        errorTitle="Couldn't load your bookmarks."
+      />
     </div>
   );
 }

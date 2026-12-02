@@ -11,35 +11,35 @@ Odin Book ships as two pieces:
 
 ### API
 
-| Variable | Required | Notes |
-|---|---|---|
-| `DATABASE_URL` | yes | PostgreSQL 16 connection string |
-| `JWT_SECRET` | yes | ≥ 32 random characters (`openssl rand -hex 32`); the API refuses weak secrets in production |
-| `CLIENT_URL` | yes (prod) | Comma-separated allowed CORS origins, e.g. `https://odin-book.vercel.app` |
-| `REDIS_URL` | recommended | Rate-limit store, realtime fan-out across machines, view counters. Without it the API runs single-instance |
-| `TRUST_PROXY` | no | Express `trust proxy`; default `loopback`. Fly: `1` (set in `fly.toml`) |
-| `PORT` | no | default `3000` |
-| `LOG_LEVEL` | no | pino level, default `info` |
-| `SENTRY_DSN` | no | enables Sentry (loaded via `--import ./dist/odin-book-backend/src/instrument.js`) |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | no | media uploads; without them uploads are disabled |
-| `RATE_LIMITS` | no | `off` disables rate limiting **only** when `NODE_ENV` is not `production` (e2e) |
-| `SKIP_REDIS` | no | `true` ignores `REDIS_URL` (tests) |
+| Variable                                                               | Required    | Notes                                                                                                      |
+| ---------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                         | yes         | PostgreSQL 16 connection string                                                                            |
+| `JWT_SECRET`                                                           | yes         | ≥ 32 random characters (`openssl rand -hex 32`); the API refuses weak secrets in production                |
+| `CLIENT_URL`                                                           | yes (prod)  | Comma-separated allowed CORS origins, e.g. `https://odin-book.vercel.app`                                  |
+| `REDIS_URL`                                                            | recommended | Rate-limit store, realtime fan-out across machines, view counters. Without it the API runs single-instance |
+| `TRUST_PROXY`                                                          | no          | Express `trust proxy`; default `loopback`. Fly: `1` (set in `fly.toml`)                                    |
+| `PORT`                                                                 | no          | default `3000`                                                                                             |
+| `LOG_LEVEL`                                                            | no          | pino level, default `info`                                                                                 |
+| `SENTRY_DSN`                                                           | no          | enables Sentry (loaded via `--import ./dist/odin-book-backend/src/instrument.js`)                          |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | no          | media uploads; without them uploads are disabled                                                           |
+| `RATE_LIMITS`                                                          | no          | `off` disables rate limiting **only** when `NODE_ENV` is not `production` (e2e)                            |
+| `SKIP_REDIS`                                                           | no          | `true` ignores `REDIS_URL` (tests)                                                                         |
 
 ### SPA (build time — baked into the bundle)
 
-| Variable | Required | Notes |
-|---|---|---|
-| `VITE_API_URL` | yes | API base URL, e.g. `https://odin-book-api.fly.dev` |
-| `VITE_TOKEN` | no | localStorage key for the JWT; use `odin_book_token` |
-| `VITE_SENTRY_DSN` | no | browser Sentry |
-| `VITE_GIPHY_API_KEY` | no | GIF picker (hidden without a key) |
+| Variable             | Required | Notes                                               |
+| -------------------- | -------- | --------------------------------------------------- |
+| `VITE_API_URL`       | yes      | API base URL, e.g. `https://odin-book-api.fly.dev`  |
+| `VITE_TOKEN`         | no       | localStorage key for the JWT; use `odin_book_token` |
+| `VITE_SENTRY_DSN`    | no       | browser Sentry                                      |
+| `VITE_GIPHY_API_KEY` | no       | GIF picker (hidden without a key)                   |
 
 ### nginx image (run time)
 
-| Variable | Default | Notes |
-|---|---|---|
-| `API_ORIGIN` | origin of the `VITE_API_URL` the image was built with | CSP `connect-src` entry for the API (space-separated list allowed; `scheme://host[:port]`, no path). Invalid values stop the container |
-| `CSP_UPGRADE_INSECURE_REQUESTS` | `auto` | `auto` adds `upgrade-insecure-requests` when every API origin is https; `on`/`off` force it |
+| Variable                        | Default                                               | Notes                                                                                                                                  |
+| ------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `API_ORIGIN`                    | origin of the `VITE_API_URL` the image was built with | CSP `connect-src` entry for the API (space-separated list allowed; `scheme://host[:port]`, no path). Invalid values stop the container |
+| `CSP_UPGRADE_INSECURE_REQUESTS` | `auto`                                                | `auto` adds `upgrade-insecure-requests` when every API origin is https; `on`/`off` force it                                            |
 
 ## API on Fly.io
 
@@ -119,10 +119,10 @@ base-uri 'self'; form-action 'self'; frame-ancestors 'none'[; upgrade-insecure-r
 
 **Where the API origin comes from**
 
-| Host | Source of `<API_ORIGIN>` |
-|---|---|
+| Host        | Source of `<API_ORIGIN>`                                                                                                                                                                                                                                  |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | nginx image | `API_ORIGIN` env at container start. Default: the origin of the `VITE_API_URL` build arg. It is rendered into `/etc/nginx/conf.d/snippets/security-headers.conf` by the image's envsubst step (`odin-book-frontend/nginx/10-odin-csp.envsh` validates it) |
-| Vercel | a literal in `odin-book-frontend/vercel.json` (Vercel can't template header values), currently `https://odin-book-api.fly.dev` |
+| Vercel      | a literal in `odin-book-frontend/vercel.json` (Vercel can't template header values), currently `https://odin-book-api.fly.dev`                                                                                                                            |
 
 `.github/scripts/check-csp.mjs` (`npm run check:csp`) keeps the two in sync. It fails when the nginx template and `vercel.json` differ (apart from the API origin), or when `vercel.json`'s `connect-src` lacks the expected API origin. The expected origin is `$VERCEL_API_ORIGIN`, else the origin of `$VITE_API_URL` if it is https, else `https://<app>.fly.dev` from `fly.toml`. It runs in CI and as the Vercel `buildCommand`, so a Vercel deploy whose `VITE_API_URL` isn't allowed by the CSP fails at build time instead of breaking in browsers.
 

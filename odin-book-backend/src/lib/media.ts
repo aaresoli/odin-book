@@ -30,8 +30,7 @@ const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const PUBLIC_ID_PATTERN = new RegExp(`^${UPLOAD_ROOT}/(${UUID})/(post|avatar|banner)/(${UUID})$`, "i");
 
 /** Folder that holds a user's uploads for one purpose. */
-export const uploadFolder = (userId: string, purpose: UploadPurpose): string =>
-  `${UPLOAD_ROOT}/${userId}/${purpose}`;
+export const uploadFolder = (userId: string, purpose: UploadPurpose): string => `${UPLOAD_ROOT}/${userId}/${purpose}`;
 
 /** Throws 503 `uploads_disabled` unless Cloudinary is configured. */
 export const requireCloudinary = () => {

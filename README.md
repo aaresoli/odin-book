@@ -10,20 +10,20 @@
 
 ## Screenshots
 
-| Thread with owner analytics | Profile |
-|---|---|
-| ![A post with view, like, repost and bookmark analytics cards, and replies below](docs/screenshots/thread.png) | ![Maya Chen's profile: banner, bio, follow state, "Follows you" and the Posts / Replies / Media tabs](docs/screenshots/profile.png) |
-| **Direct messages: typing indicator and read receipt** | **Notifications** |
-| ![A DM thread with day separators, "Seen" under the last message and "Maya Chen is typing…"](docs/screenshots/messages.png) | ![Mixed notifications: likes, a new follower, a quote and a mention](docs/screenshots/notifications.png) |
-| **Quote composer** | **Mobile (390 × 844)** |
-| ![The composer dialog quoting a post with an image](docs/screenshots/composer.png) | <img src="docs/screenshots/mobile-home.png" alt="Mobile home feed with the bottom tab bar" width="48%"> <img src="docs/screenshots/mobile-thread.png" alt="Mobile thread view with the reply composer" width="48%"> |
+| Thread with owner analytics                                                                                                 | Profile                                                                                                                                                                                                             |
+| --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![A post with view, like, repost and bookmark analytics cards, and replies below](docs/screenshots/thread.png)              | ![Maya Chen's profile: banner, bio, follow state, "Follows you" and the Posts / Replies / Media tabs](docs/screenshots/profile.png)                                                                                 |
+| **Direct messages: typing indicator and read receipt**                                                                      | **Notifications**                                                                                                                                                                                                   |
+| ![A DM thread with day separators, "Seen" under the last message and "Maya Chen is typing…"](docs/screenshots/messages.png) | ![Mixed notifications: likes, a new follower, a quote and a mention](docs/screenshots/notifications.png)                                                                                                            |
+| **Quote composer**                                                                                                          | **Mobile (390 × 844)**                                                                                                                                                                                              |
+| ![The composer dialog quoting a post with an image](docs/screenshots/composer.png)                                          | <img src="docs/screenshots/mobile-home.png" alt="Mobile home feed with the bottom tab bar" width="48%"> <img src="docs/screenshots/mobile-thread.png" alt="Mobile thread view with the reply composer" width="48%"> |
 
 Every image is a real capture of the seeded app, regenerated with one command (`npm run screenshots` in `e2e/`, see [CONTRIBUTING](CONTRIBUTING.md#readme-screenshots)).
 
 ## Features
 
 - **Posts and threads**: text, up to 4 images or a video, GIFs (Giphy), alt text, replies, quotes, reposts, likes, bookmarks, edit (with an "Edited" label), soft delete, reports, linkified URLs, @mentions and #hashtags.
-- **Timelines**: *For you* and *Following* (including reposts with "X reposted"), profile tabs (posts, replies, media and an owner-only likes tab), hashtag feeds, trends (last 7 days, ranked by distinct authors) and search. Everything is infinite-scrolling and virtualized, with keyset pagination.
+- **Timelines**: _For you_ and _Following_ (including reposts with "X reposted"), profile tabs (posts, replies, media and an owner-only likes tab), hashtag feeds, trends (last 7 days, ranked by distinct authors) and search. Everything is infinite-scrolling and virtualized, with keyset pagination.
 - **Real time over SSE**: live notifications and DMs, unread badges (sidebar, mobile tabs and the document title), typing indicators, read receipts and online presence.
 - **Social graph and safety**: follow, mute (with undo), block (with confirmation; hides everything both ways), muted and blocked lists in Settings, and owner-only likes.
 - **Account**: change password (signs out other sessions), log out everywhere, a keyboard-shortcuts toggle and a read-only demo account.
@@ -54,12 +54,12 @@ Details: [API reference](docs/api.md) · [architecture decisions](docs/decisions
 
 ## Tech stack
 
-| Layer | Tools |
-|---|---|
+| Layer    | Tools                                                                                                                                             |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Frontend | React 18, TypeScript, Vite 6, TanStack Query 5, React Router 6, Tailwind CSS 3, Radix UI, react-virtuoso, emoji-mart, Sonner, Inter (self-hosted) |
-| Backend | Node 22, Express 4, TypeScript, Prisma 5, PostgreSQL 16, Redis 7, zod 4, pino, bcrypt, Cloudinary, Sentry |
-| Testing | Vitest + Supertest (API, against a real Postgres), Vitest + Testing Library + MSW (SPA), Playwright (e2e on production builds) |
-| Delivery | GitHub Actions, Docker (multi-stage, non-root), Fly.io (API), Vercel or nginx (SPA), Dependabot |
+| Backend  | Node 22, Express 4, TypeScript, Prisma 5, PostgreSQL 16, Redis 7, zod 4, pino, bcrypt, Cloudinary, Sentry                                         |
+| Testing  | Vitest + Supertest (API, against a real Postgres), Vitest + Testing Library + MSW (SPA), Playwright (e2e on production builds)                    |
+| Delivery | GitHub Actions, Docker (multi-stage, non-root), Fly.io (API), Vercel or nginx (SPA), Dependabot                                                   |
 
 ## Security model
 
@@ -96,15 +96,15 @@ The whole stack in production mode (nginx SPA, API, migrations, Postgres, Redis)
 
 From the repository root:
 
-| Command | What it does |
-|---|---|
-| `npm run setup` | install all packages (`npm ci`) and generate the Prisma client |
-| `npm run db:up` | start Postgres + Redis for development (`compose.local.yml`) |
-| `npm run dev` | API (`tsx watch`, :3000) and SPA (Vite, :5173) together |
+| Command                                         | What it does                                                              |
+| ----------------------------------------------- | ------------------------------------------------------------------------- |
+| `npm run setup`                                 | install all packages (`npm ci`) and generate the Prisma client            |
+| `npm run db:up`                                 | start Postgres + Redis for development (`compose.local.yml`)              |
+| `npm run dev`                                   | API (`tsx watch`, :3000) and SPA (Vite, :5173) together                   |
 | `npm run lint` · `typecheck` · `test` · `build` | checks for both apps (`test` = backend + frontend unit/integration tests) |
-| `npm run test:all` | lint + typecheck + tests + builds |
-| `npm run e2e` | Playwright suite (needs built apps, see CONTRIBUTING) |
-| `npm run check:csp` | verify the nginx and Vercel CSPs agree |
+| `npm run test:all`                              | lint + typecheck + tests + builds                                         |
+| `npm run e2e`                                   | Playwright suite (needs built apps, see CONTRIBUTING)                     |
+| `npm run check:csp`                             | verify the nginx and Vercel CSPs agree                                    |
 
 Backend (`odin-book-backend/`): `npm run db:seed` (wipes and re-seeds), `npm run db:ensure-demo`, `npm run db:check-drift`, `npm run delete:user -- @handle`. See the [backend README](odin-book-backend/README.md) and the [frontend README](odin-book-frontend/README.md).
 

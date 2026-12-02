@@ -3,9 +3,7 @@ import { expect, test } from "../support/fixtures";
 import { HomePage, LoginPage, SettingsPage } from "../support/pages";
 
 test.describe("Password change", () => {
-  test("changing the password keeps this session and signs out every other one", async ({
-    browser,
-  }) => {
+  test("changing the password keeps this session and signs out every other one", async ({ browser }) => {
     // A dedicated account: the change revokes every existing token for it.
     const account = await registerAccount("pwd");
     const newPassword = "e2e-Changed-456";

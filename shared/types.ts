@@ -197,13 +197,7 @@ export interface PresenceResponse {
 }
 
 export type RealtimeEventName =
-  | "connected"
-  | "notification"
-  | "message"
-  | "message:read"
-  | "message:typing"
-  | "presence"
-  | "shutdown";
+  "connected" | "notification" | "message" | "message:read" | "message:typing" | "presence" | "shutdown";
 
 export interface RealtimeEventPayloads {
   connected: { userId: string };

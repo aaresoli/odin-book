@@ -1,7 +1,18 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import * as Tabs from "@radix-ui/react-tabs";
-import { ArrowLeft, Ban, CalendarDays, Heart, Image as ImageIcon, Mail, MessageCircle, Search, UserX, VolumeX } from "lucide-react";
+import {
+  ArrowLeft,
+  Ban,
+  CalendarDays,
+  Heart,
+  Image as ImageIcon,
+  Mail,
+  MessageCircle,
+  Search,
+  UserX,
+  VolumeX,
+} from "lucide-react";
 import type { FeedItem, Post, ProfileUser } from "@shared/types";
 import useTitle from "../hooks/useTitle";
 import { useUserPosts } from "../features/posts/hooks/usePosts";
@@ -302,11 +313,23 @@ const emptyCopy = (tab: ProfileTab, self: boolean, handle: string) => {
   const who = self ? "You haven't" : `@${handle} hasn't`;
   switch (tab) {
     case "replies":
-      return { icon: <MessageCircle size={26} />, title: `${who} replied to anyone yet`, description: "Replies will show up here." };
+      return {
+        icon: <MessageCircle size={26} />,
+        title: `${who} replied to anyone yet`,
+        description: "Replies will show up here.",
+      };
     case "media":
-      return { icon: <ImageIcon size={26} />, title: `${who} posted photos or videos yet`, description: "Posts with images, GIFs or videos will show up here." };
+      return {
+        icon: <ImageIcon size={26} />,
+        title: `${who} posted photos or videos yet`,
+        description: "Posts with images, GIFs or videos will show up here.",
+      };
     case "likes":
-      return { icon: <Heart size={26} />, title: "You don't have any likes yet", description: "Tap the heart on any post to show it some love. Only you can see your likes." };
+      return {
+        icon: <Heart size={26} />,
+        title: "You don't have any likes yet",
+        description: "Tap the heart on any post to show it some love. Only you can see your likes.",
+      };
     default:
       return {
         icon: <MessageCircle size={26} />,

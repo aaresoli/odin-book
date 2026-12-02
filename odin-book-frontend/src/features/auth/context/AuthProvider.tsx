@@ -12,7 +12,13 @@ import AuthContext, {
 } from "./AuthContext";
 import { fetchMe, loginRequest, registerRequest } from "../api/authApi";
 import { onUnauthorized } from "../../../shared/api/authEvents";
-import { ApiError, getErrorMessage, getFieldErrors, isApiError, isUnauthorizedError } from "../../../shared/api/ApiError";
+import {
+  ApiError,
+  getErrorMessage,
+  getFieldErrors,
+  isApiError,
+  isUnauthorizedError,
+} from "../../../shared/api/ApiError";
 import { TOKEN_STORAGE_KEY } from "../../../shared/api/config";
 import { queryKeys } from "../../../shared/api/queryKeys";
 import { clearToken, getToken, setToken } from "../../../shared/api/tokenStorage";
@@ -195,9 +201,12 @@ export const AuthProvider = ({ children, sessionRetryDelayMs }: AuthProviderProp
   }, [refetch]);
 
   const user = token ? (meQuery.data ?? null) : null;
-  const sessionError = token && !user && meQuery.isError && !isUnauthorizedError(meQuery.error)
-    ? (meQuery.error instanceof ApiError ? meQuery.error : null)
-    : null;
+  const sessionError =
+    token && !user && meQuery.isError && !isUnauthorizedError(meQuery.error)
+      ? meQuery.error instanceof ApiError
+        ? meQuery.error
+        : null
+      : null;
 
   let status: SessionStatus;
   if (!token) status = "anonymous";

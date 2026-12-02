@@ -16,7 +16,11 @@ import {
   sliceWithCursor,
 } from "../../../lib/pagination.js";
 import { postVisibilityWhere } from "../../../lib/relationships.js";
-import { getProfileUserByHandler, publicUserSummarySelect, toPublicUserSummary } from "../../../lib/serializers/user.js";
+import {
+  getProfileUserByHandler,
+  publicUserSummarySelect,
+  toPublicUserSummary,
+} from "../../../lib/serializers/user.js";
 import {
   loadPostsByIds,
   postSelect,
@@ -245,7 +249,13 @@ export async function getBookmarks(viewerId: string, page: Page, query?: string)
   const { items, nextCursor } = sliceWithCursor(rows, page.limit, (row) =>
     encodeDateIdCursor({ date: row.createdAt, id: row.postId }),
   );
-  return { posts: await serializePosts(viewerId, items.map((row) => row.post)), nextCursor };
+  return {
+    posts: await serializePosts(
+      viewerId,
+      items.map((row) => row.post),
+    ),
+    nextCursor,
+  };
 }
 
 /** Live, visible posts (replies included) carrying exactly `tag` (via `PostHashtag`), newest first. */
@@ -260,7 +270,13 @@ export async function getHashtagPosts(viewerId: string, tag: string, page: Page)
   const { items, nextCursor } = sliceWithCursor(rows, page.limit, (row) =>
     encodeDateIdCursor({ date: row.createdAt, id: row.postId }),
   );
-  return { posts: await serializePosts(viewerId, items.map((row) => row.post)), nextCursor };
+  return {
+    posts: await serializePosts(
+      viewerId,
+      items.map((row) => row.post),
+    ),
+    nextCursor,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -298,7 +314,9 @@ async function getAuthoredPosts(
 async function getLikedPosts(viewerId: string, page: Page): Promise<PostPage> {
   const key = decodeDateIdCursor(page.cursor);
   const rows = await prisma.like.findMany({
-    where: { AND: [{ userId: viewerId }, { post: postVisibilityWhere(viewerId) }, keysetWhere(key, "createdAt", "postId")] },
+    where: {
+      AND: [{ userId: viewerId }, { post: postVisibilityWhere(viewerId) }, keysetWhere(key, "createdAt", "postId")],
+    },
     orderBy: [{ createdAt: "desc" }, { postId: "desc" }],
     take: page.limit + 1,
     select: { createdAt: true, postId: true, post: { select: postSelect(viewerId) } },
@@ -306,7 +324,13 @@ async function getLikedPosts(viewerId: string, page: Page): Promise<PostPage> {
   const { items, nextCursor } = sliceWithCursor(rows, page.limit, (row) =>
     encodeDateIdCursor({ date: row.createdAt, id: row.postId }),
   );
-  return { posts: await serializePosts(viewerId, items.map((row) => row.post)), nextCursor };
+  return {
+    posts: await serializePosts(
+      viewerId,
+      items.map((row) => row.post),
+    ),
+    nextCursor,
+  };
 }
 
 /**

@@ -2,24 +2,24 @@
 
 Short records of the choices that shape security, scale and developer experience, with what is actually implemented. The API contract is in [api.md](api.md); deployment is in [deployment.md](deployment.md).
 
-| # | Decision |
-|---|---|
-| [001](#adr-001-server-sent-events-with-single-use-tickets) | Server-sent events with single-use tickets |
-| [002](#adr-002-postgres-full-text--trigram-search) | Postgres full-text + trigram search |
+| #                                                                                       | Decision                                                       |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| [001](#adr-001-server-sent-events-with-single-use-tickets)                              | Server-sent events with single-use tickets                     |
+| [002](#adr-002-postgres-full-text--trigram-search)                                      | Postgres full-text + trigram search                            |
 | [003](#adr-003-bearer-jwt-in-localstorage-with-server-side-revocation-and-a-strict-csp) | Bearer JWT in localStorage, server-side revocation, strict CSP |
-| [004](#adr-004-redis-is-optional-and-failures-degrade-instead-of-erroring) | Redis is optional; failures degrade instead of erroring |
-| [005](#adr-005-shared-zod-contracts-in-shared) | Shared zod contracts in `/shared` |
-| [006](#adr-006-soft-delete-for-posts) | Soft delete for posts |
-| [007](#adr-007-counters-and-hashtags-maintained-by-postgres-triggers) | Counters and hashtags maintained by Postgres triggers |
-| [008](#adr-008-case-insensitive-identity-with-citext) | Case-insensitive identity with `citext` |
-| [009](#adr-009-opaque-keyset-cursors) | Opaque keyset cursors |
-| [010](#adr-010-signed-direct-uploads-to-cloudinary) | Signed direct uploads to Cloudinary |
-| [011](#adr-011-idempotent-putdelete-interactions) | Idempotent `PUT`/`DELETE` interactions |
-| [012](#adr-012-block-and-mute-semantics) | Block and mute semantics |
-| [013](#adr-013-read-only-demo-account) | Read-only demo account |
-| [014](#adr-014-own-brand-and-a-token-based-design-system) | Own brand and a token-based design system |
-| [015](#adr-015-migrations-are-append-only-and-the-message-table-hazard) | Migrations are append-only (and the `Message` table hazard) |
-| [016](#adr-016-deferred-major-upgrades) | Deferred major upgrades |
+| [004](#adr-004-redis-is-optional-and-failures-degrade-instead-of-erroring)              | Redis is optional; failures degrade instead of erroring        |
+| [005](#adr-005-shared-zod-contracts-in-shared)                                          | Shared zod contracts in `/shared`                              |
+| [006](#adr-006-soft-delete-for-posts)                                                   | Soft delete for posts                                          |
+| [007](#adr-007-counters-and-hashtags-maintained-by-postgres-triggers)                   | Counters and hashtags maintained by Postgres triggers          |
+| [008](#adr-008-case-insensitive-identity-with-citext)                                   | Case-insensitive identity with `citext`                        |
+| [009](#adr-009-opaque-keyset-cursors)                                                   | Opaque keyset cursors                                          |
+| [010](#adr-010-signed-direct-uploads-to-cloudinary)                                     | Signed direct uploads to Cloudinary                            |
+| [011](#adr-011-idempotent-putdelete-interactions)                                       | Idempotent `PUT`/`DELETE` interactions                         |
+| [012](#adr-012-block-and-mute-semantics)                                                | Block and mute semantics                                       |
+| [013](#adr-013-read-only-demo-account)                                                  | Read-only demo account                                         |
+| [014](#adr-014-own-brand-and-a-token-based-design-system)                               | Own brand and a token-based design system                      |
+| [015](#adr-015-migrations-are-append-only-and-the-message-table-hazard)                 | Migrations are append-only (and the `Message` table hazard)    |
+| [016](#adr-016-deferred-major-upgrades)                                                 | Deferred major upgrades                                        |
 
 ## ADR-001: Server-sent events with single-use tickets
 
@@ -42,6 +42,7 @@ Short records of the choices that shape security, scale and developer experience
 **Context.** The SPA (Vercel) and the API (Fly) are on different origins.
 
 **Decision.** Login returns a JWT that the SPA stores in `localStorage` and sends as `Authorization: Bearer`. A cookie/refresh-token rework was considered and deferred. The hardening:
+
 - Claims are only `{ sub, tv }`. HS256 is pinned, `iss`/`aud` are checked, and tokens expire after 7 days.
 - Every request reloads the user. A `tv` that doesn't match `User.tokenVersion` is rejected, so a password change or "log out everywhere" revokes every token immediately. All token failures are `401`.
 - In production the API refuses to boot without a strong `JWT_SECRET` (≥ 32 characters).
@@ -56,12 +57,12 @@ Short records of the choices that shape security, scale and developer experience
 
 **Decision.** `REDIS_URL` is optional. When Redis is missing or down:
 
-| Feature | With Redis | Without |
-|---|---|---|
-| rate limits | shared Redis store | per-process memory; store errors fail **open** |
-| realtime fan-out | pub/sub across instances | in-process delivery |
-| SSE tickets, presence | Redis | process memory |
-| view counts | per-viewer hourly dedupe, flushed by a 1-minute job under a lock | not counted |
+| Feature               | With Redis                                                       | Without                                        |
+| --------------------- | ---------------------------------------------------------------- | ---------------------------------------------- |
+| rate limits           | shared Redis store                                               | per-process memory; store errors fail **open** |
+| realtime fan-out      | pub/sub across instances                                         | in-process delivery                            |
+| SSE tickets, presence | Redis                                                            | process memory                                 |
+| view counts           | per-viewer hourly dedupe, flushed by a 1-minute job under a lock | not counted                                    |
 
 The client reconnects with backoff and resubscribes. `/health/ready` reports `redis` so the platform can see it, while `/health` (liveness) stays green.
 
@@ -112,6 +113,7 @@ The client reconnects with backoff and resubscribes. `/health/ready` reports `re
 ## ADR-012: Block and mute semantics
 
 **Decision.**
+
 - **Block** (either direction) means no interaction at all: no like, repost, bookmark, reply, quote, mention notification, DM, typing or follow. Content is hidden both ways in feeds, search, replies, lists, quotes, notifications and profile posts. Creating a block deletes follows and notifications between the pair.
 - **Mute** (viewer → target) hides the target's posts and notifications from the viewer and has no effect on the target.
 
@@ -145,19 +147,19 @@ Hand-written `IF NOT EXISTS` / drop-and-recreate migrations are not a pattern to
 
 These major versions are deliberately not adopted yet. Each needs its own migration pass and buys little for this app today:
 
-| Package | Stays on | Deferred |
-|---|---|---|
-| Express | 4.x | 5 |
-| Prisma | 5.x | 6 / 7 |
-| React | 18 | 19 |
-| react-router | 6.30 (v7 future flags on) | 7 |
-| Tailwind CSS | 3.4 | 4 |
-| ESLint | 9 | 10 |
-| TypeScript | 5.x | 7 |
-| Vite | 6.x | 7 / 8 |
-| Vitest | 4.x | 5 |
-| msw | 2.x | 3 |
-| pino | 9.x | 10 |
-| redis (node client) | 5.x | 6 |
+| Package             | Stays on                  | Deferred |
+| ------------------- | ------------------------- | -------- |
+| Express             | 4.x                       | 5        |
+| Prisma              | 5.x                       | 6 / 7    |
+| React               | 18                        | 19       |
+| react-router        | 6.30 (v7 future flags on) | 7        |
+| Tailwind CSS        | 3.4                       | 4        |
+| ESLint              | 9                         | 10       |
+| TypeScript          | 5.x                       | 7        |
+| Vite                | 6.x                       | 7 / 8    |
+| Vitest              | 4.x                       | 5        |
+| msw                 | 2.x                       | 3        |
+| pino                | 9.x                       | 10       |
+| redis (node client) | 5.x                       | 6        |
 
 Dependabot (`.github/dependabot.yml`) proposes grouped minor and patch updates.

@@ -62,7 +62,11 @@ describe("post pages", () => {
       http.get(apiPath("/api/post"), () =>
         fail
           ? HttpResponse.json({ code: "internal_error", message: "boom" }, { status: 500 })
-          : HttpResponse.json({ posts: [asFeedItem(makePost({ content: "recovered" }))], nextCursor: null, feedType: "for-you" }),
+          : HttpResponse.json({
+              posts: [asFeedItem(makePost({ content: "recovered" }))],
+              nextCursor: null,
+              feedType: "for-you",
+            }),
       ),
     );
     renderPosts(<Home />, { path: "/home" });
@@ -76,7 +80,9 @@ describe("post pages", () => {
 
   it("PostView: 404 shows a friendly not-found state instead of a spinner", async () => {
     server.use(
-      http.get(apiPath("/api/post/:id"), () => HttpResponse.json({ code: "not_found", message: "Post not found" }, { status: 404 })),
+      http.get(apiPath("/api/post/:id"), () =>
+        HttpResponse.json({ code: "not_found", message: "Post not found" }, { status: 404 }),
+      ),
     );
     renderPosts(<PostView />, { path: "/grace/status/abc", route: "/:handler/status/:postId" });
     expect(await screen.findByText("This post doesn't exist")).toBeInTheDocument();
@@ -87,10 +93,14 @@ describe("post pages", () => {
     const post = makePost({ content: "focal content" });
     const reply = makePost({ content: "a reply", parentId: post.id });
     const requests: string[] = [];
-    server.events.on("request:start", ({ request }) => requests.push(`${request.method} ${new URL(request.url).pathname}`));
+    server.events.on("request:start", ({ request }) =>
+      requests.push(`${request.method} ${new URL(request.url).pathname}`),
+    );
     server.use(
       http.get(apiPath("/api/post/:id"), () => HttpResponse.json(post)),
-      http.get(apiPath("/api/post/:id/replies"), () => HttpResponse.json({ parentPost: post, posts: [reply], nextCursor: null })),
+      http.get(apiPath("/api/post/:id/replies"), () =>
+        HttpResponse.json({ parentPost: post, posts: [reply], nextCursor: null }),
+      ),
     );
     renderPosts(<PostView />, { path: `/grace/status/${post.id}`, route: "/:handler/status/:postId" });
     expect(await screen.findByText("focal content")).toBeInTheDocument();
@@ -107,7 +117,9 @@ describe("post pages", () => {
     unmount();
 
     server.use(
-      http.get(apiPath("/api/post/tag/:tag"), () => HttpResponse.json({ code: "internal_error", message: "x" }, { status: 500 })),
+      http.get(apiPath("/api/post/tag/:tag"), () =>
+        HttpResponse.json({ code: "internal_error", message: "x" }, { status: 500 }),
+      ),
     );
     renderPosts(<HashtagFeed />, { path: "/tag/%23WebDev", route: "/tag/:tag" });
     await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/tag/webdev"));
@@ -115,4 +127,3 @@ describe("post pages", () => {
     expect(screen.getByRole("heading", { level: 1, name: "#webdev" })).toBeInTheDocument();
   });
 });
-

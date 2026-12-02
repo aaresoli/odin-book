@@ -26,9 +26,7 @@ describe("POST /api/messages/:userId", () => {
       .set(authHeader(sender.token))
       .send({ content: "hi" });
 
-    const res = await request(getTestApp())
-      .get("/api/messages/conversations")
-      .set(authHeader(sender.token));
+    const res = await request(getTestApp()).get("/api/messages/conversations").set(authHeader(sender.token));
 
     expect(res.status).toBe(200);
     expect(res.body.conversations.length).toBeGreaterThan(0);
@@ -48,9 +46,7 @@ describe("POST /api/messages/:userId", () => {
       .set(authHeader(sender.token))
       .send({ content: "second" });
 
-    const res = await request(getTestApp())
-      .get(`/api/messages/${recipient.id}`)
-      .set(authHeader(sender.token));
+    const res = await request(getTestApp()).get(`/api/messages/${recipient.id}`).set(authHeader(sender.token));
 
     expect(res.status).toBe(200);
     expect(res.body.messages.length).toBe(2);

@@ -55,9 +55,7 @@ export const toNotification = (row: NotificationRow): Notification => ({
   isRead: row.isRead,
   createdAt: row.createdAt.toISOString(),
   actor: row.actor ? toPublicUserSummary(row.actor) : null,
-  post: row.post
-    ? { id: row.post.id, content: row.post.content, authorHandler: row.post.author.handler }
-    : null,
+  post: row.post ? { id: row.post.id, content: row.post.content, authorHandler: row.post.author.handler } : null,
   content: row.content,
 });
 
@@ -89,9 +87,7 @@ export async function listNotifications(
     }),
     countUnread(viewerId),
   ]);
-  const page = sliceWithCursor(rows, limit, (n) =>
-    encodeDateIdCursor({ date: n.createdAt, id: n.id }),
-  );
+  const page = sliceWithCursor(rows, limit, (n) => encodeDateIdCursor({ date: n.createdAt, id: n.id }));
   return {
     notifications: page.items.map(toNotification),
     nextCursor: page.nextCursor,

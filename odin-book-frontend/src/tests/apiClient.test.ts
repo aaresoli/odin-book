@@ -73,7 +73,12 @@ describe("apiFetch", () => {
       ),
     );
     const error = await capture(apiFetch("/api/thing", { method: "POST", body: {} }));
-    expect(error).toMatchObject({ status: 400, code: "validation_error", message: "Invalid input", requestId: "req-1" });
+    expect(error).toMatchObject({
+      status: 400,
+      code: "validation_error",
+      message: "Invalid input",
+      requestId: "req-1",
+    });
     expect(error.isClientError).toBe(true);
     expect(getFieldErrors(error)).toEqual({ content: "Too long" });
   });
@@ -81,8 +86,9 @@ describe("apiFetch", () => {
   it("maps non-JSON error bodies by status and reads Retry-After", async () => {
     localStorage.setItem(TOKEN_KEY, "test-token");
     server.use(
-      http.get(apiPath("/api/limited"), () =>
-        new HttpResponse("<html>slow down</html>", { status: 429, headers: { "Retry-After": "7" } }),
+      http.get(
+        apiPath("/api/limited"),
+        () => new HttpResponse("<html>slow down</html>", { status: 429, headers: { "Retry-After": "7" } }),
       ),
     );
     const error = await capture(apiFetch("/api/limited"));

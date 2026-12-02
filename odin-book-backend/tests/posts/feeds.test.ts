@@ -132,7 +132,9 @@ describe("GET /api/post/tag/:tag", () => {
     const me = await createTestUser();
     const js = await post(me, { content: "I like #JS" });
     await post(me, { content: "I like #javascript and #js_tips" });
-    const res = await api().get(`/api/post/tag/${encodeURIComponent("#Js")}`).set(authHeader(me.token));
+    const res = await api()
+      .get(`/api/post/tag/${encodeURIComponent("#Js")}`)
+      .set(authHeader(me.token));
     expect(res.status).toBe(200);
     expect(res.body.tag).toBe("js");
     expect(res.body.posts.map((p: Item) => p.id)).toEqual([js.id]);
@@ -163,7 +165,13 @@ describe("GET /api/post/search", () => {
 
   it("validates the query and cursor", async () => {
     const me = await createTestUser();
-    for (const query of [{}, { query: "a" }, { query: "x".repeat(101) }, { query: "ok", limit: "-1" }, { query: "ok", cursor: "eyJvIjo5OTk5fQ" }]) {
+    for (const query of [
+      {},
+      { query: "a" },
+      { query: "x".repeat(101) },
+      { query: "ok", limit: "-1" },
+      { query: "ok", cursor: "eyJvIjo5OTk5fQ" },
+    ]) {
       const res = await api().get("/api/post/search").query(query).set(authHeader(me.token));
       expect(res.status, JSON.stringify(query)).toBe(400);
     }

@@ -5,12 +5,7 @@
 import type { UserListItem } from "../../../../shared/types.js";
 import prisma from "../../db/prisma.js";
 import { AppError } from "../../lib/AppError.js";
-import {
-  decodeDateIdCursor,
-  encodeDateIdCursor,
-  keysetWhere,
-  sliceWithCursor,
-} from "../../lib/pagination.js";
+import { decodeDateIdCursor, encodeDateIdCursor, keysetWhere, sliceWithCursor } from "../../lib/pagination.js";
 import { isUniqueViolation } from "../../lib/prismaErrors.js";
 import { assertUserExists, isBlockedEitherWay, userVisibilityWhere } from "../../lib/relationships.js";
 import { toUserListItems, userListItemSelect } from "../../lib/serializers/user.js";
@@ -56,11 +51,12 @@ export async function listFollows(
       take: limit + 1,
       select: { createdAt: true, followerId: true, follower: { select: userListItemSelect } },
     });
-    const page = sliceWithCursor(rows, limit, (r) =>
-      encodeDateIdCursor({ date: r.createdAt, id: r.followerId }),
-    );
+    const page = sliceWithCursor(rows, limit, (r) => encodeDateIdCursor({ date: r.createdAt, id: r.followerId }));
     return {
-      users: await toUserListItems(viewerId, page.items.map((r) => r.follower)),
+      users: await toUserListItems(
+        viewerId,
+        page.items.map((r) => r.follower),
+      ),
       nextCursor: page.nextCursor,
     };
   }
@@ -71,11 +67,12 @@ export async function listFollows(
     take: limit + 1,
     select: { createdAt: true, followingId: true, following: { select: userListItemSelect } },
   });
-  const page = sliceWithCursor(rows, limit, (r) =>
-    encodeDateIdCursor({ date: r.createdAt, id: r.followingId }),
-  );
+  const page = sliceWithCursor(rows, limit, (r) => encodeDateIdCursor({ date: r.createdAt, id: r.followingId }));
   return {
-    users: await toUserListItems(viewerId, page.items.map((r) => r.following)),
+    users: await toUserListItems(
+      viewerId,
+      page.items.map((r) => r.following),
+    ),
     nextCursor: page.nextCursor,
   };
 }
@@ -89,11 +86,12 @@ export async function listMuted(viewerId: string, cursor: string | undefined, li
     take: limit + 1,
     select: { createdAt: true, mutedUserId: true, mutedUser: { select: userListItemSelect } },
   });
-  const page = sliceWithCursor(rows, limit, (r) =>
-    encodeDateIdCursor({ date: r.createdAt, id: r.mutedUserId }),
-  );
+  const page = sliceWithCursor(rows, limit, (r) => encodeDateIdCursor({ date: r.createdAt, id: r.mutedUserId }));
   return {
-    users: await toUserListItems(viewerId, page.items.map((r) => r.mutedUser)),
+    users: await toUserListItems(
+      viewerId,
+      page.items.map((r) => r.mutedUser),
+    ),
     nextCursor: page.nextCursor,
   };
 }
@@ -107,11 +105,12 @@ export async function listBlocked(viewerId: string, cursor: string | undefined, 
     take: limit + 1,
     select: { createdAt: true, blockedUserId: true, blockedUser: { select: userListItemSelect } },
   });
-  const page = sliceWithCursor(rows, limit, (r) =>
-    encodeDateIdCursor({ date: r.createdAt, id: r.blockedUserId }),
-  );
+  const page = sliceWithCursor(rows, limit, (r) => encodeDateIdCursor({ date: r.createdAt, id: r.blockedUserId }));
   return {
-    users: await toUserListItems(viewerId, page.items.map((r) => r.blockedUser)),
+    users: await toUserListItems(
+      viewerId,
+      page.items.map((r) => r.blockedUser),
+    ),
     nextCursor: page.nextCursor,
   };
 }
@@ -177,7 +176,10 @@ export async function searchUsers(viewerId: string, rawQuery: string, limit: num
       c."id" DESC
     LIMIT ${limit}`;
 
-  return listItemsInOrder(viewerId, rows.map((row) => row.id));
+  return listItemsInOrder(
+    viewerId,
+    rows.map((row) => row.id),
+  );
 }
 
 /**
@@ -218,7 +220,10 @@ export async function suggestedUsers(viewerId: string, limit: number): Promise<U
     ORDER BY COALESCE(m.n, 0) DESC, COALESCE(p.n, 0) DESC, u."createdAt" DESC, u."id" DESC
     LIMIT ${limit}`;
 
-  return listItemsInOrder(viewerId, rows.map((row) => row.id));
+  return listItemsInOrder(
+    viewerId,
+    rows.map((row) => row.id),
+  );
 }
 
 /** Legacy `GET /api/user` (one release): newest visible accounts, bare array. */
@@ -249,4 +254,3 @@ export async function reportUser(reporterId: string, targetUserId: string, reaso
     if (!isUniqueViolation(error)) throw error;
   }
 }
-

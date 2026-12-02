@@ -35,11 +35,7 @@ export default function Login() {
       const fields = parsed.error.flatten().fieldErrors;
       const next: LoginErrors = {
         email: fields.email ? "Enter a valid email address." : undefined,
-        password: fields.password?.[0]
-          ? creds.password
-            ? fields.password[0]
-            : "Enter your password."
-          : undefined,
+        password: fields.password?.[0] ? (creds.password ? fields.password[0] : "Enter your password.") : undefined,
       };
       setErrors(next);
       (next.email ? emailRef : passwordRef).current?.focus();
@@ -122,10 +118,7 @@ export default function Login() {
           )}
         </div>
         {errors.general && (
-          <p
-            role="alert"
-            className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-red-300"
-          >
+          <p role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-red-300">
             {errors.general}
           </p>
         )}

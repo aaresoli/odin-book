@@ -28,34 +28,34 @@ interface ActionButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement
 /** Icon + count; the accessible name carries the count ("Like, 3 likes"). 36px hit area. */
 const ActionButton = forwardRef<HTMLButtonElement, ActionButtonProps>(
   ({ label, icon, count, tone, active = false, className, ...rest }, ref) => {
-  const classes = toneClasses[tone];
-  return (
-    <button
-      ref={ref}
-      type="button"
-      aria-label={label}
-      title={label.split(",")[0]}
-      className={cn(
-        "group -ml-2 flex h-9 min-w-[36px] items-center gap-0.5 rounded-full pr-2 text-[13px] text-muted transition-colors",
-        classes.hover,
-        active && classes.active,
-        className,
-      )}
-      {...rest}
-    >
-      <span
-        aria-hidden="true"
-        className={cn("grid h-9 w-9 place-items-center rounded-full transition-colors", classes.halo)}
+    const classes = toneClasses[tone];
+    return (
+      <button
+        ref={ref}
+        type="button"
+        aria-label={label}
+        title={label.split(",")[0]}
+        className={cn(
+          "group -ml-2 flex h-9 min-w-[36px] items-center gap-0.5 rounded-full pr-2 text-[13px] text-muted transition-colors",
+          classes.hover,
+          active && classes.active,
+          className,
+        )}
+        {...rest}
       >
-        {icon}
-      </span>
-      {count !== undefined && (
-        <span aria-hidden="true" className="min-w-[1ch] tabular-nums">
-          {count > 0 ? formatCount(count) : ""}
+        <span
+          aria-hidden="true"
+          className={cn("grid h-9 w-9 place-items-center rounded-full transition-colors", classes.halo)}
+        >
+          {icon}
         </span>
-      )}
-    </button>
-  );
+        {count !== undefined && (
+          <span aria-hidden="true" className="min-w-[1ch] tabular-nums">
+            {count > 0 ? formatCount(count) : ""}
+          </span>
+        )}
+      </button>
+    );
   },
 );
 ActionButton.displayName = "ActionButton";

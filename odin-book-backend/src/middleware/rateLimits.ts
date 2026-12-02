@@ -131,9 +131,7 @@ export const createRateLimiters = (enabled: boolean): RateLimiters => {
 
   const userWrites: RequestHandler = (req, res, next) => {
     const path = fullPath(req);
-    const matched = ruleLimiters.find(
-      ({ rule }) => rule.methods.includes(req.method) && rule.path.test(path),
-    );
+    const matched = ruleLimiters.find(({ rule }) => rule.methods.includes(req.method) && rule.path.test(path));
     const isWrite = !["GET", "HEAD", "OPTIONS"].includes(req.method);
 
     const runGeneric = () => (isWrite ? anyWrite(req, res, next) : next());

@@ -10,21 +10,21 @@ cp .env.example .env      # VITE_API_URL=http://localhost:3000, VITE_TOKEN=odin_
 npm run dev               # http://localhost:5173 (the API must be running, see ../odin-book-backend)
 ```
 
-| Variable (build time) | Required | Purpose |
-|---|---|---|
-| `VITE_API_URL` | yes | API origin as the **browser** reaches it (also used for the SSE stream) |
-| `VITE_TOKEN` | no | localStorage key for the JWT (`odin_book_token`) |
-| `VITE_GIPHY_API_KEY` | no | enables the GIF picker; without it the GIF button is hidden. Use your own key, never a committed one |
-| `VITE_SENTRY_DSN` | no | browser error reporting (lazy-loaded) |
+| Variable (build time) | Required | Purpose                                                                                              |
+| --------------------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| `VITE_API_URL`        | yes      | API origin as the **browser** reaches it (also used for the SSE stream)                              |
+| `VITE_TOKEN`          | no       | localStorage key for the JWT (`odin_book_token`)                                                     |
+| `VITE_GIPHY_API_KEY`  | no       | enables the GIF picker; without it the GIF button is hidden. Use your own key, never a committed one |
+| `VITE_SENTRY_DSN`     | no       | browser error reporting (lazy-loaded)                                                                |
 
 ## Scripts
 
-| Script | Description |
-|---|---|
-| `dev` · `preview` | Vite dev server · serve the production build (`dist/`) |
-| `build` | `tsc -b` + `vite build` |
-| `lint` · `typecheck` | ESLint · `tsc --noEmit` |
-| `test` | Vitest in watch mode; `npm test -- --run` runs once (CI) |
+| Script               | Description                                              |
+| -------------------- | -------------------------------------------------------- |
+| `dev` · `preview`    | Vite dev server · serve the production build (`dist/`)   |
+| `build`              | `tsc -b` + `vite build`                                  |
+| `lint` · `typecheck` | ESLint · `tsc --noEmit`                                  |
+| `test`               | Vitest in watch mode; `npm test -- --run` runs once (CI) |
 
 ## Structure
 

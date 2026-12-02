@@ -102,8 +102,16 @@ describe("POST /api/post/:id/report", () => {
     expect(await prisma.report.count()).toBe(1);
 
     await api().post(url).set(authHeader(reporter.token)).send({}).expect(201);
-    await api().post(url).set(authHeader(reporter.token)).send({ reason: "x".repeat(281) }).expect(400);
-    await api().post(url).set(authHeader(reporter.token)).send({ reason: { nested: true } }).expect(400);
+    await api()
+      .post(url)
+      .set(authHeader(reporter.token))
+      .send({ reason: "x".repeat(281) })
+      .expect(400);
+    await api()
+      .post(url)
+      .set(authHeader(reporter.token))
+      .send({ reason: { nested: true } })
+      .expect(400);
     await api().post(url).set(authHeader(author.token)).send({}).expect(400);
     await api().post(`/api/post/${crypto.randomUUID()}/report`).set(authHeader(reporter.token)).send({}).expect(404);
 

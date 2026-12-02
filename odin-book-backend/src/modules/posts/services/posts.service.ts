@@ -226,7 +226,12 @@ export async function deletePost(actorId: string, postId: string): Promise<void>
   await destroyAssets(
     post.media.flatMap((media) =>
       media.urlPublicId && media.type !== "GIF" && canDestroy(media.urlPublicId, actorId)
-        ? [{ publicId: media.urlPublicId, resourceType: media.type === "VIDEO" ? ("video" as const) : ("image" as const) }]
+        ? [
+            {
+              publicId: media.urlPublicId,
+              resourceType: media.type === "VIDEO" ? ("video" as const) : ("image" as const),
+            },
+          ]
         : [],
     ),
   );

@@ -65,9 +65,7 @@ describe("GET /api/user/notifications", () => {
   });
 
   it("hides notifications from blocked/blocking/muted actors and about deleted posts", async () => {
-    const [me, blocked, blocker, muted, ok] = await Promise.all(
-      Array.from({ length: 5 }, () => createTestUser()),
-    );
+    const [me, blocked, blocker, muted, ok] = await Promise.all(Array.from({ length: 5 }, () => createTestUser()));
     const deletedPost = await prisma.post.create({
       data: { authorId: me.id, content: "gone", deletedAt: new Date() },
     });

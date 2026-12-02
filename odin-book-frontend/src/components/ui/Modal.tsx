@@ -35,8 +35,7 @@ export interface ModalProps {
 
 const FIELD_SELECTOR =
   "[data-autofocus], textarea:not([disabled]), input:not([type=hidden]):not([disabled]), select:not([disabled])";
-const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]):not([data-modal-close]), [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE_SELECTOR = 'a[href], button:not([disabled]):not([data-modal-close]), [tabindex]:not([tabindex="-1"])';
 
 const mobileClasses: Record<NonNullable<ModalProps["mobile"]>, string> = {
   sheet:
@@ -86,8 +85,7 @@ export const Modal = ({
           // Radix warns when no Description is linked; opt out explicitly.
           {...(description ? {} : { "aria-describedby": undefined })}
           onOpenAutoFocus={(event) => {
-            openerRef.current =
-              document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
             event.preventDefault();
             const root = contentRef.current;
             const target =
@@ -118,14 +116,10 @@ export const Modal = ({
         >
           <div className="flex min-h-9 items-start gap-3">
             <div className="min-w-0 flex-1">
-              <Dialog.Title
-                className={cn("text-xl font-bold leading-9 text-fg", hideTitle && "sr-only")}
-              >
+              <Dialog.Title className={cn("text-xl font-bold leading-9 text-fg", hideTitle && "sr-only")}>
                 {title}
               </Dialog.Title>
-              {description && (
-                <Dialog.Description className="text-sm text-muted">{description}</Dialog.Description>
-              )}
+              {description && <Dialog.Description className="text-sm text-muted">{description}</Dialog.Description>}
             </div>
             {headerActions}
             {!hideCloseButton && (

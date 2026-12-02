@@ -36,9 +36,7 @@ interface TabProps {
 const Tab = ({ Icon, to, label, unread }: TabProps) => (
   <NavLink
     to={to}
-    className={({ isActive }) =>
-      cn("grid h-14 flex-1 place-items-center", isActive ? "text-fg" : "text-muted")
-    }
+    className={({ isActive }) => cn("grid h-14 flex-1 place-items-center", isActive ? "text-fg" : "text-muted")}
   >
     {({ isActive }) => (
       <>
@@ -156,9 +154,7 @@ export const AccountDrawer = ({
               <X size={20} aria-hidden="true" />
             </Dialog.Close>
           </div>
-          <Dialog.Title className="mt-3 truncate text-lg font-bold leading-tight text-fg">
-            {user.username}
-          </Dialog.Title>
+          <Dialog.Title className="mt-3 truncate text-lg font-bold leading-tight text-fg">{user.username}</Dialog.Title>
           <p className="truncate text-[15px] text-muted">{formatHandle(user.handler)}</p>
 
           <nav aria-label="Account" className="mt-6 flex flex-col gap-1">

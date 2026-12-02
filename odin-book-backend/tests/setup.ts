@@ -11,9 +11,7 @@ import { setTestApp } from "./testApp.js";
 const ensureTestEnv = () => {
   const url = process.env.DATABASE_URL;
   if (!url) {
-    throw new Error(
-      "DATABASE_URL must be set for tests (point at a disposable test DB).",
-    );
+    throw new Error("DATABASE_URL must be set for tests (point at a disposable test DB).");
   }
   let dbName: string;
   try {

@@ -5,11 +5,7 @@ import useAuth from "../auth/context/useAuth";
 import { queryKeys } from "../../shared/api/queryKeys";
 import { applyRealtimeCacheEffects } from "./cacheEffects";
 import { RealtimeContext, type RealtimeContextValue } from "./RealtimeContext";
-import {
-  RealtimeClient,
-  type EventSourceFactory,
-  type RealtimeStatus,
-} from "./realtimeClient";
+import { RealtimeClient, type EventSourceFactory, type RealtimeStatus } from "./realtimeClient";
 
 type AnyHandler = (payload: unknown) => void;
 

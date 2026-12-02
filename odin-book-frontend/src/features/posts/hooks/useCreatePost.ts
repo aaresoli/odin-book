@@ -37,10 +37,12 @@ interface Options {
   onProgress?: (key: string, fraction: number) => void;
 }
 
-const bump = (key: "replies" | "quotes") => (post: Post): Post => ({
-  ...post,
-  _count: { ...post._count, [key]: (post._count[key] ?? 0) + 1 },
-});
+const bump =
+  (key: "replies" | "quotes") =>
+  (post: Post): Post => ({
+    ...post,
+    _count: { ...post._count, [key]: (post._count[key] ?? 0) + 1 },
+  });
 
 /**
  * The whole composer submit as **one** mutation (FE-10): parallel signed uploads with progress,
@@ -118,7 +120,10 @@ export const useCreatePost = ({ onProgress }: Options = {}) => {
         prependToList(queryClient, queryKeys.posts.replies(post.parentId), post);
         updatePostEverywhere(queryClient, post.parentId, bump("replies"));
         if (handle) {
-          void queryClient.invalidateQueries({ queryKey: queryKeys.posts.user(handle, "replies"), refetchType: "none" });
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.posts.user(handle, "replies"),
+            refetchType: "none",
+          });
         }
       } else {
         const item = toFeedItem(post);
@@ -131,8 +136,8 @@ export const useCreatePost = ({ onProgress }: Options = {}) => {
       }
       if (post.quotedPostId) updatePostEverywhere(queryClient, post.quotedPostId, bump("quotes"));
 
-      extractHashtags(post.content).forEach((tag) =>
-        void queryClient.invalidateQueries({ queryKey: queryKeys.posts.tag(tag), refetchType: "none" }),
+      extractHashtags(post.content).forEach(
+        (tag) => void queryClient.invalidateQueries({ queryKey: queryKeys.posts.tag(tag), refetchType: "none" }),
       );
       void queryClient.invalidateQueries({ queryKey: queryKeys.posts.searchAll, refetchType: "none" });
       void queryClient.invalidateQueries({ queryKey: queryKeys.trends.all, refetchType: "none" });

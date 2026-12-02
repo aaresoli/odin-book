@@ -26,7 +26,13 @@ export default tseslint.config(
       globals: globals.browser,
       parserOptions: {
         projectService: {
-          allowDefaultProject: ["eslint.config.js", "postcss.config.js", "tailwind.config.js", "vite.config.ts", "vitest.config.ts"],
+          allowDefaultProject: [
+            "eslint.config.js",
+            "postcss.config.js",
+            "tailwind.config.js",
+            "vite.config.ts",
+            "vitest.config.ts",
+          ],
         },
         tsconfigRootDir: import.meta.dirname,
       },

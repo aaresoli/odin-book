@@ -14,10 +14,7 @@ const app = () => request(getTestApp());
 
 describe("error envelope", () => {
   it("maps malformed JSON to 400 with a request id and no stack", async () => {
-    const res = await app()
-      .post("/api/auth/login")
-      .set("Content-Type", "application/json")
-      .send('{"email": "a@b.c",');
+    const res = await app().post("/api/auth/login").set("Content-Type", "application/json").send('{"email": "a@b.c",');
     expect(res.status).toBe(400);
     expect(res.body.code).toBe("bad_request");
     expect(res.body.requestId).toBe(res.headers["x-request-id"]);
@@ -60,7 +57,9 @@ describe("error envelope", () => {
     expect(toAppError(known("P1001")).status).toBe(500);
     expect(toAppError(known("P2002")).message).not.toContain("/home");
 
-    const validation = toAppError(new Prisma.PrismaClientValidationError("Invalid `prisma.x()` /home/y.ts", { clientVersion: "5" }));
+    const validation = toAppError(
+      new Prisma.PrismaClientValidationError("Invalid `prisma.x()` /home/y.ts", { clientVersion: "5" }),
+    );
     expect(validation.status).toBe(400);
     expect(validation.message).not.toContain("prisma");
 

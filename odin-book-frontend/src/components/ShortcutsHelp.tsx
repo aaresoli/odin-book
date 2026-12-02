@@ -32,10 +32,7 @@ const ShortcutsHelp = ({ open, onOpenChange }: ShortcutsHelpProps) => {
         label="Use keyboard shortcuts"
         description="Turn off if you use speech input or a screen reader."
       />
-      <dl
-        className={`mt-4 divide-y divide-border ${enabled ? "" : "opacity-50"}`}
-        aria-label="Shortcut list"
-      >
+      <dl className={`mt-4 divide-y divide-border ${enabled ? "" : "opacity-50"}`} aria-label="Shortcut list">
         {SHORTCUTS.map(({ keys, description }) => (
           <div key={keys.join("+")} className="flex items-center justify-between gap-4 py-2.5">
             <dt className="text-[15px] text-fg">{description}</dt>

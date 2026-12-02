@@ -22,7 +22,10 @@ const setup = () => {
   const qc = new QueryClient();
   const target = makePost();
   const quoting = makePost({ quotedPostId: target.id, quotedPost: target });
-  qc.setQueryData(queryKeys.posts.feed("for-you"), infinite([asFeedItem(target), asFeedItem(target, viewer), asFeedItem(quoting)]));
+  qc.setQueryData(
+    queryKeys.posts.feed("for-you"),
+    infinite([asFeedItem(target), asFeedItem(target, viewer), asFeedItem(quoting)]),
+  );
   qc.setQueryData(queryKeys.posts.detail(target.id), target);
   qc.setQueryData(queryKeys.posts.replies(target.id), infinite([], { parentPost: target }));
   qc.setQueryData(queryKeys.posts.tag("world"), infinite([target]));
@@ -45,7 +48,9 @@ describe("postCache", () => {
     expect(qc.getQueryData<Post>(queryKeys.posts.detail(target.id))!._count.likes).toBe(3);
     expect(qc.getQueryData<Page>(queryKeys.posts.replies(target.id))!.pages[0].parentPost!.viewer.liked).toBe(true);
     expect(qc.getQueryData<Page>(queryKeys.posts.tag("world"))!.pages[0].posts[0].viewer.liked).toBe(true);
-    expect(qc.getQueryData<Page>(queryKeys.posts.user("grace", "likes"))!.pages[0].posts[0].quotedPost!.viewer.liked).toBe(true);
+    expect(
+      qc.getQueryData<Page>(queryKeys.posts.user("grace", "likes"))!.pages[0].posts[0].quotedPost!.viewer.liked,
+    ).toBe(true);
   });
 
   it("keeps untouched caches referentially equal", () => {
@@ -74,7 +79,9 @@ describe("postCache", () => {
     updatePostEverywhere(qc, target.id, like);
     restorePosts(qc, snapshot);
     expect(findCachedPost(qc, target.id)!.viewer.liked).toBe(false);
-    expect(qc.getQueryData<Page>(queryKeys.posts.feed("for-you"))!.pages[0].posts[2].quotedPost!.viewer.liked).toBe(false);
+    expect(qc.getQueryData<Page>(queryKeys.posts.feed("for-you"))!.pages[0].posts[2].quotedPost!.viewer.liked).toBe(
+      false,
+    );
   });
 
   it("prepends without duplicating timeline entries", () => {

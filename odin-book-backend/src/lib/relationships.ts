@@ -76,11 +76,7 @@ export async function getRelationships(
 }
 
 /** Relationship from `viewerId` to `targetId` (`isSelf` when equal). */
-export async function getRelationship(
-  viewerId: string,
-  targetId: string,
-  db: Db = prisma,
-): Promise<Relationship> {
+export async function getRelationship(viewerId: string, targetId: string, db: Db = prisma): Promise<Relationship> {
   const map = await getRelationships(viewerId, [targetId], db);
   return map.get(targetId) as Relationship;
 }
@@ -112,11 +108,7 @@ export async function assertUserExists(userId: string, db: Db = prisma): Promise
  * missing user → 404 `not_found`; block in either direction → 403 `forbidden`.
  * Interacting with yourself is allowed (self-follow etc. are endpoint rules).
  */
-export async function assertCanInteract(
-  viewerId: string,
-  targetUserId: string,
-  db: Db = prisma,
-): Promise<void> {
+export async function assertCanInteract(viewerId: string, targetUserId: string, db: Db = prisma): Promise<void> {
   await assertUserExists(targetUserId, db);
   if (await isBlockedEitherWay(viewerId, targetUserId, db)) {
     throw AppError.forbidden("You can't interact with this account");

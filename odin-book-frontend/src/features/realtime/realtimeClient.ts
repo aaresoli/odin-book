@@ -64,7 +64,10 @@ export const defaultStreamUrl = (ticket: string): string =>
  */
 export class RealtimeClient {
   private readonly options: Required<
-    Pick<RealtimeClientOptions, "getTicket" | "createEventSource" | "streamUrl" | "baseDelayMs" | "maxDelayMs" | "random">
+    Pick<
+      RealtimeClientOptions,
+      "getTicket" | "createEventSource" | "streamUrl" | "baseDelayMs" | "maxDelayMs" | "random"
+    >
   > &
     RealtimeClientOptions;
   private source: EventSourceLike | null = null;

@@ -18,10 +18,7 @@ const AuthShell = ({ title, subtitle, children, footer }: AuthShellProps) => (
         aria-hidden="true"
         className="pointer-events-none absolute -left-40 -top-40 h-[720px] w-[720px] rounded-full bg-[radial-gradient(circle,rgb(var(--color-accent)/0.22),transparent_65%)]"
       />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 -right-24 opacity-[0.07]"
-      >
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-24 opacity-[0.07]">
         <LogoMark size={520} />
       </div>
       <Wordmark className="relative" markSize={40} textClassName="text-[26px]" />
@@ -30,8 +27,7 @@ const AuthShell = ({ title, subtitle, children, footer }: AuthShellProps) => (
           Thought and memory, out loud.
         </p>
         <p className="mt-5 text-[17px] leading-relaxed text-muted">
-          Post, reply, quote and message. Likes, replies and DMs arrive the
-          moment they happen.
+          Post, reply, quote and message. Likes, replies and DMs arrive the moment they happen.
         </p>
       </div>
       <p className="relative text-sm text-muted">A full-stack TypeScript portfolio project.</p>

@@ -25,8 +25,7 @@ const CONTROL_OR_FORMAT_CHARS = /[\p{Cc}\p{Cf}]/u;
 /** Same, but allowing line breaks and tabs (multi-line text such as a bio). */
 const CONTROL_OR_FORMAT_CHARS_EXCEPT_NEWLINES = /[^\P{Cc}\n\r\t]|\p{Cf}/u;
 
-export const hasControlOrFormatChars = (value: string): boolean =>
-  CONTROL_OR_FORMAT_CHARS.test(value);
+export const hasControlOrFormatChars = (value: string): boolean => CONTROL_OR_FORMAT_CHARS.test(value);
 
 /** Trimmed single-line display text with no control/format characters. */
 export const displayTextSchema = (max: number, label = "Text") =>
@@ -77,11 +76,7 @@ export const searchQueryTextSchema = z
     error: `Search must be ${MAX_SEARCH_QUERY_LENGTH} characters or fewer`,
   });
 
-export const reportReasonSchema = z
-  .string()
-  .trim()
-  .min(MIN_REPORT_REASON_LENGTH)
-  .max(MAX_REPORT_REASON_LENGTH);
+export const reportReasonSchema = z.string().trim().min(MIN_REPORT_REASON_LENGTH).max(MAX_REPORT_REASON_LENGTH);
 
 export const reportSchema = z.object({ reason: reportReasonSchema.optional() });
 

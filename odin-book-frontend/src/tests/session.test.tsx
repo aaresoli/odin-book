@@ -99,7 +99,10 @@ describe("session", () => {
 
   it("keeps the token on a network failure during boot and recovers on retry (FE-05)", async () => {
     localStorage.setItem(TOKEN_KEY, "test-token");
-    server.use(bookmarksHandler, http.get(apiPath("/api/auth/me"), () => HttpResponse.error()));
+    server.use(
+      bookmarksHandler,
+      http.get(apiPath("/api/auth/me"), () => HttpResponse.error()),
+    );
     renderApp("/home");
 
     expect(await screen.findByText("Can't reach Odin Book")).toBeInTheDocument();
@@ -174,7 +177,12 @@ describe("session", () => {
     expect(screen.getByTestId("return-path")).toHaveTextContent("/home");
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
     // Only the (disabled, empty) session query may be re-created by its observer.
-    expect(queryClient.getQueryCache().getAll().filter((query) => query.state.data !== undefined)).toHaveLength(0);
+    expect(
+      queryClient
+        .getQueryCache()
+        .getAll()
+        .filter((query) => query.state.data !== undefined),
+    ).toHaveLength(0);
   });
 
   it("the next account never sees the previous account's cached data", async () => {

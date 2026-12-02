@@ -94,10 +94,7 @@ export default function SignUp() {
 
   /** Props wiring a field to its hint and error text. */
   const describe = (field: FieldName) => {
-    const ids = [
-      errors[field] ? `${field}-error` : null,
-      HINTS[field] ? `${field}-hint` : null,
-    ].filter(Boolean);
+    const ids = [errors[field] ? `${field}-error` : null, HINTS[field] ? `${field}-hint` : null].filter(Boolean);
     return {
       "aria-invalid": errors[field] ? true : undefined,
       "aria-describedby": ids.length ? ids.join(" ") : undefined,
@@ -221,10 +218,7 @@ export default function SignUp() {
         </div>
 
         {errors.general && (
-          <p
-            role="alert"
-            className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-red-300"
-          >
+          <p role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-red-300">
             {errors.general}
           </p>
         )}

@@ -18,11 +18,7 @@
  */
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import {
-  MAX_CURSOR_LENGTH,
-  makePaginationQuerySchema,
-  paginationQuerySchema,
-} from "../../../shared/schemas/common.js";
+import { MAX_CURSOR_LENGTH, makePaginationQuerySchema, paginationQuerySchema } from "../../../shared/schemas/common.js";
 import { AppError } from "./AppError.js";
 
 export { makePaginationQuerySchema, paginationQuerySchema };
@@ -68,8 +64,7 @@ const dateIdCursorSchema = z
   .object({ t: z.iso.datetime(), id: z.string().min(1).max(100) })
   .transform(({ t, id }): DateIdKey => ({ date: new Date(t), id }));
 
-export const encodeDateIdCursor = (key: DateIdKey): string =>
-  encodeCursor({ t: key.date.toISOString(), id: key.id });
+export const encodeDateIdCursor = (key: DateIdKey): string => encodeCursor({ t: key.date.toISOString(), id: key.id });
 
 export const decodeDateIdCursor = (cursor: string | undefined | null): DateIdKey | undefined =>
   decodeCursor(cursor, dateIdCursorSchema);
@@ -88,15 +83,13 @@ export function keysetWhere<D extends string, I extends string>(
   return {
     OR: [
       { [dateField]: { lt: key.date } } as Record<D, { lt: Date }>,
-      { [dateField]: key.date, [idField]: { lt: key.id } } as Record<D, Date> &
-        Record<I, { lt: string }>,
+      { [dateField]: key.date, [idField]: { lt: key.id } } as Record<D, Date> & Record<I, { lt: string }>,
     ],
   };
 }
 
 /** {@link keysetWhere} for the common (createdAt, id) pair. */
-export const createdAtIdKeysetWhere = (key: DateIdKey | undefined) =>
-  keysetWhere(key, "createdAt", "id");
+export const createdAtIdKeysetWhere = (key: DateIdKey | undefined) => keysetWhere(key, "createdAt", "id");
 
 /** Matching `orderBy` for {@link createdAtIdKeysetWhere}. */
 export const CREATED_AT_ID_DESC = [{ createdAt: "desc" }, { id: "desc" }] satisfies Array<

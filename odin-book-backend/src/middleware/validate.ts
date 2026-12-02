@@ -35,9 +35,7 @@ export function validate(
   schemaOrSchemas: z.ZodType | ValidationSchemas,
   target: ValidationTarget = "body",
 ): RequestHandler {
-  const schemas: ValidationSchemas = isZodSchema(schemaOrSchemas)
-    ? { [target]: schemaOrSchemas }
-    : schemaOrSchemas;
+  const schemas: ValidationSchemas = isZodSchema(schemaOrSchemas) ? { [target]: schemaOrSchemas } : schemaOrSchemas;
 
   return (req: Request, res: Response, next: NextFunction): void => {
     const validated: ValidatedLocals = { ...(res.locals.validated as ValidatedLocals | undefined) };

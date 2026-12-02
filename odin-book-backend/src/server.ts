@@ -25,15 +25,21 @@ if (env.RATE_LIMITS === "off" && env.isProduction) {
   logger.warn("RATE_LIMITS=off is ignored in production");
 }
 
-const [{ buildApp }, { default: prisma }, { initRedis, disconnectRedis }, { startJobs, stopJobs }, { closeAllRealtimeStreams }, { resetLocalRealtimeState }] =
-  await Promise.all([
-    import("./app.js"),
-    import("./db/prisma.js"),
-    import("./lib/redis.js"),
-    import("./lib/jobs.js"),
-    import("./modules/realtime/streams.js"),
-    import("./lib/realtime.js"),
-  ]);
+const [
+  { buildApp },
+  { default: prisma },
+  { initRedis, disconnectRedis },
+  { startJobs, stopJobs },
+  { closeAllRealtimeStreams },
+  { resetLocalRealtimeState },
+] = await Promise.all([
+  import("./app.js"),
+  import("./db/prisma.js"),
+  import("./lib/redis.js"),
+  import("./lib/jobs.js"),
+  import("./modules/realtime/streams.js"),
+  import("./lib/realtime.js"),
+]);
 
 initRedis();
 

@@ -29,13 +29,12 @@ const CharacterCounter = ({ length, max = MAX_POST_LENGTH, id }: CharacterCounte
       <span
         id={id}
         aria-live={warn || over ? "polite" : "off"}
-        className={cn("min-w-[2ch] text-right text-sm tabular-nums", over ? "text-danger" : warn ? "text-warning" : "sr-only")}
+        className={cn(
+          "min-w-[2ch] text-right text-sm tabular-nums",
+          over ? "text-danger" : warn ? "text-warning" : "sr-only",
+        )}
       >
-        {over
-          ? `${remaining}`
-          : warn
-            ? `${remaining}`
-            : `${remaining} characters remaining`}
+        {over ? `${remaining}` : warn ? `${remaining}` : `${remaining} characters remaining`}
         <span className="sr-only">{over ? " characters over the limit" : warn ? " characters remaining" : ""}</span>
       </span>
       {length > 0 && (

@@ -15,7 +15,14 @@ const presenceQuerySchema = z.object({
   ids: z
     .string()
     .max(MAX_PRESENCE_IDS * 37)
-    .transform((value) => [...new Set(value.split(",").map((id) => id.trim()).filter(Boolean))])
+    .transform((value) => [
+      ...new Set(
+        value
+          .split(",")
+          .map((id) => id.trim())
+          .filter(Boolean),
+      ),
+    ])
     .refine((ids) => ids.length <= MAX_PRESENCE_IDS, { message: `At most ${MAX_PRESENCE_IDS} ids` })
     .refine((ids) => ids.every((id) => UUID.test(id)), { message: "ids must be UUIDs" }),
 });

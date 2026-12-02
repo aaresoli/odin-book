@@ -29,8 +29,7 @@ export const MAX_UPLOAD_BYTES: Record<ResourceType, number> = {
   video: 100 * 1024 * 1024,
 };
 
-export const resourceTypeOf = (file: File): ResourceType =>
-  file.type.startsWith("video/") ? "video" : "image";
+export const resourceTypeOf = (file: File): ResourceType => (file.type.startsWith("video/") ? "video" : "image");
 
 /** A human-readable reason the file can't be uploaded, or `null` if it's fine. */
 export const validateUploadFile = (file: File, { allowVideo = true } = {}): string | null => {
@@ -134,7 +133,10 @@ const postToCloudinary = (
   });
 
 /** Signs and uploads one file. */
-export const uploadFile = async (file: File, { purpose, signal, onProgress }: UploadOptions): Promise<UploadedAsset> => {
+export const uploadFile = async (
+  file: File,
+  { purpose, signal, onProgress }: UploadOptions,
+): Promise<UploadedAsset> => {
   const resourceType = resourceTypeOf(file);
   const signed = await signUpload(purpose, resourceType, signal);
   const form = new FormData();

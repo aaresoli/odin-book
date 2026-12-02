@@ -30,8 +30,7 @@ const assertNotSelf = (actorId: string, targetId: string, verb: string) => {
   if (actorId === targetId) throw AppError.badRequest(`You cannot ${verb} yourself`);
 };
 
-const countFollowers = (db: Db, userId: string) =>
-  db.follows.count({ where: { followingId: userId } });
+const countFollowers = (db: Db, userId: string) => db.follows.count({ where: { followingId: userId } });
 
 export interface FollowState {
   following: boolean;
@@ -47,10 +46,7 @@ export async function follow(actor: Actor, targetId: string): Promise<FollowStat
       data: [{ followerId: actor.id, followingId: targetId }],
       skipDuplicates: true,
     });
-    if (
-      count > 0 &&
-      (await throttle(`follow-notify:${actor.id}:${targetId}`, FOLLOW_NOTIFICATION_WINDOW_MS))
-    ) {
+    if (count > 0 && (await throttle(`follow-notify:${actor.id}:${targetId}`, FOLLOW_NOTIFICATION_WINDOW_MS))) {
       await createNotifications(tx, outbox, [
         {
           type: "FOLLOW",

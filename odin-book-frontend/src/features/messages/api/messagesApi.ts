@@ -1,10 +1,4 @@
-import type {
-  ConversationsResponse,
-  CountResponse,
-  MarkReadResponse,
-  Message,
-  MessagesResponse,
-} from "@shared/types";
+import type { ConversationsResponse, CountResponse, MarkReadResponse, Message, MessagesResponse } from "@shared/types";
 import { apiFetch } from "../../../shared/api/authenticatedFetch";
 
 /** DMs (PLAN.md §3 "Messages"). Cursors are opaque; thread pages go back in time. */

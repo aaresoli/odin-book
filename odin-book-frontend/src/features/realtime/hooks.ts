@@ -63,7 +63,11 @@ export const usePresence = (userIds: readonly string[]): ReadonlySet<string> => 
       if (!current || !ids.includes(userId)) continue;
       const has = current.includes(userId);
       if (online && !has) queryClient.setQueryData<string[]>(queryKey, [...current, userId]);
-      if (!online && has) queryClient.setQueryData<string[]>(queryKey, current.filter((id) => id !== userId));
+      if (!online && has)
+        queryClient.setQueryData<string[]>(
+          queryKey,
+          current.filter((id) => id !== userId),
+        );
     }
   });
 

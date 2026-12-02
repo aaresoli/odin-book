@@ -127,9 +127,7 @@ export default function Notifications() {
     <div>
       <Tabs.Root
         value={tab}
-        onValueChange={(value) =>
-          setSearchParams(value === "mentions" ? { tab: "mentions" } : {}, { replace: true })
-        }
+        onValueChange={(value) => setSearchParams(value === "mentions" ? { tab: "mentions" } : {}, { replace: true })}
       >
         <div className="sticky top-0 z-10 border-b border-border bg-black/80 backdrop-blur-md">
           <div className="flex h-[53px] items-center justify-between px-4">

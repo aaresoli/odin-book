@@ -259,7 +259,9 @@ export default function Explore() {
       ) : (
         <>
           {urlQuery.length > 0 && (
-            <p className="px-4 pt-3 text-sm text-muted">Type at least {MIN_SEARCH_QUERY_LENGTH} characters to search.</p>
+            <p className="px-4 pt-3 text-sm text-muted">
+              Type at least {MIN_SEARCH_QUERY_LENGTH} characters to search.
+            </p>
           )}
           <Trends />
           <Suggestions />

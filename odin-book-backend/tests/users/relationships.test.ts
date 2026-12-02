@@ -12,8 +12,7 @@ const put = (actor: TestUser, path: string) => api().put(path).set(authHeader(ac
 const del = (actor: TestUser, path: string) => api().delete(path).set(authHeader(actor.token));
 const post = (actor: TestUser, path: string) => api().post(path).set(authHeader(actor.token));
 
-const follows = (a: string, b: string) =>
-  prisma.follows.count({ where: { followerId: a, followingId: b } });
+const follows = (a: string, b: string) => prisma.follows.count({ where: { followerId: a, followingId: b } });
 
 describe("PUT/DELETE /api/user/:id/follow", () => {
   it("is idempotent and returns the resulting state", async () => {
@@ -34,9 +33,7 @@ describe("PUT/DELETE /api/user/:id/follow", () => {
 
   it("survives parallel requests without errors or duplicates", async () => {
     const [a, b] = await Promise.all([createTestUser(), createTestUser()]);
-    const results = await Promise.all(
-      Array.from({ length: 8 }, () => put(a, `/api/user/${b.id}/follow`)),
-    );
+    const results = await Promise.all(Array.from({ length: 8 }, () => put(a, `/api/user/${b.id}/follow`)));
     expect(results.map((r) => r.status)).toEqual(Array(8).fill(200));
     expect(await follows(a.id, b.id)).toBe(1);
     expect(await prisma.notification.count({ where: { userId: b.id, type: "FOLLOW" } })).toBe(1);
@@ -58,9 +55,7 @@ describe("PUT/DELETE /api/user/:id/follow", () => {
       const notification = await prisma.notification.findFirstOrThrow({
         where: { userId: b.id, type: "FOLLOW", relatedUserId: a.id },
       });
-      expect(events).toEqual([
-        { event: "notification", payload: { notificationId: notification.id, type: "FOLLOW" } },
-      ]);
+      expect(events).toEqual([{ event: "notification", payload: { notificationId: notification.id, type: "FOLLOW" } }]);
 
       // Unfollow removes the notification; following again within the window does not re-notify.
       await del(a, `/api/user/${b.id}/follow`);
@@ -182,9 +177,7 @@ describe("POST /api/user/:id/report", () => {
     const res = await post(a, `/api/user/${b.id}/report`).send({ reason: "Spam account" });
     expect(res.status).toBe(201);
     expect(res.body).toEqual({ success: true });
-    const parallel = await Promise.all(
-      Array.from({ length: 4 }, () => post(a, `/api/user/${b.id}/report`).send({})),
-    );
+    const parallel = await Promise.all(Array.from({ length: 4 }, () => post(a, `/api/user/${b.id}/report`).send({})));
     expect(parallel.every((r) => r.status === 201)).toBe(true);
     expect(await prisma.report.count({ where: { reporterId: a.id, targetUserId: b.id } })).toBe(1);
 

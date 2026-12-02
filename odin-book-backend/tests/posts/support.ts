@@ -30,8 +30,7 @@ export const post = async (user: TestUser, body: Record<string, unknown>) => {
 
 export const block = (blockerId: string, blockedUserId: string) =>
   prisma.block.create({ data: { blockerId, blockedUserId } });
-export const mute = (muterId: string, mutedUserId: string) =>
-  prisma.mute.create({ data: { muterId, mutedUserId } });
+export const mute = (muterId: string, mutedUserId: string) => prisma.mute.create({ data: { muterId, mutedUserId } });
 export const follow = (followerId: string, followingId: string) =>
   prisma.follows.create({ data: { followerId, followingId } });
 

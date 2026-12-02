@@ -55,10 +55,7 @@ const router = createBrowserRouter(
           <Route path="messages/:handle" element={renderLazy(Messages)} />
           <Route path="settings" element={renderLazy(Settings)} />
           <Route path="tag/:tag" element={renderLazy(HashtagFeed)} />
-          <Route
-            path=":handler/status/:postId"
-            element={renderLazy(PostView)}
-          />
+          <Route path=":handler/status/:postId" element={renderLazy(PostView)} />
           <Route path=":handler/followers" element={renderLazy(FollowList)} />
           <Route path=":handler/following" element={renderLazy(FollowList)} />
           <Route path=":handler" element={renderLazy(Profile)} />

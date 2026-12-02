@@ -97,10 +97,7 @@ describe("GET /api/messages/conversations", () => {
 
     const first = await get(me, "/api/messages/conversations?limit=2");
     expect(first.status).toBe(200);
-    expect(first.body.conversations.map((c: { user: { id: string } }) => c.user.id)).toEqual([
-      quiet.id,
-      outgoing.id,
-    ]);
+    expect(first.body.conversations.map((c: { user: { id: string } }) => c.user.id)).toEqual([quiet.id, outgoing.id]);
     expect(first.body.conversations[0]).toMatchObject({
       user: { id: quiet.id, handler: quiet.handler },
       lastMessage: { content: "quiet", senderId: quiet.id },
@@ -109,10 +106,7 @@ describe("GET /api/messages/conversations", () => {
     expect(first.body.conversations[1]).toMatchObject({ lastMessage: { content: "sent" }, unreadCount: 0 });
 
     const second = await get(me, `/api/messages/conversations?limit=2&cursor=${first.body.nextCursor}`);
-    expect(second.body.conversations.map((c: { user: { id: string } }) => c.user.id)).toEqual([
-      chatty.id,
-      old.id,
-    ]);
+    expect(second.body.conversations.map((c: { user: { id: string } }) => c.user.id)).toEqual([chatty.id, old.id]);
     expect(second.body.conversations[0]).toMatchObject({
       lastMessage: { content: "chatty 319" },
       unreadCount: 10, // even indexes from 300..318 were sent by chatty and are unread
@@ -146,10 +140,7 @@ describe("GET /api/messages/:userId", () => {
     const pages: string[][] = [];
     let cursor: string | null = null;
     do {
-      const res: request.Response = await get(
-        a,
-        `/api/messages/${b.id}?limit=7${cursor ? `&cursor=${cursor}` : ""}`,
-      );
+      const res: request.Response = await get(a, `/api/messages/${b.id}?limit=7${cursor ? `&cursor=${cursor}` : ""}`);
       expect(res.status).toBe(200);
       const times = res.body.messages.map((m: { createdAt: string }) => m.createdAt);
       expect([...times].sort()).toEqual(times); // ascending within a page
@@ -181,9 +172,7 @@ describe("POST /api/messages/:userId/read", () => {
     const res = await post(b, `/api/messages/${a.id}/read`);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ success: true, readAt: expect.any(String) });
-    expect(events).toEqual([
-      { event: "message:read", payload: { fromUserId: b.id, readAt: res.body.readAt } },
-    ]);
+    expect(events).toEqual([{ event: "message:read", payload: { fromUserId: b.id, readAt: res.body.readAt } }]);
     expect(await prisma.message.count({ where: { recipientId: b.id, isRead: false } })).toBe(0);
     // b's own message to a is untouched.
     expect(await prisma.message.count({ where: { recipientId: a.id, isRead: false } })).toBe(1);

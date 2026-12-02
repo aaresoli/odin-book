@@ -1,6 +1,13 @@
 import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
-import { CLOUDINARY_ENV, api, authHeader, createTestUser, disableCloudinary, enableCloudinary } from "../posts/support.js";
+import {
+  CLOUDINARY_ENV,
+  api,
+  authHeader,
+  createTestUser,
+  disableCloudinary,
+  enableCloudinary,
+} from "../posts/support.js";
 
 /** Cloudinary's documented signature: sha1 of sorted `k=v` pairs joined by `&`, plus the secret. */
 const expectedSignature = (fields: Record<string, string>) => {
@@ -9,7 +16,9 @@ const expectedSignature = (fields: Record<string, string>) => {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, value]) => `${key}=${value}`)
     .join("&");
-  return createHash("sha1").update(signed + CLOUDINARY_ENV.CLOUDINARY_API_SECRET).digest("hex");
+  return createHash("sha1")
+    .update(signed + CLOUDINARY_ENV.CLOUDINARY_API_SECRET)
+    .digest("hex");
 };
 
 afterEach(disableCloudinary);

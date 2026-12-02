@@ -23,7 +23,11 @@ const UserAvatar = ({ user, size = 40, className, alt = "" }: UserAvatarProps) =
       style={{ width: size, height: size }}
     />
   ) : (
-    <span className={cn("inline-flex shrink-0", className)} role={alt ? "img" : undefined} aria-label={alt || undefined}>
+    <span
+      className={cn("inline-flex shrink-0", className)}
+      role={alt ? "img" : undefined}
+      aria-label={alt || undefined}
+    >
       <AvatarIcon size={size} />
     </span>
   );

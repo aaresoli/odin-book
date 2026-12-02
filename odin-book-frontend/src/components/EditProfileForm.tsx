@@ -219,8 +219,8 @@ const EditProfileDialog = ({ user, open, onOpenChange }: EditProfileFormProps & 
           {isDemo && (
             <p className="mb-3 flex items-start gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-muted">
               <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
-              The demo account is shared, so its profile can&apos;t be edited. Create your own account to
-              customise yours.
+              The demo account is shared, so its profile can&apos;t be edited. Create your own account to customise
+              yours.
             </p>
           )}
           <fieldset disabled={busy || isDemo} className="min-w-0">

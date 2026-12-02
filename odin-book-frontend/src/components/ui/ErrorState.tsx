@@ -46,11 +46,11 @@ export const ErrorState = ({
   }
 
   return (
-    <div
-      role="alert"
-      className={cn("mx-auto flex max-w-sm flex-col items-center px-6 py-12 text-center", className)}
-    >
-      <div aria-hidden="true" className="mb-4 grid h-14 w-14 place-items-center rounded-full bg-danger-soft text-danger">
+    <div role="alert" className={cn("mx-auto flex max-w-sm flex-col items-center px-6 py-12 text-center", className)}>
+      <div
+        aria-hidden="true"
+        className="mb-4 grid h-14 w-14 place-items-center rounded-full bg-danger-soft text-danger"
+      >
         <AlertCircle size={26} />
       </div>
       <h2 className="text-xl font-bold text-fg">{title}</h2>

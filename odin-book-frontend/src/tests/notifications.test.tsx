@@ -12,8 +12,16 @@ import { makeNotification, otherUser } from "./mocks/socialHandlers";
 
 const page = (overrides: Partial<NotificationsResponse> = {}): NotificationsResponse => ({
   notifications: [
-    makeNotification({ id: "n1", type: "QUOTE", post: { id: "q1", content: "Worth a read", authorHandler: otherUser.handler } }),
-    makeNotification({ id: "n2", type: "LIKE", post: { id: "p1", content: "My post", authorHandler: regularUser.handler } }),
+    makeNotification({
+      id: "n1",
+      type: "QUOTE",
+      post: { id: "q1", content: "Worth a read", authorHandler: otherUser.handler },
+    }),
+    makeNotification({
+      id: "n2",
+      type: "LIKE",
+      post: { id: "p1", content: "My post", authorHandler: regularUser.handler },
+    }),
     makeNotification({ id: "n3", type: "FOLLOW", post: null, isRead: true }),
   ],
   nextCursor: null,
@@ -34,7 +42,10 @@ describe("Notifications", () => {
     const quote = await screen.findByRole("link", { name: /Grace Hopper quoted your post/ });
     expect(quote).toHaveAttribute("href", "/grace/status/q1");
     expect(quote).toHaveTextContent("Worth a read");
-    expect(screen.getByRole("link", { name: /Grace Hopper liked your post/ })).toHaveAttribute("href", "/ada/status/p1");
+    expect(screen.getByRole("link", { name: /Grace Hopper liked your post/ })).toHaveAttribute(
+      "href",
+      "/ada/status/p1",
+    );
     expect(screen.getByRole("link", { name: /Grace Hopper followed you/ })).toHaveAttribute("href", "/grace");
     expect(screen.queryByText("stale server text")).not.toBeInTheDocument();
   });

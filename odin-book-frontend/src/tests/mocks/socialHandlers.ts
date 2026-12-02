@@ -70,7 +70,9 @@ export const makeMessage = (overrides: Partial<Message> & Pick<Message, "id">): 
   ...overrides,
 });
 
-export const makeNotification = (overrides: Partial<Notification> & Pick<Notification, "id" | "type">): Notification => ({
+export const makeNotification = (
+  overrides: Partial<Notification> & Pick<Notification, "id" | "type">,
+): Notification => ({
   isRead: false,
   createdAt: "2026-11-30T10:00:00.000Z",
   actor: { ...otherUser },

@@ -57,12 +57,10 @@ export class ApiError extends Error {
 export const isApiError = (error: unknown): error is ApiError => error instanceof ApiError;
 
 /** 401: missing/invalid/expired/revoked session. */
-export const isUnauthorizedError = (error: unknown): boolean =>
-  isApiError(error) && error.status === 401;
+export const isUnauthorizedError = (error: unknown): boolean => isApiError(error) && error.status === 401;
 
 export const isAbortError = (error: unknown): boolean =>
-  (isApiError(error) && error.code === "aborted") ||
-  (error instanceof DOMException && error.name === "AbortError");
+  (isApiError(error) && error.code === "aborted") || (error instanceof DOMException && error.name === "AbortError");
 
 /** HTTP status → default code, for error bodies that aren't the API envelope (proxies, 502 pages). */
 export const codeForStatus = (status: number): ApiErrorCode => {

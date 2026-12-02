@@ -1,11 +1,7 @@
 import bcrypt from "bcrypt";
 import type { Request, Response } from "express";
 import type { z } from "zod";
-import {
-  changePasswordSchema,
-  loginSchema,
-  registerSchema,
-} from "../../../../shared/schemas/auth.js";
+import { changePasswordSchema, loginSchema, registerSchema } from "../../../../shared/schemas/auth.js";
 import prisma from "../../db/prisma.js";
 import { AppError } from "../../lib/AppError.js";
 import logger from "../../lib/logger.js";
@@ -47,9 +43,7 @@ export type AuthUserResponse = {
 };
 
 /** The public `AuthUser` shape (PLAN §3). */
-export const toAuthUser = (
-  user: Pick<AuthUserPayload, keyof AuthUserResponse>,
-): AuthUserResponse => ({
+export const toAuthUser = (user: Pick<AuthUserPayload, keyof AuthUserResponse>): AuthUserResponse => ({
   id: user.id,
   email: user.email,
   username: user.username,

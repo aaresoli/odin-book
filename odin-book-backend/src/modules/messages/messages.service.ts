@@ -76,9 +76,7 @@ export async function listConversations(
 ): Promise<{ conversations: Conversation[]; nextCursor: string | null }> {
   const after = decodeDateIdCursor(cursor);
 
-  const rows = await prisma.$queryRaw<
-    { other: string; id: string; createdAt: Date; unread: number }[]
-  >`
+  const rows = await prisma.$queryRaw<{ other: string; id: string; createdAt: Date; unread: number }[]>`
     WITH latest AS (
       SELECT DISTINCT ON (t.other) t.other, t."id", t."createdAt"
       FROM (
@@ -101,9 +99,7 @@ export async function listConversations(
     ORDER BY l."createdAt" DESC, l."id" DESC
     LIMIT ${limit + 1}`;
 
-  const page = sliceWithCursor(rows, limit, (r) =>
-    encodeDateIdCursor({ date: r.createdAt, id: r.id }),
-  );
+  const page = sliceWithCursor(rows, limit, (r) => encodeDateIdCursor({ date: r.createdAt, id: r.id }));
 
   const messages = await prisma.message.findMany({
     where: { id: { in: page.items.map((r) => r.id) } },
@@ -162,17 +158,11 @@ export async function getThread(
     select: messageSelect,
   });
 
-  const page = sliceWithCursor(rows, limit, (m) =>
-    encodeDateIdCursor({ date: m.createdAt, id: m.id }),
-  );
+  const page = sliceWithCursor(rows, limit, (m) => encodeDateIdCursor({ date: m.createdAt, id: m.id }));
   return { messages: [...page.items].reverse().map(toMessage), nextCursor: page.nextCursor };
 }
 
-export async function sendMessage(
-  senderId: string,
-  recipientId: string,
-  content: string,
-): Promise<Message> {
+export async function sendMessage(senderId: string, recipientId: string, content: string): Promise<Message> {
   assertNotSelf(senderId, recipientId);
   await assertCanInteract(senderId, recipientId);
 

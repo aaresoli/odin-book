@@ -28,11 +28,11 @@ After seeding, sign in as the read-only demo account `demo@example.com` / `12345
 
 The backend test suite **TRUNCATEs every table** before each test. Never point it at your dev database.
 
-| Purpose | Database | Used by |
-|---|---|---|
-| Development | `odin_book` | `npm run dev`, `npm run db:seed` (via `odin-book-backend/.env`) |
-| Backend tests | `odin_book_test` | `npm test` in `odin-book-backend` |
-| E2E | `odin_book_e2e` (any disposable DB) | the API started by Playwright |
+| Purpose       | Database                            | Used by                                                         |
+| ------------- | ----------------------------------- | --------------------------------------------------------------- |
+| Development   | `odin_book`                         | `npm run dev`, `npm run db:seed` (via `odin-book-backend/.env`) |
+| Backend tests | `odin_book_test`                    | `npm test` in `odin-book-backend`                               |
+| E2E           | `odin_book_e2e` (any disposable DB) | the API started by Playwright                                   |
 
 The test databases are created on first use: the test setup runs `prisma migrate deploy`, which creates a missing database.
 
@@ -79,12 +79,12 @@ npm run e2e          # Playwright starts `npm start` (API, RATE_LIMITS=off) and 
 
 Variables (all optional):
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `E2E_BASE_URL` | `http://localhost:4173` | where the SPA is served |
-| `E2E_API_URL` | `http://localhost:3000` | API origin the SPA was built with (`VITE_API_URL`) |
-| `E2E_TOKEN_KEY` | `odin_book_token` | localStorage key (`VITE_TOKEN`) |
-| `E2E_WEB_SERVER` | `all` | `all`: start API + `vite preview`; `api`: API only (SPA served elsewhere, e.g. the nginx image); `off`: start nothing (e.g. against `npm run dev` with `E2E_BASE_URL=http://localhost:5173`) |
+| Variable         | Default                 | Meaning                                                                                                                                                                                      |
+| ---------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `E2E_BASE_URL`   | `http://localhost:4173` | where the SPA is served                                                                                                                                                                      |
+| `E2E_API_URL`    | `http://localhost:3000` | API origin the SPA was built with (`VITE_API_URL`)                                                                                                                                           |
+| `E2E_TOKEN_KEY`  | `odin_book_token`       | localStorage key (`VITE_TOKEN`)                                                                                                                                                              |
+| `E2E_WEB_SERVER` | `all`                   | `all`: start API + `vite preview`; `api`: API only (SPA served elsewhere, e.g. the nginx image); `off`: start nothing (e.g. against `npm run dev` with `E2E_BASE_URL=http://localhost:5173`) |
 
 To test the real nginx image with its CSP, as CI does:
 
@@ -97,6 +97,7 @@ CLIENT_URL=http://localhost:8080 E2E_WEB_SERVER=api E2E_BASE_URL=http://localhos
 Locally an already-running server on the same port is reused. Reports: `npm --prefix e2e run report`.
 
 Writing specs:
+
 - Import `test`/`expect` from `support/fixtures` (this gives you the logged-in `account`, page objects and the CSP guard).
 - Register any extra users with `registerAccount()`, and use a dedicated account when a test changes global state for that user (password, unread counts).
 - Keep selectors in `support/pages.ts`.
@@ -120,27 +121,27 @@ The same `E2E_*` variables apply (e.g. `E2E_WEB_SERVER=off` against servers you 
 
 ## Troubleshooting
 
-| Symptom | Fix |
-|---|---|
-| `npm run db:up` fails: port 5432/6379 already in use | Another Postgres/Redis is running. Stop it, or point `DATABASE_URL`/`REDIS_URL` at it |
-| `@prisma/client did not initialize` or type errors after a pull | `npx prisma generate` in `odin-book-backend` (and `npx prisma migrate deploy` for new migrations) |
-| The browser console shows CORS errors | `CLIENT_URL` in the backend `.env` must list the SPA origin exactly (e.g. `http://localhost:5173`) |
-| `429 rate_limited` during e2e or scripted runs | Start the API with `RATE_LIMITS=off` (ignored in production); Playwright's `webServer` does this |
-| "Photo and video uploads are unavailable right now" | Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` |
-| No GIF button | Set `VITE_GIPHY_API_KEY` and rebuild/restart Vite |
-| Live updates don't arrive | Check the network tab for `/api/realtime/stream`. `VITE_API_URL` must be the API origin as the browser sees it, and multi-instance setups need `REDIS_URL` |
+| Symptom                                                         | Fix                                                                                                                                                        |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run db:up` fails: port 5432/6379 already in use            | Another Postgres/Redis is running. Stop it, or point `DATABASE_URL`/`REDIS_URL` at it                                                                      |
+| `@prisma/client did not initialize` or type errors after a pull | `npx prisma generate` in `odin-book-backend` (and `npx prisma migrate deploy` for new migrations)                                                          |
+| The browser console shows CORS errors                           | `CLIENT_URL` in the backend `.env` must list the SPA origin exactly (e.g. `http://localhost:5173`)                                                         |
+| `429 rate_limited` during e2e or scripted runs                  | Start the API with `RATE_LIMITS=off` (ignored in production); Playwright's `webServer` does this                                                           |
+| "Photo and video uploads are unavailable right now"             | Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET`                                                                              |
+| No GIF button                                                   | Set `VITE_GIPHY_API_KEY` and rebuild/restart Vite                                                                                                          |
+| Live updates don't arrive                                       | Check the network tab for `/api/realtime/stream`. `VITE_API_URL` must be the API origin as the browser sees it, and multi-instance setups need `REDIS_URL` |
 
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests (superseded PR runs are cancelled):
 
-| Job | What it checks |
-|---|---|
-| `backend` | `npm ci`, prisma generate, typecheck, tests (Postgres service), `tsc` build, **migration drift** (`prisma migrate diff --from-migrations … --to-schema-datamodel … --exit-code` with a shadow DB), `npm audit --omit=dev` (report only) |
-| `frontend` | lint, typecheck, tests, production build, CSP sync check (`npm run check:csp`), `npm audit --omit=dev` (report only) |
-| `docker` | builds both images; runs the API release command, boots the API (health, non-root, demo login) and nginx (CSP header, caching, SPA fallback, 404 for missing assets, non-root) |
-| `e2e` | after backend + frontend: built API (via Playwright `webServer`, `RATE_LIMITS=off`) + the nginx image, Chromium; uploads the HTML report and traces on failure |
-| `dependency-review` | PRs only: fails on newly added high-severity vulnerable dependencies |
+| Job                 | What it checks                                                                                                                                                                                                                          |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `backend`           | `npm ci`, prisma generate, typecheck, tests (Postgres service), `tsc` build, **migration drift** (`prisma migrate diff --from-migrations … --to-schema-datamodel … --exit-code` with a shadow DB), `npm audit --omit=dev` (report only) |
+| `frontend`          | lint, typecheck, tests, production build, CSP sync check (`npm run check:csp`), `npm audit --omit=dev` (report only)                                                                                                                    |
+| `docker`            | builds both images; runs the API release command, boots the API (health, non-root, demo login) and nginx (CSP header, caching, SPA fallback, 404 for missing assets, non-root)                                                          |
+| `e2e`               | after backend + frontend: built API (via Playwright `webServer`, `RATE_LIMITS=off`) + the nginx image, Chromium; uploads the HTML report and traces on failure                                                                          |
+| `dependency-review` | PRs only: fails on newly added high-severity vulnerable dependencies                                                                                                                                                                    |
 
 Actions are pinned to commit SHAs; Dependabot (`.github/dependabot.yml`) proposes grouped updates for the npm packages, GitHub Actions and Docker base images.
 

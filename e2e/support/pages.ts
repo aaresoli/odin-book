@@ -57,9 +57,7 @@ export class Composer {
     const page = this.form.page();
     await this.textbox.fill(content);
     const created = page.waitForResponse(
-      (res) =>
-        new URL(res.url()).pathname === "/api/post" &&
-        res.request().method() === "POST",
+      (res) => new URL(res.url()).pathname === "/api/post" && res.request().method() === "POST",
     );
     await this.form.getByRole("button", { name: /^(post|reply)$/i }).click();
     const response = await created;
@@ -107,9 +105,7 @@ export class PostPage {
   }
 
   replyComposer() {
-    return new Composer(
-      this.page.getByPlaceholder("Post your reply").locator("xpath=ancestor::form"),
-    );
+    return new Composer(this.page.getByPlaceholder("Post your reply").locator("xpath=ancestor::form"));
   }
 
   async edit(newContent: string) {

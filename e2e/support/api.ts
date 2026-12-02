@@ -91,11 +91,7 @@ export async function createPostViaApi(account: TestAccount, content: string) {
   }
 }
 
-export async function sendMessageViaApi(
-  from: TestAccount,
-  to: TestAccount,
-  content: string,
-) {
+export async function sendMessageViaApi(from: TestAccount, to: TestAccount, content: string) {
   const api = await newApiContext(from.token);
   try {
     const res = await api.post(`/api/messages/${to.id}`, { data: { content } });
@@ -106,10 +102,7 @@ export async function sendMessageViaApi(
 }
 
 /** Runs `fn` with an API request context authenticated as `account` (or anonymous). */
-export async function withApi<T>(
-  account: TestAccount | null,
-  fn: (api: APIRequestContext) => Promise<T>,
-): Promise<T> {
+export async function withApi<T>(account: TestAccount | null, fn: (api: APIRequestContext) => Promise<T>): Promise<T> {
   const api = await newApiContext(account?.token);
   try {
     return await fn(api);

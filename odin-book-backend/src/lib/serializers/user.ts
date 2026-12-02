@@ -17,11 +17,7 @@
  *   res.json(await getProfileUserByHandler(req.user.id, handle)); // 404 when missing
  */
 import type { Prisma } from "@prisma/client";
-import type {
-  ProfileUser,
-  PublicUserSummary,
-  UserListItem,
-} from "../../../../shared/types.js";
+import type { ProfileUser, PublicUserSummary, UserListItem } from "../../../../shared/types.js";
 import prisma from "../../db/prisma.js";
 import { AppError } from "../AppError.js";
 import { getRelationship, getRelationships, type Db } from "../relationships.js";
@@ -66,10 +62,7 @@ export interface FollowCounts {
 }
 
 /** Follower/following counts for each id (missing ids → zeros). 2 indexed queries. */
-export async function getFollowCounts(
-  userIds: readonly string[],
-  db: Db = prisma,
-): Promise<Map<string, FollowCounts>> {
+export async function getFollowCounts(userIds: readonly string[], db: Db = prisma): Promise<Map<string, FollowCounts>> {
   const ids = [...new Set(userIds)];
   const counts = new Map<string, FollowCounts>(ids.map((id) => [id, { followers: 0, following: 0 }]));
   if (ids.length === 0) return counts;
@@ -113,10 +106,7 @@ export async function toUserListItems(
 ): Promise<UserListItem[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((row) => row.id);
-  const [counts, relationships] = await Promise.all([
-    getFollowCounts(ids, db),
-    getRelationships(viewerId, ids, db),
-  ]);
+  const [counts, relationships] = await Promise.all([getFollowCounts(ids, db), getRelationships(viewerId, ids, db)]);
 
   return rows.map((row) => {
     const relationship = relationships.get(row.id);
@@ -136,11 +126,7 @@ export async function toUserListItems(
  * (counts + full viewer relationship + legacy viewer-only arrays).
  * Callers decide what to hide when `relationship.blocking`/`blockedBy` is set.
  */
-export async function toProfileUser(
-  viewerId: string,
-  row: ProfileUserRow,
-  db: Db = prisma,
-): Promise<ProfileUser> {
+export async function toProfileUser(viewerId: string, row: ProfileUserRow, db: Db = prisma): Promise<ProfileUser> {
   const [counts, relationship, posts] = await Promise.all([
     getFollowCounts([row.id], db),
     getRelationship(viewerId, row.id, db),

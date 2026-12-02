@@ -21,8 +21,7 @@ type PostsInfinite = InfiniteData<PostsPage>;
 
 export type PostUpdater = (post: Post) => Post;
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
 
 export const isPost = (value: unknown): value is Post =>
   isObject(value) && typeof value.id === "string" && "author" in value && "_count" in value;

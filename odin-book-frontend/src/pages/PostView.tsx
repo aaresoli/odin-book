@@ -123,7 +123,12 @@ const FocalThread = ({ post, isAuthor, onOpenSheet, onDeleted }: FocalThreadProp
       <section aria-label="Post activity" className="grid grid-cols-2 gap-2 border-b border-border p-4 sm:grid-cols-4">
         <Stat icon={<BarChart3 size={14} />} label="Views" value={post.viewCount} />
         <Stat icon={<Heart size={14} />} label="Likes" value={post._count.likes} onClick={() => onOpenSheet("likes")} />
-        <Stat icon={<Repeat2 size={14} />} label="Reposts" value={post._count.reposts} onClick={() => onOpenSheet("reposts")} />
+        <Stat
+          icon={<Repeat2 size={14} />}
+          label="Reposts"
+          value={post._count.reposts}
+          onClick={() => onOpenSheet("reposts")}
+        />
         <Stat icon={<Bookmark size={14} />} label="Bookmarks" value={post._count.bookmarks} />
       </section>
     )}
@@ -151,11 +156,7 @@ const Stat = ({ icon, label, value, onClick }: StatProps) => {
   );
   const classes = "rounded-2xl border border-border px-3 py-2.5 text-left";
   return onClick ? (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`${classes} transition-colors hover:bg-surface-hover`}
-    >
+    <button type="button" onClick={onClick} className={`${classes} transition-colors hover:bg-surface-hover`}>
       {content}
     </button>
   ) : (

@@ -27,9 +27,9 @@ describe("shared schemas (contract v2)", () => {
     expect(createPostSchema.safeParse({ media: [media] }).success).toBe(true);
     expect(createPostSchema.safeParse({ media: [{ ...media, type: "GIF" }] }).success).toBe(false);
     expect(createPostSchema.safeParse({ media: [{ ...media, alt: "a".repeat(1001) }] }).success).toBe(false);
-    expect(
-      createPostSchema.safeParse({ gif: { url: "https://media.giphy.com/media/x/giphy.gif" } }).success,
-    ).toBe(true);
+    expect(createPostSchema.safeParse({ gif: { url: "https://media.giphy.com/media/x/giphy.gif" } }).success).toBe(
+      true,
+    );
     for (const url of ["https://evil.com/x.gif", "http://media.giphy.com/x.gif", "https://giphy.com.evil.io/x"]) {
       expect(createPostSchema.safeParse({ gif: { url } }).success).toBe(false);
     }

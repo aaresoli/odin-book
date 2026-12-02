@@ -55,10 +55,7 @@ const PostMenu = ({ post, isOwn, onDeleted }: PostMenuProps) => {
                   <Pencil size={18} aria-hidden="true" />
                   Edit post
                 </DropdownMenu.Item>
-                <DropdownMenu.Item
-                  className={`${menuItemClass} text-danger`}
-                  onSelect={() => setDialog("delete")}
-                >
+                <DropdownMenu.Item className={`${menuItemClass} text-danger`} onSelect={() => setDialog("delete")}>
                   <Trash2 size={18} aria-hidden="true" />
                   Delete post
                 </DropdownMenu.Item>
@@ -77,9 +74,7 @@ const PostMenu = ({ post, isOwn, onDeleted }: PostMenuProps) => {
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
 
-      {dialog === "edit" && (
-        <EditPostDialog post={post} open onOpenChange={close} returnFocusRef={triggerRef} />
-      )}
+      {dialog === "edit" && <EditPostDialog post={post} open onOpenChange={close} returnFocusRef={triggerRef} />}
       {dialog === "report" && (
         <ReportPostDialog postId={post.id} open onOpenChange={close} returnFocusRef={triggerRef} />
       )}

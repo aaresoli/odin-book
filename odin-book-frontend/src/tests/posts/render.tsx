@@ -14,7 +14,11 @@ export const LocationProbe = () => {
 /** Renders `ui` at `path` with query client, router, composer provider and the global composer. */
 export const renderPosts = (
   ui: ReactElement,
-  { path = "/", route = "*", queryClient = createTestQueryClient() }: { path?: string; route?: string; queryClient?: QueryClient } = {},
+  {
+    path = "/",
+    route = "*",
+    queryClient = createTestQueryClient(),
+  }: { path?: string; route?: string; queryClient?: QueryClient } = {},
 ) => {
   const result = render(
     <QueryClientProvider client={queryClient}>

@@ -21,12 +21,7 @@ import {
  * refreshed every 20 s, so a crashed instance's entries expire on their own.
  */
 
-export type RealtimeEvent =
-  | "notification"
-  | "message"
-  | "message:read"
-  | "message:typing"
-  | "presence";
+export type RealtimeEvent = "notification" | "message" | "message:read" | "message:typing" | "presence";
 
 export interface RealtimeMessage<T = unknown> {
   event: RealtimeEvent;
@@ -81,11 +76,7 @@ const ensureSubscription = () => {
   subscribePattern();
 };
 
-export const publishRealtimeEvent = async <T>(
-  userId: string,
-  event: RealtimeEvent,
-  payload: T,
-): Promise<void> => {
+export const publishRealtimeEvent = async <T>(userId: string, event: RealtimeEvent, payload: T): Promise<void> => {
   const message: RealtimeMessage<T> = { event, payload };
   const client = getReadyCommandClient();
   if (client && getSubscriberClient()?.isReady) {
@@ -100,11 +91,7 @@ export const publishRealtimeEvent = async <T>(
 };
 
 /** Publishes the same event to several users. Never throws. */
-export const publishToUsers = async <T>(
-  userIds: Iterable<string>,
-  event: RealtimeEvent,
-  payload: T,
-): Promise<void> => {
+export const publishToUsers = async <T>(userIds: Iterable<string>, event: RealtimeEvent, payload: T): Promise<void> => {
   await Promise.all([...new Set(userIds)].map((id) => publishRealtimeEvent(id, event, payload)));
 };
 

@@ -41,11 +41,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       className={buttonClasses({ variant, size, block, className })}
       {...rest}
     >
-      {loading ? (
-        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-      ) : (
-        leadingIcon
-      )}
+      {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : leadingIcon}
       {loading && loadingText ? loadingText : children}
     </button>
   ),

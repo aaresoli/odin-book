@@ -24,12 +24,7 @@ export class AppError extends Error {
   /** Extra response headers (e.g. `Retry-After`). */
   headers?: Record<string, string>;
 
-  constructor(
-    message: string,
-    status = 500,
-    code: ErrorCode | (string & {}) = "internal_error",
-    details?: unknown,
-  ) {
+  constructor(message: string, status = 500, code: ErrorCode | (string & {}) = "internal_error", details?: unknown) {
     super(message);
     this.name = "AppError";
     this.status = status;

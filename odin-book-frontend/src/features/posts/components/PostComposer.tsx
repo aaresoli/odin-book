@@ -253,7 +253,8 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
         });
       }
       if (accepted.length) setAttachments((current) => [...current, ...accepted]);
-      if (problems.length) toast.error(problems[0], problems.length > 1 ? { description: problems.slice(1).join(" ") } : undefined);
+      if (problems.length)
+        toast.error(problems[0], problems.length > 1 ? { description: problems.slice(1).join(" ") } : undefined);
       setError(null);
     };
 
@@ -323,7 +324,9 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
     return (
       <section
         className={cn(
-          containerClassName ?? className ?? (variant === "inline" ? "flex gap-3 border-b border-border px-4 pb-2 pt-3" : "flex gap-3"),
+          containerClassName ??
+            className ??
+            (variant === "inline" ? "flex gap-3 border-b border-border px-4 pb-2 pt-3" : "flex gap-3"),
         )}
       >
         {showAvatar && user && (
@@ -332,7 +335,12 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
           </div>
         )}
 
-        <form id={formId} onSubmit={handleSubmit} className="relative flex min-w-0 flex-1 flex-col" aria-busy={pending || undefined}>
+        <form
+          id={formId}
+          onSubmit={handleSubmit}
+          className="relative flex min-w-0 flex-1 flex-col"
+          aria-busy={pending || undefined}
+        >
           {variant === "modal" && replyTo && (
             <div className="mb-3 flex gap-2 text-[15px]">
               <div className="min-w-0">
@@ -340,7 +348,9 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
                   <span className="font-bold text-fg">{replyTo.author.username}</span>{" "}
                   <span className="text-muted">@{replyTo.author.handler}</span>
                 </p>
-                {replyTo.content && <p className="line-clamp-3 whitespace-pre-wrap break-words text-fg">{replyTo.content}</p>}
+                {replyTo.content && (
+                  <p className="line-clamp-3 whitespace-pre-wrap break-words text-fg">{replyTo.content}</p>
+                )}
               </div>
             </div>
           )}
@@ -366,14 +376,24 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
           />
 
           {attachments.length > 0 && (
-            <ul className={cn("mt-2 grid gap-2", attachments.length > 1 ? "grid-cols-2" : "grid-cols-1")} aria-label="Attached media">
+            <ul
+              className={cn("mt-2 grid gap-2", attachments.length > 1 ? "grid-cols-2" : "grid-cols-1")}
+              aria-label="Attached media"
+            >
               {attachments.map((item, index) => {
                 const fraction = progress[item.key];
                 const label = `${item.kind === "VIDEO" ? "Video" : "Image"} ${index + 1}`;
                 return (
                   <li key={item.key} className="relative overflow-hidden rounded-2xl border border-border bg-surface">
                     {item.kind === "VIDEO" ? (
-                      <video src={item.preview} className="max-h-[320px] w-full object-cover" muted playsInline controls aria-label={label} />
+                      <video
+                        src={item.preview}
+                        className="max-h-[320px] w-full object-cover"
+                        muted
+                        playsInline
+                        controls
+                        aria-label={label}
+                      />
                     ) : (
                       <img src={item.preview} alt={item.alt || label} className="max-h-[320px] w-full object-cover" />
                     )}
@@ -393,7 +413,11 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
                         onClick={() => setAltKey(item.key)}
                         disabled={pending}
                         className="absolute bottom-2 left-2 rounded-full bg-black/75 px-2.5 py-1 text-xs font-bold text-white hover:bg-black/90 disabled:opacity-60"
-                        aria-label={item.alt ? `Edit description for ${label.toLowerCase()}` : `Add description to ${label.toLowerCase()}`}
+                        aria-label={
+                          item.alt
+                            ? `Edit description for ${label.toLowerCase()}`
+                            : `Add description to ${label.toLowerCase()}`
+                        }
                       >
                         {item.alt ? "ALT ✓" : "+ ALT"}
                       </button>
@@ -575,7 +599,9 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
             attachment={editingAlt}
             onClose={() => setAltKey(null)}
             onSave={(alt) => {
-              setAttachments((current) => current.map((item) => (item.key === editingAlt.key ? { ...item, alt } : item)));
+              setAttachments((current) =>
+                current.map((item) => (item.key === editingAlt.key ? { ...item, alt } : item)),
+              );
               setAltKey(null);
             }}
           />

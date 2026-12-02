@@ -17,7 +17,11 @@ const MISSING = "00000000-0000-4000-8000-000000000000";
 describe("relationship helpers", () => {
   it("getRelationship reports every flag from the viewer's side", async () => {
     const [me, friend, muted, blocked, blocker] = await Promise.all([
-      makeUser(), makeUser(), makeUser(), makeUser(), makeUser(),
+      makeUser(),
+      makeUser(),
+      makeUser(),
+      makeUser(),
+      makeUser(),
     ]);
     await prisma.follows.createMany({
       data: [
@@ -34,7 +38,12 @@ describe("relationship helpers", () => {
     });
 
     expect(await getRelationship(me.id, friend.id)).toEqual({
-      isSelf: false, following: true, followedBy: true, muting: false, blocking: false, blockedBy: false,
+      isSelf: false,
+      following: true,
+      followedBy: true,
+      muting: false,
+      blocking: false,
+      blockedBy: false,
     });
     expect(await getRelationship(me.id, me.id)).toMatchObject({ isSelf: true, following: false });
     const map = await getRelationships(me.id, [muted.id, blocked.id, blocker.id, MISSING]);
@@ -62,7 +71,11 @@ describe("relationship helpers", () => {
 
   it("visibility filters hide deleted posts, blocks both ways and the viewer's mutes", async () => {
     const [me, friend, muted, blocked, blocker] = await Promise.all([
-      makeUser(), makeUser(), makeUser(), makeUser(), makeUser(),
+      makeUser(),
+      makeUser(),
+      makeUser(),
+      makeUser(),
+      makeUser(),
     ]);
     await prisma.mute.create({ data: { muterId: me.id, mutedUserId: muted.id } });
     await prisma.block.createMany({

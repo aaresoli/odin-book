@@ -48,7 +48,11 @@ describe("Profile", () => {
     expect(screen.getByRole("button", { name: "Follow @grace" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Message @grace" })).toHaveAttribute("href", "/messages/grace");
     const tabs = screen.getByRole("tablist");
-    expect(within(tabs).getAllByRole("tab").map((t) => t.textContent)).toEqual(["Posts", "Replies", "Media"]);
+    expect(
+      within(tabs)
+        .getAllByRole("tab")
+        .map((t) => t.textContent),
+    ).toEqual(["Posts", "Replies", "Media"]);
     expect(within(tabs).getByRole("tab", { name: "Posts" })).toHaveAttribute("aria-selected", "true");
     expect(await screen.findByText("@grace hasn't posted yet")).toBeInTheDocument();
   });
@@ -91,7 +95,9 @@ describe("Profile", () => {
     const { queryClient } = renderProfile();
     await user.click(await screen.findByRole("button", { name: "Follow @grace" }));
     await waitFor(() =>
-      expect(queryClient.getQueryData<ProfileUser>(queryKeys.users.profile("grace"))?.relationship.following).toBe(true),
+      expect(queryClient.getQueryData<ProfileUser>(queryKeys.users.profile("grace"))?.relationship.following).toBe(
+        true,
+      ),
     );
     expect(screen.getByRole("link", { name: /11 Followers/ })).toBeInTheDocument();
 
@@ -162,7 +168,9 @@ describe("Profile", () => {
     await user.click(await screen.findByRole("button", { name: "More actions for @grace" }));
     await user.click(await screen.findByRole("menuitem", { name: "Mute @grace" }));
     expect(await screen.findByText("You muted @grace")).toBeInTheDocument();
-    await waitFor(() => expect(toast).toHaveBeenCalledWith("Muted @grace", expect.objectContaining({ action: expect.anything() })));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith("Muted @grace", expect.objectContaining({ action: expect.anything() })),
+    );
     const options = vi.mocked(toast).mock.calls.find(([title]) => title === "Muted @grace")?.[1];
     const action = options?.action as { onClick: () => void } | undefined;
     action?.onClick();

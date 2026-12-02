@@ -76,7 +76,9 @@ describe("MessageThread", () => {
         return HttpResponse.json({ success: true, readAt: new Date().toISOString() });
       }),
     );
-    serveThread({ "": { messages: [makeMessage({ id: "m1", content: "unread hi", isRead: false })], nextCursor: null } });
+    serveThread({
+      "": { messages: [makeMessage({ id: "m1", content: "unread hi", isRead: false })], nextCursor: null },
+    });
     renderThread();
     await screen.findByText("unread hi");
     await waitFor(() => expect(reads).toBe(1));
@@ -107,7 +109,8 @@ describe("MessageThread", () => {
       http.post(apiPath(`/api/messages/${partner.id}`), async ({ request }) => {
         attempts += 1;
         lastBody = await request.json();
-        if (attempts === 1) return HttpResponse.json({ code: "internal_error", message: "Server down" }, { status: 500 });
+        if (attempts === 1)
+          return HttpResponse.json({ code: "internal_error", message: "Server down" }, { status: 500 });
         return HttpResponse.json(mine("srv-1", "hello\nthere"), { status: 201 });
       }),
     );
@@ -164,7 +167,14 @@ describe("MessageThread", () => {
     renderWithProviders(
       <MessageThread
         partner={partner}
-        relationship={{ isSelf: false, following: false, followedBy: false, muting: false, blocking: true, blockedBy: false }}
+        relationship={{
+          isSelf: false,
+          following: false,
+          followedBy: false,
+          muting: false,
+          blocking: true,
+          blockedBy: false,
+        }}
       />,
     );
     expect(await screen.findByText("This conversation isn't available")).toBeInTheDocument();

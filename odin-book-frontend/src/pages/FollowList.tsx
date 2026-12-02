@@ -54,7 +54,11 @@ export default function FollowList() {
       isApiError(query.error) && query.error.status === 404 ? (
         <EmptyState title="This account doesn't exist" description={`There's no one with the handle @${handler}.`} />
       ) : (
-        <ErrorState title="Couldn't load this list." onRetry={() => void query.refetch()} retrying={query.isRefetching} />
+        <ErrorState
+          title="Couldn't load this list."
+          onRetry={() => void query.refetch()}
+          retrying={query.isRefetching}
+        />
       );
   } else if (query.isPending) {
     body = <ListSkeleton />;

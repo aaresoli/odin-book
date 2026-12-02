@@ -180,4 +180,3 @@ const PostCard = ({ post, variant = "feed", onDeleted }: PostCardProps) => {
 };
 
 export default memo(PostCard);
-

@@ -29,13 +29,23 @@ const PostInteractorsSheet = ({ open, onOpenChange, postId, type }: PostInteract
         {query.isPending ? (
           <Spinner className="py-10" />
         ) : query.isError ? (
-          <ErrorState compact title="Couldn't load this list." onRetry={() => void query.refetch()} retrying={query.isRefetching} />
+          <ErrorState
+            compact
+            title="Couldn't load this list."
+            onRetry={() => void query.refetch()}
+            retrying={query.isRefetching}
+          />
         ) : (
           <>
             <UserList users={users} emptyText={type === "likes" ? "No likes yet" : "No reposts yet"} />
             {query.hasNextPage && (
               <div className="flex justify-center py-3">
-                <Button variant="secondary" size="sm" onClick={() => void query.fetchNextPage()} loading={query.isFetchingNextPage}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void query.fetchNextPage()}
+                  loading={query.isFetchingNextPage}
+                >
                   Show more
                 </Button>
               </div>

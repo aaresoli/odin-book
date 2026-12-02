@@ -93,9 +93,9 @@ describe("keyset where builders", () => {
       ids.push(post.id);
     }
 
-    const expected = (
-      await prisma.post.findMany({ orderBy: CREATED_AT_ID_DESC, select: { id: true } })
-    ).map((p) => p.id);
+    const expected = (await prisma.post.findMany({ orderBy: CREATED_AT_ID_DESC, select: { id: true } })).map(
+      (p) => p.id,
+    );
 
     const seenPrisma: string[] = [];
     const seenSql: string[] = [];

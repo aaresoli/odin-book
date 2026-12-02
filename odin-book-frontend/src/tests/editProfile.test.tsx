@@ -49,7 +49,14 @@ describe("EditProfileForm", () => {
     const signed: UploadSignResponse = {
       uploadUrl: UPLOAD_URL,
       resourceType: "image",
-      fields: { public_id: AVATAR_ID, timestamp: "1", signature: "sig", api_key: "key", overwrite: "false", allowed_formats: "png" },
+      fields: {
+        public_id: AVATAR_ID,
+        timestamp: "1",
+        signature: "sig",
+        api_key: "key",
+        overwrite: "false",
+        allowed_formats: "png",
+      },
     };
     let signBody: unknown;
     let uploaded: Record<string, FormDataEntryValue> = {};
@@ -65,7 +72,11 @@ describe("EditProfileForm", () => {
       }),
       http.patch(apiPath("/api/user/me"), async ({ request }) => {
         patchBody = await request.json();
-        return HttpResponse.json<AuthUser>({ ...regularUser, about: "New bio", avatar: "https://res.cloudinary.com/x.png" });
+        return HttpResponse.json<AuthUser>({
+          ...regularUser,
+          about: "New bio",
+          avatar: "https://res.cloudinary.com/x.png",
+        });
       }),
     );
     const user = userEvent.setup();
@@ -106,7 +117,9 @@ describe("EditProfileForm", () => {
       dialog.querySelectorAll<HTMLInputElement>('input[type="file"]')[1],
       new File(["x"], "notes.txt", { type: "text/plain" }),
     );
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("notes.txt: unsupported file type. Use JPG, PNG, WebP, GIF.");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "notes.txt: unsupported file type. Use JPG, PNG, WebP, GIF.",
+    );
   });
 
   it("asks before discarding unsaved edits", async () => {

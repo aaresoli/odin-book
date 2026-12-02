@@ -40,5 +40,11 @@ export async function getInteractors(
   const { items, nextCursor } = sliceWithCursor(rows, page.limit, (row) =>
     encodeDateIdCursor({ date: row.createdAt, id: row.userId }),
   );
-  return { users: await toUserListItems(viewerId, items.map((row) => row.user)), nextCursor };
+  return {
+    users: await toUserListItems(
+      viewerId,
+      items.map((row) => row.user),
+    ),
+    nextCursor,
+  };
 }

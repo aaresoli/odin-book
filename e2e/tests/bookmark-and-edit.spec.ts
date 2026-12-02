@@ -2,11 +2,7 @@ import { createPostViaApi } from "../support/api";
 import { expect, test } from "../support/fixtures";
 
 test.describe("Bookmark and edit", () => {
-  test("a user can bookmark and edit their post", async ({
-    page,
-    account,
-    postPage,
-  }) => {
+  test("a user can bookmark and edit their post", async ({ page, account, postPage }) => {
     const content = `e2e bookmark edit ${Date.now()}`;
     const { id } = await createPostViaApi(account, content);
 

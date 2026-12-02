@@ -32,7 +32,13 @@ describe("notify helpers", () => {
   it("creates deduped notifications and publishes only after commit", async () => {
     const [author, fan] = await Promise.all([makeUser(), makeUser()]);
     const post = await makePost(author.id);
-    const like = { type: "LIKE" as const, recipientId: author.id, actorId: fan.id, postId: post.id, content: "x liked" };
+    const like = {
+      type: "LIKE" as const,
+      recipientId: author.id,
+      actorId: fan.id,
+      postId: post.id,
+      content: "x liked",
+    };
     const follow = { type: "FOLLOW" as const, recipientId: author.id, actorId: fan.id, content: "x followed" };
 
     const ids = await runWithRealtime(async (tx, outbox) => {
@@ -68,7 +74,11 @@ describe("notify helpers", () => {
 
   it("skips self, blocked (either way) and muted actors", async () => {
     const [me, ok, blockedByMe, blockingMe, mutedByMe] = await Promise.all([
-      makeUser(), makeUser(), makeUser(), makeUser(), makeUser(),
+      makeUser(),
+      makeUser(),
+      makeUser(),
+      makeUser(),
+      makeUser(),
     ]);
     await prisma.block.createMany({
       data: [
@@ -80,7 +90,11 @@ describe("notify helpers", () => {
     const follow = (actorId: string) => ({ type: "FOLLOW" as const, recipientId: me.id, actorId, content: "f" });
 
     const ids = await createNotifications(prisma, null, [
-      follow(me.id), follow(ok.id), follow(blockedByMe.id), follow(blockingMe.id), follow(mutedByMe.id),
+      follow(me.id),
+      follow(ok.id),
+      follow(blockedByMe.id),
+      follow(blockingMe.id),
+      follow(mutedByMe.id),
     ]);
     expect(ids).toHaveLength(1);
     const rows = await prisma.notification.findMany();

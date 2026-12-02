@@ -42,7 +42,11 @@ const DraftsList = ({ currentText, onUse, onSaved }: Omit<DraftsDialogProps, "op
         Save current text as draft
       </Button>
       {drafts.length === 0 ? (
-        <EmptyState title="No drafts" description="Text you save as a draft shows up here, on this device." className="py-8" />
+        <EmptyState
+          title="No drafts"
+          description="Text you save as a draft shows up here, on this device."
+          className="py-8"
+        />
       ) : (
         <ul className="mt-3 divide-y divide-border border-t border-border" aria-label="Saved drafts">
           {drafts.map((draft) => (
@@ -57,12 +61,20 @@ const DraftsList = ({ currentText, onUse, onSaved }: Omit<DraftsDialogProps, "op
                   onUse(draft.content);
                 }}
               >
-                <span className="line-clamp-3 whitespace-pre-wrap break-words text-[15px] text-fg">{draft.content}</span>
+                <span className="line-clamp-3 whitespace-pre-wrap break-words text-[15px] text-fg">
+                  {draft.content}
+                </span>
                 <span className="mt-1 block text-xs text-muted">
                   Saved <Time value={draft.updatedAt} />
                 </span>
               </button>
-              <IconButton label="Delete draft" icon={<Trash2 size={16} />} tone="danger" size="sm" onClick={() => removeDraft(draft.id)} />
+              <IconButton
+                label="Delete draft"
+                icon={<Trash2 size={16} />}
+                tone="danger"
+                size="sm"
+                onClick={() => removeDraft(draft.id)}
+              />
             </li>
           ))}
         </ul>

@@ -33,8 +33,8 @@ const labelClass = "mb-1.5 block text-sm font-medium text-fg";
 const DemoNotice = () => (
   <p className="mt-3 flex items-start gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-muted">
     <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
-    The demo account is shared, so its password and sessions can&apos;t be changed. Create your own
-    account to use these settings.
+    The demo account is shared, so its password and sessions can&apos;t be changed. Create your own account to use these
+    settings.
   </p>
 );
 
@@ -207,16 +207,9 @@ const SessionsSection = ({ disabled }: { disabled: boolean }) => {
       <h2 id="settings-sessions" className={sectionTitleClass}>
         <LogOut size={18} aria-hidden="true" /> Sessions
       </h2>
-      <p className="mt-1 text-sm text-muted">
-        Sign out of Odin Book on every browser and device, including this one.
-      </p>
+      <p className="mt-1 text-sm text-muted">Sign out of Odin Book on every browser and device, including this one.</p>
       {disabled && <DemoNotice />}
-      <Button
-        variant="danger"
-        className="mt-4"
-        disabled={disabled}
-        onClick={() => setConfirmOpen(true)}
-      >
+      <Button variant="danger" className="mt-4" disabled={disabled} onClick={() => setConfirmOpen(true)}>
         Log out everywhere
       </Button>
       <ConfirmDialog
@@ -355,8 +348,8 @@ const SafetySection = () => (
         <VolumeX size={16} aria-hidden="true" /> Muted accounts
       </h3>
       <p className="mt-1 text-sm text-muted">
-        You won&apos;t see posts or notifications from muted accounts, and they aren&apos;t told. Mute
-        someone from the ⋯ menu on their profile.
+        You won&apos;t see posts or notifications from muted accounts, and they aren&apos;t told. Mute someone from the
+        ⋯ menu on their profile.
       </p>
       <SafetyList kind="muted" />
     </div>
@@ -365,8 +358,8 @@ const SafetySection = () => (
         <Ban size={16} aria-hidden="true" /> Blocked accounts
       </h3>
       <p className="mt-1 text-sm text-muted">
-        Blocked accounts can&apos;t follow you, message you or see your posts. Block someone from the ⋯
-        menu on their profile.
+        Blocked accounts can&apos;t follow you, message you or see your posts. Block someone from the ⋯ menu on their
+        profile.
       </p>
       <SafetyList kind="blocked" />
     </div>

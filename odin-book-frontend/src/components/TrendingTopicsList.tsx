@@ -11,10 +11,7 @@ const TrendingTopicsList = () => {
   const topics = Array.isArray(data) ? data : [];
 
   return (
-    <section
-      aria-labelledby="trends-heading"
-      className="mx-4 mt-4 overflow-hidden rounded-2xl border border-border"
-    >
+    <section aria-labelledby="trends-heading" className="mx-4 mt-4 overflow-hidden rounded-2xl border border-border">
       <h2 id="trends-heading" className="px-4 pb-1 pt-3 text-xl font-extrabold tracking-tight text-fg">
         Trending on Odin Book
       </h2>
@@ -55,9 +52,7 @@ const TrendingTopicsList = () => {
             );
           })}
           {topics.length === 0 && (
-            <li className="px-4 pb-2 pt-1 text-sm text-muted">
-              No trends yet. Add a #hashtag to a post to start one.
-            </li>
+            <li className="px-4 pb-2 pt-1 text-sm text-muted">No trends yet. Add a #hashtag to a post to start one.</li>
           )}
         </ol>
       )}

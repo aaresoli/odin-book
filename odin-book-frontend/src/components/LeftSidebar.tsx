@@ -51,10 +51,7 @@ export default function LeftSidebar({ onOpenShortcuts }: LeftSidebarProps) {
           className="mt-2 flex h-[52px] w-[52px] items-center justify-center gap-2.5 rounded-full transition-colors hover:bg-white/[0.08] xl:w-auto xl:justify-start xl:self-start xl:px-3"
         >
           <LogoMark size={34} />
-          <span
-            aria-hidden="true"
-            className="hidden text-[22px] font-extrabold tracking-[-0.04em] text-fg xl:inline"
-          >
+          <span aria-hidden="true" className="hidden text-[22px] font-extrabold tracking-[-0.04em] text-fg xl:inline">
             Odin Book
           </span>
         </Link>

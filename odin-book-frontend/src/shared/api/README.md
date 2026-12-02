@@ -11,11 +11,10 @@ import { apiFetch } from "@/shared/api/authenticatedFetch";
 import type { FeedResponse, Post } from "@shared/types";
 
 // GET with a query string; forward TanStack's signal so cancelQueries cancels the request.
-queryFn: ({ pageParam, signal }) =>
+queryFn: (({ pageParam, signal }) =>
   apiFetch<FeedResponse>("/api/post", { query: { feedType, cursor: pageParam, limit: 20 }, signal }),
-
-// JSON body (plain objects are serialised); 204 resolves to null.
-apiFetch<Post>(`/api/post/${id}`, { method: "PATCH", body: { content } });
+  // JSON body (plain objects are serialised); 204 resolves to null.
+  apiFetch<Post>(`/api/post/${id}`, { method: "PATCH", body: { content } }));
 apiFetch<null>(`/api/post/${id}`, { method: "DELETE" });
 ```
 
@@ -49,15 +48,15 @@ queryClient.invalidateQueries({ queryKey: queryKeys.posts.userAll(handle) }); //
 queryClient.invalidateQueries({ queryKey: queryKeys.users.all });
 ```
 
-| key | data |
-|---|---|
-| `auth.me` | `AuthUser` (owned by the session; use `useAuth().setUser(user)` to replace it) |
-| `posts.feed(type)` · `posts.bookmarks(q)` · `posts.detail(id)` · `posts.replies(id)` · `posts.user(handle, tab)` · `posts.search(q)` · `posts.tag(tag)` | everything containing posts |
-| `trends.all` | `TrendsResponse` |
-| `users.profile(handle)` · `users.search(q, limit)` · `users.suggested(limit)` · `users.followers(h)` · `users.following(h)` · `users.interactors(postId, "likes"\|"reposts")` · `users.muted` · `users.blocked` | profiles and user lists |
-| `notifications.list()` · `notifications.unreadCount` | notifications |
-| `messages.conversations` · `messages.thread(userId)` · `messages.unreadCount` | DMs |
-| `realtime.presence(ids)` | `string[]` of online ids (managed by `usePresence`) |
+| key                                                                                                                                                                                                             | data                                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `auth.me`                                                                                                                                                                                                       | `AuthUser` (owned by the session; use `useAuth().setUser(user)` to replace it) |
+| `posts.feed(type)` · `posts.bookmarks(q)` · `posts.detail(id)` · `posts.replies(id)` · `posts.user(handle, tab)` · `posts.search(q)` · `posts.tag(tag)`                                                         | everything containing posts                                                    |
+| `trends.all`                                                                                                                                                                                                    | `TrendsResponse`                                                               |
+| `users.profile(handle)` · `users.search(q, limit)` · `users.suggested(limit)` · `users.followers(h)` · `users.following(h)` · `users.interactors(postId, "likes"\|"reposts")` · `users.muted` · `users.blocked` | profiles and user lists                                                        |
+| `notifications.list()` · `notifications.unreadCount`                                                                                                                                                            | notifications                                                                  |
+| `messages.conversations` · `messages.thread(userId)` · `messages.unreadCount`                                                                                                                                   | DMs                                                                            |
+| `realtime.presence(ids)`                                                                                                                                                                                        | `string[]` of online ids (managed by `usePresence`)                            |
 
 Keys hold no user id: the whole cache is cleared on logout and account switch.
 
@@ -81,6 +80,7 @@ One SSE connection per tab, opened by `RequireAuth` while signed in (ticket via
 `POST /api/realtime/ticket`, reconnects with backoff and a fresh ticket, closes on logout).
 
 Default cache effects (no code needed):
+
 - `notification` → invalidates `notifications.all`;
 - `message` → invalidates `messages.conversations`, `messages.unreadCount`, `messages.thread(fromUserId)`;
 - `message:read` → invalidates `messages.thread(fromUserId)` (fromUserId = the reader);
@@ -96,7 +96,6 @@ useRealtimeEvent("message", ({ message }) => appendToThread(message));
 const online = usePresence(conversationUserIds); // Set<string>; snapshot + live `presence` events
 const status = useRealtimeStatus(); // "idle" | "connecting" | "open" | "reconnecting"
 ```
-
 
 ## Tests
 

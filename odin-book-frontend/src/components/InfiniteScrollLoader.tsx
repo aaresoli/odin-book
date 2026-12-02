@@ -37,9 +37,7 @@ export default function InfiniteScrollLoader({
   return (
     <div ref={observerTarget} className="flex h-16 items-center justify-center">
       {isFetchingNextPage && <Spinner label="Loading more…" />}
-      {!hasNextPage && noPostsText && (
-        <p className="text-center text-sm text-muted">{noPostsText}</p>
-      )}
+      {!hasNextPage && noPostsText && <p className="text-center text-sm text-muted">{noPostsText}</p>}
     </div>
   );
 }

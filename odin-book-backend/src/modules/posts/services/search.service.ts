@@ -24,7 +24,11 @@ const offsetCursorSchema = z.object({ o: z.number().int().min(1).max(MAX_SEARCH_
 const escapeLike = (value: string) => value.replace(/[\\%_]/g, (char) => `\\${char}`);
 
 /** Collapses whitespace and strips leading `@`/`#` (so "@alice" and "#tag" search naturally). */
-export const normalizeSearchQuery = (query: string) => query.trim().replace(/\s+/g, " ").replace(/^[@#]+/, "");
+export const normalizeSearchQuery = (query: string) =>
+  query
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/^[@#]+/, "");
 
 const isQueryCanceled = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError &&

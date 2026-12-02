@@ -117,7 +117,11 @@ describe("POST /api/post", () => {
       .send({ media: [{ publicId: ownPublicId(victim.id), type: "IMAGE" }] });
     expect(foreign.status).toBe(403);
 
-    for (const publicId of ["social_media_profile/victim_avatar", ownPublicId(user.id, "avatar"), "https://evil.example/x.png"]) {
+    for (const publicId of [
+      "social_media_profile/victim_avatar",
+      ownPublicId(user.id, "avatar"),
+      "https://evil.example/x.png",
+    ]) {
       const res = await api()
         .post("/api/post")
         .set(authHeader(user.token))
@@ -128,7 +132,12 @@ describe("POST /api/post", () => {
     const twice = await api()
       .post("/api/post")
       .set(authHeader(user.token))
-      .send({ media: [{ publicId: dup, type: "IMAGE" }, { publicId: dup, type: "IMAGE" }] });
+      .send({
+        media: [
+          { publicId: dup, type: "IMAGE" },
+          { publicId: dup, type: "IMAGE" },
+        ],
+      });
     expect(twice.status).toBe(400);
     expect(await prisma.media.count()).toBe(0);
   });
@@ -158,7 +167,12 @@ describe("POST /api/post", () => {
     expect(legacy.status).toBe(201);
     expect(legacy.body.media[0]).toMatchObject({ url: gifUrl, type: "GIF" });
 
-    for (const url of ["https://evil.example/a.gif", "javascript:alert(1)", "http://media.giphy.com/a.gif", "https://giphy.com.evil.example/a.gif"]) {
+    for (const url of [
+      "https://evil.example/a.gif",
+      "javascript:alert(1)",
+      "http://media.giphy.com/a.gif",
+      "https://giphy.com.evil.example/a.gif",
+    ]) {
       const bad = await api().post("/api/post").set(authHeader(user.token)).send({ gif: { url } });
       expect(bad.status, url).toBe(400);
     }
@@ -187,7 +201,12 @@ describe("POST /api/post", () => {
     const reply = await api()
       .post("/api/post")
       .set(authHeader(user.token))
-      .send({ content: "", parentId: parent.id, quotedPostId: null, media: [{ url: gifUrl, type: "GIF", urlPublicId: null }] });
+      .send({
+        content: "",
+        parentId: parent.id,
+        quotedPostId: null,
+        media: [{ url: gifUrl, type: "GIF", urlPublicId: null }],
+      });
     expect(reply.status).toBe(201);
     expect(reply.body.parentId).toBe(parent.id);
     expect(reply.body.media[0]).toMatchObject({ url: gifUrl, type: "GIF" });

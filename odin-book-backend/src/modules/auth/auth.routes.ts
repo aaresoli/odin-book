@@ -2,13 +2,7 @@ import express, { type RequestHandler } from "express";
 import asyncHandler from "../../lib/asyncHandler.js";
 import verifyToken from "../../middleware/auth.js";
 import demoGuard from "../../middleware/demoGuard.js";
-import {
-  changePassword,
-  getUser,
-  login,
-  logoutAll,
-  register,
-} from "./auth.controller.js";
+import { changePassword, getUser, login, logoutAll, register } from "./auth.controller.js";
 
 export type AuthRouterLimiters = {
   /** Per-IP limiter shared by login/register. */
@@ -24,8 +18,7 @@ export type AuthRouterLimiters = {
 const pass: RequestHandler = (_req, _res, next) => next();
 
 export const createAuthRouter = (limiters: AuthRouterLimiters | RequestHandler) => {
-  const resolved: AuthRouterLimiters =
-    typeof limiters === "function" ? { auth: limiters } : limiters;
+  const resolved: AuthRouterLimiters = typeof limiters === "function" ? { auth: limiters } : limiters;
   const router = express.Router();
 
   router.post("/login", resolved.auth, resolved.loginAccount ?? pass, asyncHandler(login));

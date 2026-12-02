@@ -48,15 +48,10 @@ export class RealtimeOutbox {
   async flush(): Promise<void> {
     const events = this.events;
     this.events = [];
-    const results = await Promise.allSettled(
-      events.map((e) => publishRealtimeEvent(e.userId, e.event, e.payload)),
-    );
+    const results = await Promise.allSettled(events.map((e) => publishRealtimeEvent(e.userId, e.event, e.payload)));
     results.forEach((result, index) => {
       if (result.status === "rejected") {
-        logger.warn(
-          { err: result.reason, event: events[index].event },
-          "Realtime publish after commit failed",
-        );
+        logger.warn({ err: result.reason, event: events[index].event }, "Realtime publish after commit failed");
       }
     });
   }
@@ -67,9 +62,7 @@ export class RealtimeOutbox {
  * queued only after the transaction commits. On error nothing is published
  * and the error is rethrown.
  */
-export async function runWithRealtime<T>(
-  work: (tx: Db, outbox: RealtimeOutbox) => Promise<T>,
-): Promise<T> {
+export async function runWithRealtime<T>(work: (tx: Db, outbox: RealtimeOutbox) => Promise<T>): Promise<T> {
   const outbox = new RealtimeOutbox();
   const result = await prisma.$transaction((tx) => work(tx, outbox));
   await outbox.flush();
@@ -139,9 +132,7 @@ export async function createNotifications(
   const muted = new Set(mutes.map((m) => pairKey(m.muterId, m.mutedUserId)));
 
   const allowed = candidates.filter(
-    (n) =>
-      !blocked.has(pairKey(n.recipientId, n.actorId)) &&
-      !muted.has(pairKey(n.recipientId, n.actorId)),
+    (n) => !blocked.has(pairKey(n.recipientId, n.actorId)) && !muted.has(pairKey(n.recipientId, n.actorId)),
   );
   if (allowed.length === 0) return [];
 

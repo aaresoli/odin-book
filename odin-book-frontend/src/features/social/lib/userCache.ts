@@ -24,8 +24,7 @@ export interface UserPatch {
 
 type AnyUser = ProfileUser | UserListItem;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
 
 const patchCounts = <C extends { followers: number }>(counts: C, patch: UserPatch): C => {
   if (patch.followerCount !== undefined) return { ...counts, followers: patch.followerCount };

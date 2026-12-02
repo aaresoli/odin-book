@@ -125,11 +125,7 @@ const serializeOne = (row: PostRow, ctx: SerializeContext): Post => {
  * Serializes rows loaded with {@link postSelect}(viewerId), preserving order. One query for the
  * viewer's hidden users (quote sanitizing) and one Redis read for unflushed views.
  */
-export async function serializePosts(
-  viewerId: string,
-  rows: readonly PostRow[],
-  db: Db = prisma,
-): Promise<Post[]> {
+export async function serializePosts(viewerId: string, rows: readonly PostRow[], db: Db = prisma): Promise<Post[]> {
   if (rows.length === 0) return [];
   const ids = rows.flatMap((row) => (row.quotedPost ? [row.id, row.quotedPost.id] : [row.id]));
   const hasQuotes = rows.some((row) => row.quotedPostId);

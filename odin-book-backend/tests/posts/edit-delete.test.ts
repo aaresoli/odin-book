@@ -30,7 +30,11 @@ describe("PATCH /api/post/:id", () => {
     expect(await prisma.notification.count({ where: { userId: bob.id, type: "MENTION" } })).toBe(1);
     expect(await prisma.notification.count({ where: { userId: carol.id, type: "MENTION" } })).toBe(1);
 
-    await api().patch(`/api/post/${created.id}`).set(authHeader(author.token)).send({ content: "hi @carol_e" }).expect(200);
+    await api()
+      .patch(`/api/post/${created.id}`)
+      .set(authHeader(author.token))
+      .send({ content: "hi @carol_e" })
+      .expect(200);
     expect(await prisma.notification.count({ where: { userId: bob.id } })).toBe(0);
     expect(await prisma.notification.count({ where: { userId: carol.id } })).toBe(1);
   });

@@ -18,10 +18,7 @@ const SAMPLES = [
 
 describe("hashtags", () => {
   it("extractHashtags normalizes, dedupes and applies the boundary rules", () => {
-    expect(extractHashtags("Loving #TypeScript and #typescript, #Prisma!")).toEqual([
-      "typescript",
-      "prisma",
-    ]);
+    expect(extractHashtags("Loving #TypeScript and #typescript, #Prisma!")).toEqual(["typescript", "prisma"]);
     expect(extractHashtags("mid#word https://x.com/#a &#1; #2024 #v2")).toEqual(["v2"]);
     expect(extractHashtags(null)).toEqual([]);
   });

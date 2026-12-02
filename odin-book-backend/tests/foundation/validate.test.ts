@@ -10,13 +10,9 @@ import { getValidated, validate } from "../../src/middleware/validate.js";
 const buildApp = () => {
   const app = express();
   app.use(express.json());
-  app.get(
-    "/feed",
-    validate(feedQuerySchema, "query"),
-    (req, res) => {
-      res.json({ validated: getValidated(res, "query", feedQuerySchema), rawQuery: req.query });
-    },
-  );
+  app.get("/feed", validate(feedQuerySchema, "query"), (req, res) => {
+    res.json({ validated: getValidated(res, "query", feedQuerySchema), rawQuery: req.query });
+  });
   app.post(
     "/posts/:postId",
     validate({ params: postIdParamsSchema, body: z.object({ content: z.string().trim().min(1) }) }),

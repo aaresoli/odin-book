@@ -22,17 +22,11 @@ const FLAG = { like: "liked", repost: "reposted", bookmark: "bookmarked" } as co
 const COUNT = { like: "likes", repost: "reposts", bookmark: "bookmarks" } as const;
 
 /** Sets the viewer flag and count of one interaction; returns the same object if unchanged. */
-export const applyInteraction = (
-  post: Post,
-  kind: InteractionKind,
-  active: boolean,
-  count?: number,
-): Post => {
+export const applyInteraction = (post: Post, kind: InteractionKind, active: boolean, count?: number): Post => {
   const flag = FLAG[kind];
   const countKey = COUNT[kind];
   const current = post._count[countKey] ?? 0;
-  const nextCount =
-    count ?? (post.viewer[flag] === active ? current : Math.max(0, current + (active ? 1 : -1)));
+  const nextCount = count ?? (post.viewer[flag] === active ? current : Math.max(0, current + (active ? 1 : -1)));
   if (post.viewer[flag] === active && current === nextCount) return post;
   return {
     ...post,
@@ -41,10 +35,12 @@ export const applyInteraction = (
   };
 };
 
-const adjustCount = (key: keyof Post["_count"], delta: number) => (post: Post): Post => ({
-  ...post,
-  _count: { ...post._count, [key]: Math.max(0, (post._count[key] ?? 0) + delta) },
-});
+const adjustCount =
+  (key: keyof Post["_count"], delta: number) =>
+  (post: Post): Post => ({
+    ...post,
+    _count: { ...post._count, [key]: Math.max(0, (post._count[key] ?? 0) + delta) },
+  });
 
 interface InteractionVariables {
   postId: string;
@@ -164,8 +160,8 @@ export const useEditPost = () => {
       replacePostEverywhere(queryClient, fresh);
       toast.success("Post updated");
       const tags = new Set([...extractHashtags(post.content), ...extractHashtags(fresh.content)]);
-      tags.forEach((tag) =>
-        void queryClient.invalidateQueries({ queryKey: queryKeys.posts.tag(tag), refetchType: "none" }),
+      tags.forEach(
+        (tag) => void queryClient.invalidateQueries({ queryKey: queryKeys.posts.tag(tag), refetchType: "none" }),
       );
       void queryClient.invalidateQueries({ queryKey: queryKeys.posts.searchAll, refetchType: "none" });
     },

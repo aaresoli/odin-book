@@ -25,7 +25,15 @@ export const PresenceDot = ({ className }: { className?: string }) => (
   />
 );
 
-const ConversationRow = ({ conversation, online, myId }: { conversation: Conversation; online: boolean; myId?: string }) => {
+const ConversationRow = ({
+  conversation,
+  online,
+  myId,
+}: {
+  conversation: Conversation;
+  online: boolean;
+  myId?: string;
+}) => {
   const { user, lastMessage, unreadCount } = conversation;
   const unread = unreadCount > 0;
   const fromMe = lastMessage.senderId === myId;
@@ -89,17 +97,18 @@ const ConversationList = () => {
   const { user: me } = useAuth();
   const [composeOpen, setComposeOpen] = useState(false);
   const query = useConversationsQuery();
-  const conversations = useMemo(
-    () => query.data?.pages.flatMap((page) => page.conversations) ?? [],
-    [query.data],
-  );
+  const conversations = useMemo(() => query.data?.pages.flatMap((page) => page.conversations) ?? [], [query.data]);
   const partnerIds = useMemo(() => conversations.slice(0, 100).map((c) => c.user.id), [conversations]);
   const online = usePresence(partnerIds);
 
   let body;
   if (query.isError) {
     body = (
-      <ErrorState title="Couldn't load your messages." onRetry={() => void query.refetch()} retrying={query.isRefetching} />
+      <ErrorState
+        title="Couldn't load your messages."
+        onRetry={() => void query.refetch()}
+        retrying={query.isRefetching}
+      />
     );
   } else if (query.isPending) {
     body = <ListSkeleton />;
@@ -122,11 +131,7 @@ const ConversationList = () => {
         <ul aria-label="Conversations">
           {conversations.map((conversation) => (
             <li key={conversation.user.id}>
-              <ConversationRow
-                conversation={conversation}
-                online={online.has(conversation.user.id)}
-                myId={me?.id}
-              />
+              <ConversationRow conversation={conversation} online={online.has(conversation.user.id)} myId={me?.id} />
             </li>
           ))}
         </ul>

@@ -39,7 +39,12 @@ describe("PATCH /api/user/me", () => {
 
   it("validates input (length, control characters)", async () => {
     const user = await createTestUser();
-    for (const body of [{ username: "x".repeat(31) }, { username: "   " }, { about: "a".repeat(161) }, { username: "evil‮name" }]) {
+    for (const body of [
+      { username: "x".repeat(31) },
+      { username: "   " },
+      { about: "a".repeat(161) },
+      { username: "evil‮name" },
+    ]) {
       const res = await api().patch("/api/user/me").set(authHeader(user.token)).send(body);
       expect(res.status, JSON.stringify(body)).toBe(400);
       expect(res.body.code).toBe("validation_error");
@@ -50,10 +55,7 @@ describe("PATCH /api/user/me", () => {
     const user = await createTestUser();
     const avatarPublicId = ownPublicId(user.id, "avatar");
     const bannerPublicId = ownPublicId(user.id, "banner");
-    const res = await api()
-      .patch("/api/user/me")
-      .set(authHeader(user.token))
-      .send({ avatarPublicId, bannerPublicId });
+    const res = await api().patch("/api/user/me").set(authHeader(user.token)).send({ avatarPublicId, bannerPublicId });
     expect(res.status).toBe(200);
     expect(res.body.avatar).toBe(`https://res.cloudinary.com/odin-test-cloud/image/upload/${avatarPublicId}`);
     expect(res.body.banner).toBe(`https://res.cloudinary.com/odin-test-cloud/image/upload/${bannerPublicId}`);

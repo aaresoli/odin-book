@@ -15,10 +15,11 @@ import { FakeEventSource } from "./mocks/eventSource";
 import { server } from "./mocks/server";
 import { apiPath, regularUser, TOKEN_KEY } from "./mocks/fixtures";
 
-const flush = () => act(async () => {
-  await Promise.resolve();
-  await Promise.resolve();
-});
+const flush = () =>
+  act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
 
 describe("RealtimeClient", () => {
   afterEach(() => vi.useRealTimers());
@@ -123,7 +124,10 @@ describe("RealtimeClient", () => {
   it("reconnects shortly after a shutdown event", async () => {
     vi.useFakeTimers();
     let n = 0;
-    const { client } = makeClient(vi.fn(() => Promise.resolve(`t${++n}`)), { baseDelayMs: 100 });
+    const { client } = makeClient(
+      vi.fn(() => Promise.resolve(`t${++n}`)),
+      { baseDelayMs: 100 },
+    );
     client.start();
     await vi.advanceTimersByTimeAsync(0);
     const first = FakeEventSource.latest()!;

@@ -141,7 +141,9 @@ describe("session tokens", () => {
     }
 
     // Domain routers use the same middleware.
-    const posts = await app().get("/api/post").set("Authorization", cases.expired as string);
+    const posts = await app()
+      .get("/api/post")
+      .set("Authorization", cases.expired as string);
     expect(posts.status).toBe(401);
   });
 

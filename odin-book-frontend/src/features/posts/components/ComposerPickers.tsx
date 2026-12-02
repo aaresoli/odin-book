@@ -98,7 +98,11 @@ export const GifPicker = ({ onPick }: GifPickerProps) => {
         <label htmlFor={inputId} className="sr-only">
           Search GIFs
         </label>
-        <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+        <Search
+          size={16}
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+        />
         <input
           id={inputId}
           type="search"

@@ -6,12 +6,7 @@ import type { MediaLightboxProps } from "./MediaLightbox";
 const controlClass =
   "grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white backdrop-blur transition-colors hover:bg-white/15";
 
-const MediaLightboxDialog = ({
-  open,
-  onOpenChange,
-  media,
-  initialIndex = 0,
-}: MediaLightboxProps) => {
+const MediaLightboxDialog = ({ open, onOpenChange, media, initialIndex = 0 }: MediaLightboxProps) => {
   const [index, setIndex] = useState(initialIndex);
 
   useEffect(() => {
@@ -51,9 +46,7 @@ const MediaLightboxDialog = ({
           aria-roledescription={total > 1 ? "carousel" : undefined}
           className="fixed inset-0 z-overlay flex items-center justify-center outline-none data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
         >
-          <Dialog.Title className="sr-only">
-            {total > 1 ? `${kind} ${position}` : kind}
-          </Dialog.Title>
+          <Dialog.Title className="sr-only">{total > 1 ? `${kind} ${position}` : kind}</Dialog.Title>
           <Dialog.Close asChild>
             <button
               type="button"

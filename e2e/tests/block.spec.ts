@@ -3,10 +3,7 @@ import { expect, test } from "../support/fixtures";
 import { ProfilePage } from "../support/pages";
 
 test.describe("Block", () => {
-  test("blocking hides the other user's posts and stops all interaction until unblocked", async ({
-    page,
-    account,
-  }) => {
+  test("blocking hides the other user's posts and stops all interaction until unblocked", async ({ page, account }) => {
     const other = await registerAccount("blk");
     const content = `post by the account about to be blocked ${Date.now()}`;
     await createPostViaApi(other, content);

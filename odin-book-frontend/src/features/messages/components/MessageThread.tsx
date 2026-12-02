@@ -165,7 +165,9 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
   const { mutateAsync: sendAsync } = sendMutation;
   const deliver = useCallback(
     (clientId: string, content: string) => {
-      setPending((prev) => prev.map((p) => (p.clientId === clientId ? { ...p, status: "sending", error: undefined } : p)));
+      setPending((prev) =>
+        prev.map((p) => (p.clientId === clientId ? { ...p, status: "sending", error: undefined } : p)),
+      );
       sendAsync({ clientId, content })
         .then(() => setPending((prev) => prev.filter((p) => p.clientId !== clientId)))
         .catch((error: unknown) =>
@@ -240,7 +242,11 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
   return (
     <div className="flex h-[calc(100dvh-3.5rem-var(--safe-bottom))] flex-col sm:h-[100dvh]">
       <div className="flex h-[53px] shrink-0 items-center gap-3 border-b border-border bg-black/80 px-2 backdrop-blur-md">
-        <IconButton label="Back to messages" icon={<ArrowLeft size={20} />} onClick={() => void navigate("/messages")} />
+        <IconButton
+          label="Back to messages"
+          icon={<ArrowLeft size={20} />}
+          onClick={() => void navigate("/messages")}
+        />
         <Link to={`/${partner.handler}`} className="flex min-w-0 items-center gap-3 rounded-full pr-2">
           <span className="relative">
             <UserAvatar user={partner} size={32} />
@@ -301,11 +307,18 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
                 </div>
               )}
             </div>
-            <div role="log" aria-live="polite" aria-relevant="additions" aria-label={`Messages with ${partner.username}`} className="pb-3">
+            <div
+              role="log"
+              aria-live="polite"
+              aria-relevant="additions"
+              aria-label={`Messages with ${partner.username}`}
+              className="pb-3"
+            >
               {messages.map((message: Message, index) => {
                 const outgoing = message.senderId === me?.id;
                 const next: { senderId: string; createdAt: string } | undefined =
-                  messages[index + 1] ?? (pending[0] && me ? { senderId: me.id, createdAt: pending[0].createdAt } : undefined);
+                  messages[index + 1] ??
+                  (pending[0] && me ? { senderId: me.id, createdAt: pending[0].createdAt } : undefined);
                 return (
                   <Fragment key={message.id}>
                     {separator(message.createdAt)}
@@ -328,7 +341,14 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
               {pending.map((p) => (
                 <Fragment key={p.clientId}>
                   {separator(p.createdAt)}
-                  <Bubble outgoing pending={p} content={p.content} createdAt={p.createdAt} onRetry={() => deliver(p.clientId, p.content)} onDiscard={() => setPending((prev) => prev.filter((x) => x.clientId !== p.clientId))} />
+                  <Bubble
+                    outgoing
+                    pending={p}
+                    content={p.content}
+                    createdAt={p.createdAt}
+                    onRetry={() => deliver(p.clientId, p.content)}
+                    onDiscard={() => setPending((prev) => prev.filter((x) => x.clientId !== p.clientId))}
+                  />
                 </Fragment>
               ))}
             </div>
@@ -405,7 +425,16 @@ interface BubbleProps {
   onDiscard?: () => void;
 }
 
-const Bubble = ({ outgoing, showTime = true, content, createdAt, status, pending, onRetry, onDiscard }: BubbleProps) => {
+const Bubble = ({
+  outgoing,
+  showTime = true,
+  content,
+  createdAt,
+  status,
+  pending,
+  onRetry,
+  onDiscard,
+}: BubbleProps) => {
   const failed = pending?.status === "failed";
   const meta = showTime || Boolean(status) || Boolean(pending);
   return (

@@ -16,11 +16,7 @@ export type LockResult<T> = { acquired: true; result: T } | { acquired: false };
  * - Redis not configured (single-instance dev/test): runs `fn` directly.
  * - Redis configured but unavailable: skips (cannot coordinate safely).
  */
-export const withRedisLock = async <T>(
-  name: string,
-  ttlMs: number,
-  fn: () => Promise<T>,
-): Promise<LockResult<T>> => {
+export const withRedisLock = async <T>(name: string, ttlMs: number, fn: () => Promise<T>): Promise<LockResult<T>> => {
   if (!isRedisConfigured()) {
     return { acquired: true, result: await fn() };
   }

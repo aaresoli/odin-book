@@ -9,8 +9,7 @@ const ids = (res: request.Response) => res.body.users.map((u: { id: string }) =>
 
 const follow = (followerId: string, followingId: string, createdAt: Date) =>
   prisma.follows.create({ data: { followerId, followingId, createdAt } });
-const block = (blockerId: string, blockedUserId: string) =>
-  prisma.block.create({ data: { blockerId, blockedUserId } });
+const block = (blockerId: string, blockedUserId: string) => prisma.block.create({ data: { blockerId, blockedUserId } });
 
 describe("GET /api/user/:handler", () => {
   it("returns a ProfileUser with relationship and counts; static routes win", async () => {

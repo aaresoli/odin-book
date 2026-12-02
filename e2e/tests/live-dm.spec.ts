@@ -3,11 +3,7 @@ import { expect, test } from "../support/fixtures";
 import { MessagesPage } from "../support/pages";
 
 test.describe("Live direct messages", () => {
-  test("typing, delivery and the read receipt arrive in real time", async ({
-    browser,
-    page,
-    account,
-  }) => {
+  test("typing, delivery and the read receipt arrive in real time", async ({ browser, page, account }) => {
     const partner = await registerAccount("live");
     // Start the conversation so both sides can open the thread by handle.
     await sendMessageViaApi(account, partner, `hi ${partner.username}`);
