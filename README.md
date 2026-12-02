@@ -68,7 +68,7 @@ Details: [API reference](docs/api.md) · [architecture decisions](docs/decisions
 - **Realtime**: SSE uses 60-second single-use tickets, so the JWT never appears in a URL. Streams are capped at 5 per user.
 - **Authorization**: block and mute rules are enforced in one helper module for every query. Likes are owner-only, and bookmarks never leak.
 - **Uploads**: the server picks and signs every Cloudinary `public_id`. Clients can only attach media under their own prefix, and the API never accepts file bytes.
-- **Browser**: a strict CSP (`script-src 'self'`, explicit `connect-src`, `frame-ancestors 'none'`), HSTS, `nosniff`, a referrer policy, and no raw HTML rendering.
+- **Browser**: a strict CSP (`script-src 'self'`, explicit `connect-src`, `frame-ancestors 'none'`), `nosniff`, a referrer policy, HSTS on Vercel (behind your own TLS proxy for the nginx image), and no raw HTML rendering.
 - **Platform**: per-user and per-IP rate limits that fail open on Redis errors, env validation (production refuses weak secrets), a uniform error envelope without stack traces, redacted logs, and non-root containers.
 
 > **Giphy key:** an older revision of the frontend contained a hard-coded Giphy API key. Treat that key as public: **rotate it** in the Giphy dashboard and supply the new one only through `VITE_GIPHY_API_KEY`. Without a key the GIF button is disabled and explains why.
@@ -90,7 +90,12 @@ npm run dev                       # API http://localhost:3000 · app http://loca
 
 Sign in as `demo@example.com` / `123456789` (read-only demo), or as any seeded persona with full access, e.g. `maya_codes@example.com` / `password123`. Media uploads need `CLOUDINARY_*` in the backend `.env`, and GIFs need `VITE_GIPHY_API_KEY` in the frontend `.env`. Without them the UI explains why those buttons are disabled.
 
-The whole stack in production mode (nginx SPA, API, migrations, Postgres, Redis) runs with `docker compose up --build`; see [deployment](docs/deployment.md#full-stack-with-docker-compose).
+The whole stack in production mode (nginx SPA, API, migrations, Postgres, Redis) runs with Docker Compose; it requires three secrets ([details](docs/deployment.md#full-stack-with-docker-compose)):
+
+```bash
+export POSTGRES_PASSWORD=$(openssl rand -hex 16) REDIS_PASSWORD=$(openssl rand -hex 16) JWT_SECRET=$(openssl rand -hex 32)
+docker compose up --build         # app http://localhost:8080 · API http://localhost:3000
+```
 
 ## Scripts
 

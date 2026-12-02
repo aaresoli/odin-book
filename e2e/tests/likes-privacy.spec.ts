@@ -3,7 +3,7 @@ import { expect, test } from "../support/fixtures";
 import { ProfilePage } from "../support/pages";
 
 test.describe("Likes privacy", () => {
-  test("only the owner can see their likes", async ({ browser, page, account }) => {
+  test("only the owner can see their likes", async ({ newContext, page, account }) => {
     const author = await registerAccount("lka");
     const content = `post liked privately ${Date.now()}`;
     const { id } = await createPostViaApi(author, content);
@@ -16,7 +16,7 @@ test.describe("Likes privacy", () => {
     await expect(page.getByText(content)).toBeVisible();
 
     // Anyone else: no tab, and the URL falls back to the profile's posts.
-    const visitor = await browser.newContext({ storageState: storageStateFor(author) });
+    const visitor = await newContext({ storageState: storageStateFor(author) });
     try {
       const visitorPage = await visitor.newPage();
       const theirs = new ProfilePage(visitorPage);

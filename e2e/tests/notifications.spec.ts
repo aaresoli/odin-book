@@ -3,13 +3,13 @@ import { expect, test } from "../support/fixtures";
 import { AppNav, HomePage, NotificationsPage } from "../support/pages";
 
 test.describe("Notifications", () => {
-  test("the unread badge updates live and clears once notifications are viewed", async ({ browser }) => {
+  test("the unread badge updates live and clears once notifications are viewed", async ({ newContext }) => {
     // A dedicated recipient, so the unread count is exact.
     const [me, fan] = await Promise.all([registerAccount("ntf"), registerAccount("fan")]);
     const { id } = await createPostViaApi(me, `notify me ${Date.now()}`);
     await followViaApi(fan, me);
 
-    const context = await browser.newContext({ storageState: storageStateFor(me) });
+    const context = await newContext({ storageState: storageStateFor(me) });
     try {
       const page = await context.newPage();
       const nav = new AppNav(page);

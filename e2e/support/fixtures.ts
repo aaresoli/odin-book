@@ -1,4 +1,10 @@
-import { test as base, expect } from "@playwright/test";
+import {
+  test as base,
+  expect,
+  type BrowserContext,
+  type BrowserContextOptions,
+  type ConsoleMessage,
+} from "@playwright/test";
 import { registerAccount, storageStateFor, type TestAccount } from "./api";
 import { HomePage, LoginPage, MessagesPage, PostPage } from "./pages";
 
@@ -9,7 +15,14 @@ type TestFixtures = {
   messagesPage: MessagesPage;
   /** Fails the test if the page reported any Content-Security-Policy violation. */
   cspGuard: void;
+  /**
+   * Opens an extra browser context (e.g. a second user) with the same CSP guard; contexts are
+   * closed automatically after the test.
+   */
+  newContext: (options?: BrowserContextOptions) => Promise<BrowserContext>;
 };
+
+const isCspViolation = (msg: ConsoleMessage) => msg.type() === "error" && /Content Security Policy/i.test(msg.text());
 
 type WorkerFixtures = {
   /** A fresh user registered through the API, shared by the tests of one worker. */
@@ -41,15 +54,27 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     async ({ page }, use) => {
       const violations: string[] = [];
       page.on("console", (msg) => {
-        if (msg.type() === "error" && /Content Security Policy/i.test(msg.text())) {
-          violations.push(msg.text());
-        }
+        if (isCspViolation(msg)) violations.push(msg.text());
       });
       await use();
       expect(violations, "Content-Security-Policy violations").toEqual([]);
     },
     { auto: true },
   ],
+  newContext: async ({ browser }, use) => {
+    const contexts: BrowserContext[] = [];
+    const violations: string[] = [];
+    await use(async (options) => {
+      const context = await browser.newContext(options);
+      context.on("console", (msg) => {
+        if (isCspViolation(msg)) violations.push(msg.text());
+      });
+      contexts.push(context);
+      return context;
+    });
+    await Promise.all(contexts.map((context) => context.close().catch(() => undefined)));
+    expect(violations, "Content-Security-Policy violations (extra contexts)").toEqual([]);
+  },
 });
 
 export const emptyState = { cookies: [], origins: [] };

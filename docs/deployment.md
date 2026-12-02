@@ -80,6 +80,8 @@ Project settings: **Root Directory** `odin-book-frontend`, framework Vite (taken
 
 Environment variables (Production and Preview): `VITE_API_URL=https://odin-book-api.fly.dev`, `VITE_TOKEN=odin_book_token`, and optionally `VITE_SENTRY_DSN`, `VITE_GIPHY_API_KEY`. Add the Vercel domain to the API's `CLIENT_URL`.
 
+**Preview deployments and CORS:** `CLIENT_URL` is a comma-separated list of _exact_ origins (no wildcards), so the API rejects requests from Vercel's per-deployment preview URLs. Either add a stable preview origin (e.g. a branch alias such as `https://odin-book-git-main-<team>.vercel.app`) to `CLIENT_URL`, or test previews against a separate API.
+
 `vercel.json` provides:
 
 - SPA rewrites for everything **except** `/assets/*`. A chunk deleted by a newer deploy returns 404, not `index.html` served as JavaScript.

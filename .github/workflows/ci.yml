@@ -70,6 +70,8 @@ jobs:
           cache-dependency-path: odin-book-backend/package-lock.json
       - run: npm ci
       - run: npx prisma generate
+      - name: Create the shadow database (used by the drift test and the drift check)
+        run: PGPASSWORD=odin_book psql -h localhost -U odin_book -d odin_book_test -c "CREATE DATABASE odin_book_shadow"
       - name: Lint
         run: npm run lint
       - name: Typecheck (src, scripts and tests)
@@ -80,13 +82,15 @@ jobs:
         run: npm run build
       - name: Migration drift (migrations vs schema.prisma must be identical)
         run: |
-          PGPASSWORD=odin_book psql -h localhost -U odin_book -d odin_book_test -c "CREATE DATABASE odin_book_shadow"
           npx prisma migrate diff \
             --from-migrations prisma/migrations \
             --to-schema-datamodel prisma/schema.prisma \
             --shadow-database-url "$SHADOW_DATABASE_URL" \
             --exit-code
-      - name: npm audit (production deps)
+      - name: npm audit (production deps, report only)
+        # Report-only like the frontend step: a new upstream advisory must not block unrelated PRs
+        # (dependency-review still gates new dependencies on pull requests).
+        continue-on-error: true
         run: npm audit --omit=dev --audit-level=high
 
   frontend:

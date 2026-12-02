@@ -49,7 +49,7 @@ or each in its own terminal: `npm run dev:backend`, `npm run dev:frontend`.
 From the repository root:
 
 ```bash
-npm run lint         # frontend ESLint
+npm run lint         # ESLint: backend, frontend and e2e
 npm run typecheck    # backend, frontend and e2e
 npm test             # backend + frontend unit/integration tests
 npm run build        # backend tsc emit + frontend production bundle
@@ -135,13 +135,13 @@ The same `E2E_*` variables apply (e.g. `E2E_WEB_SERVER=off` against servers you 
 
 `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests (superseded PR runs are cancelled):
 
-| Job                 | What it checks                                                                                                                                                                                                                          |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `backend`           | `npm ci`, prisma generate, typecheck, tests (Postgres service), `tsc` build, **migration drift** (`prisma migrate diff --from-migrations … --to-schema-datamodel … --exit-code` with a shadow DB), `npm audit --omit=dev` (report only) |
-| `frontend`          | lint, typecheck, tests, production build, CSP sync check (`npm run check:csp`), `npm audit --omit=dev` (report only)                                                                                                                    |
-| `docker`            | builds both images; runs the API release command, boots the API (health, non-root, demo login) and nginx (CSP header, caching, SPA fallback, 404 for missing assets, non-root)                                                          |
-| `e2e`               | after backend + frontend: built API (via Playwright `webServer`, `RATE_LIMITS=off`) + the nginx image, Chromium; uploads the HTML report and traces on failure                                                                          |
-| `dependency-review` | PRs only: fails on newly added high-severity vulnerable dependencies                                                                                                                                                                    |
+| Job                 | What it checks                                                                                                                                                                                                                                |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `backend`           | `npm ci`, prisma generate, lint, typecheck, tests (Postgres service), `tsc` build, **migration drift** (`prisma migrate diff --from-migrations … --to-schema-datamodel … --exit-code` with a shadow DB), `npm audit --omit=dev` (report only) |
+| `frontend`          | lint, typecheck, tests, production build, CSP sync check (`npm run check:csp`), `npm audit --omit=dev` (report only)                                                                                                                          |
+| `docker`            | builds both images; runs the API release command, boots the API (health, non-root, demo login) and nginx (CSP header, caching, SPA fallback, 404 for missing assets, non-root)                                                                |
+| `e2e`               | after backend + frontend: built API (via Playwright `webServer`, `RATE_LIMITS=off`) + the nginx image, Chromium; uploads the HTML report and traces on failure                                                                                |
+| `dependency-review` | PRs only: fails on newly added high-severity vulnerable dependencies                                                                                                                                                                          |
 
 Actions are pinned to commit SHAs; Dependabot (`.github/dependabot.yml`) proposes grouped updates for the npm packages, GitHub Actions and Docker base images.
 

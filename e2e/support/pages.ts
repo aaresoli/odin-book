@@ -227,8 +227,13 @@ export class ProfilePage {
     return this.tabs.getByRole("tab", { name });
   }
 
+  /** The profile header; the "Who to follow" sidebar can list the same user, so scope actions here. */
+  get header() {
+    return this.page.getByRole("region", { name: "Profile" });
+  }
+
   async block(handler: string) {
-    await this.page.getByRole("button", { name: `More actions for @${handler}` }).click();
+    await this.header.getByRole("button", { name: `More actions for @${handler}` }).click();
     await this.page.getByRole("menuitem", { name: `Block @${handler}` }).click();
     const dialog = this.page.getByRole("alertdialog", { name: `Block @${handler}?` });
     await dialog.getByRole("button", { name: "Block", exact: true }).click();
@@ -238,12 +243,13 @@ export class ProfilePage {
     return this.page.getByText(`You blocked @${handler}`);
   }
 
+  /** Rendered in the "You blocked @…" notice below the header; the sidebar never shows it. */
   unblockButton(handler: string) {
     return this.page.getByRole("button", { name: `Unblock @${handler}` });
   }
 
   followButton(handler: string) {
-    return this.page.getByRole("button", { name: `Follow @${handler}` });
+    return this.header.getByRole("button", { name: `Follow @${handler}` });
   }
 }
 

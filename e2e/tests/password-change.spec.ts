@@ -3,12 +3,12 @@ import { expect, test } from "../support/fixtures";
 import { HomePage, LoginPage, SettingsPage } from "../support/pages";
 
 test.describe("Password change", () => {
-  test("changing the password keeps this session and signs out every other one", async ({ browser }) => {
+  test("changing the password keeps this session and signs out every other one", async ({ newContext }) => {
     // A dedicated account: the change revokes every existing token for it.
     const account = await registerAccount("pwd");
     const newPassword = "e2e-Changed-456";
-    const first = await browser.newContext({ storageState: storageStateFor(account) });
-    const second = await browser.newContext({ storageState: storageStateFor(account) });
+    const first = await newContext({ storageState: storageStateFor(account) });
+    const second = await newContext({ storageState: storageStateFor(account) });
     try {
       const page = await first.newPage();
       const otherPage = await second.newPage();

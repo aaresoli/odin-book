@@ -6,9 +6,12 @@ export interface CloudinaryCredentials {
   apiSecret: string;
 }
 
+/** Placeholder values from old `.env.example` copies (e.g. `your-cloud-name`) count as unset. */
+const PLACEHOLDER = /^your[-_]/i;
+
 const read = (name: string): string | undefined => {
   const value = process.env[name]?.trim();
-  return value ? value : undefined;
+  return value && !PLACEHOLDER.test(value) ? value : undefined;
 };
 
 /**
