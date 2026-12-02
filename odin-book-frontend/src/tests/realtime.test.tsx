@@ -60,7 +60,7 @@ describe("RealtimeClient", () => {
   it("closes the failed stream and reconnects with a NEW ticket after backoff", async () => {
     vi.useFakeTimers();
     let n = 0;
-    const getTicket = vi.fn(async () => `t${++n}`);
+    const getTicket = vi.fn(() => Promise.resolve(`t${++n}`));
     const onReconnected = vi.fn();
     const { client } = makeClient(getTicket, { onReconnected, baseDelayMs: 1000 });
     client.start();
@@ -124,7 +124,7 @@ describe("RealtimeClient", () => {
   it("reconnects shortly after a shutdown event", async () => {
     vi.useFakeTimers();
     let n = 0;
-    const { client } = makeClient(vi.fn(async () => `t${++n}`), { baseDelayMs: 100 });
+    const { client } = makeClient(vi.fn(() => Promise.resolve(`t${++n}`)), { baseDelayMs: 100 });
     client.start();
     await vi.advanceTimersByTimeAsync(0);
     const first = FakeEventSource.latest()!;

@@ -3,10 +3,9 @@ import { Link, useNavigate } from "react-router-dom";
 import type { Post } from "@shared/types";
 import { Time } from "../../../components/ui/Time";
 import { cn } from "../../../shared/lib/cn";
+import { postPath } from "../lib/postPath";
 import PostMedia from "./PostMedia";
 import UserAvatar from "./UserAvatar";
-
-export const postPath = (post: Pick<Post, "id" | "author">) => `/${post.author.handler}/status/${post.id}`;
 
 /** Shown where a quoted post was deleted or is hidden from the viewer (D3). */
 export const UnavailableQuote = ({ className }: { className?: string }) => (
@@ -31,6 +30,8 @@ const QuoteCard = ({ post, static: isStatic = false }: QuoteCardProps) => {
   const link = postPath(post);
 
   return (
+    // Pointer convenience only: keyboard/AT users get the real link on the timestamp.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events
     <div
       className={cn(
         "mt-3 overflow-hidden rounded-2xl border border-border",

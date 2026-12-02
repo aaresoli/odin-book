@@ -82,7 +82,7 @@ export class RealtimeClient {
     ) as RealtimeClientOptions;
     this.options = {
       getTicket: defaultGetTicket,
-      createEventSource: (url) => new EventSource(url) as unknown as EventSourceLike,
+      createEventSource: (url) => new EventSource(url),
       streamUrl: defaultStreamUrl,
       baseDelayMs: 1000,
       maxDelayMs: 30_000,

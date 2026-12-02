@@ -7,7 +7,8 @@ import { createMemoryRouter, RouterProvider, useLocation } from "react-router-do
 import { AuthProvider } from "../features/auth/context/AuthProvider";
 import useAuth from "../features/auth/context/useAuth";
 import RequireAuth from "../features/auth/components/RequireAuth";
-import RedirectIfAuthenticated, { getReturnPath } from "../features/auth/components/RedirectIfAuthenticated";
+import RedirectIfAuthenticated from "../features/auth/components/RedirectIfAuthenticated";
+import { getReturnPath } from "../features/auth/returnPath";
 import { apiFetch } from "../shared/api/authenticatedFetch";
 import { emitUnauthorized } from "../shared/api/authEvents";
 import { createQueryClient } from "../shared/api/queryClient";

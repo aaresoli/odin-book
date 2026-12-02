@@ -28,7 +28,8 @@ import { markUploadsUnavailable, useUploadsUnavailable } from "../lib/uploadAvai
 import CharacterCounter from "./CharacterCounter";
 import { EmojiPicker, GifPicker, type PickedGif } from "./ComposerPickers";
 import DraftsDialog from "./DraftsDialog";
-import QuoteCard, { postPath } from "./QuoteCard";
+import { postPath } from "../lib/postPath";
+import QuoteCard from "./QuoteCard";
 import UserAvatar from "./UserAvatar";
 
 interface Attachment {
@@ -287,13 +288,13 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
           gif: gif ? { url: gif.url, alt: gif.alt, width: gif.width, height: gif.height } : null,
         },
         {
-          onSuccess: async (post) => {
+          onSuccess: (post) => {
             reset();
             onQuotedPostClear?.();
             toast.success(post.parentId ? "Your reply was sent" : "Your post was sent", {
               action: { label: "View", onClick: () => navigate(postPath(post)) },
             });
-            await onSuccess?.(post);
+            void onSuccess?.(post);
           },
           onError: (err) => {
             if (isAbortError(err)) return;
@@ -518,6 +519,8 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
           </div>
 
           {popover && (
+            // Escape closes the popover from anywhere inside it (focus is in its search field/grid).
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
             <div
               ref={popoverRef}
               role="dialog"

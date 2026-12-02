@@ -8,7 +8,7 @@ import CreatePost from "../features/posts/components/CreatePost";
 import PostList from "../features/posts/components/PostList";
 import { EmptyState } from "../components/ui/EmptyState";
 import { VisuallyHidden } from "../components/ui/VisuallyHidden";
-import { buttonClasses } from "../components/ui/Button";
+import { buttonClasses } from "../components/ui/buttonClasses";
 
 const FEEDS: { value: HomeFeedType; label: string }[] = [
   { value: "for-you", label: "For you" },

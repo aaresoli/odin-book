@@ -134,7 +134,7 @@ export default function SignUp() {
         </>
       }
     >
-      <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+      <form className="space-y-5" onSubmit={(event) => void handleSubmit(event)} noValidate>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-3">
           <div>
             <label htmlFor="handler" className={labelClass}>

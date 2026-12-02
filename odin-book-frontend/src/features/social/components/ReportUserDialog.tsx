@@ -71,7 +71,7 @@ const ReportUserDialog = ({ open, onOpenChange, user, returnFocusRef }: ReportUs
     >
       <form onSubmit={onSubmit} noValidate className="mt-4">
         <fieldset aria-describedby={error ? `${baseId}-error` : undefined}>
-          <legend className="mb-2 text-[15px] font-semibold text-fg">What's going on?</legend>
+          <legend className="mb-2 text-[15px] font-semibold text-fg">What&apos;s going on?</legend>
           <div className="space-y-1">
             {REASONS.map((r) => (
               <label

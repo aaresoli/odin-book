@@ -40,7 +40,7 @@ reduces every animation and transition to about 1ms, so don't add JS animation l
 
 ## Components
 
-### `Button` / `buttonClasses()` (`Button.tsx`)
+### `Button` (`Button.tsx`) / `buttonClasses()` (`buttonClasses.ts`)
 ```tsx
 <Button>Post</Button>                                  // primary (gold)
 <Button variant="contrast" size="sm">Follow</Button>   // white pill
@@ -90,7 +90,7 @@ if (query.isSuccess && posts.length === 0)
 ```
 `ErrorState` renders `role="alert"`. Pass `compact` for sidebar widgets. Never render the empty state while the query is in error.
 
-### `Time` / `useNow` / `formatRelativeShort` / `formatAbsolute`
+### `Time` (`Time.tsx`) / `useNow` / `formatRelativeShort` / `formatAbsolute` (`timeFormat.ts`)
 ```tsx
 <Link to={postLink} className="hover:underline"><Time value={post.createdAt} /></Link>
 ```

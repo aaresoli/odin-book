@@ -55,7 +55,7 @@ queryClient.invalidateQueries({ queryKey: queryKeys.users.all });
 | `auth.me` | `AuthUser` (owned by the session; use `useAuth().setUser(user)` to replace it) |
 | `posts.feed(type)` · `posts.bookmarks(q)` · `posts.detail(id)` · `posts.replies(id)` · `posts.user(handle, tab)` · `posts.search(q)` · `posts.tag(tag)` | everything containing posts |
 | `trends.all` | `TrendsResponse` |
-| `users.profile(handle)` · `users.search(q)` · `users.suggested(limit)` · `users.followers(h)` · `users.following(h)` · `users.interactors(postId, "likes"\|"reposts")` · `users.muted` · `users.blocked` | profiles and user lists |
+| `users.profile(handle)` · `users.search(q, limit)` · `users.suggested(limit)` · `users.followers(h)` · `users.following(h)` · `users.interactors(postId, "likes"\|"reposts")` · `users.muted` · `users.blocked` | profiles and user lists |
 | `notifications.list()` · `notifications.unreadCount` | notifications |
 | `messages.conversations` · `messages.thread(userId)` · `messages.unreadCount` | DMs |
 | `realtime.presence(ids)` | `string[]` of online ids (managed by `usePresence`) |

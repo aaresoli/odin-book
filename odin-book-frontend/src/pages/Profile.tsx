@@ -11,7 +11,8 @@ import ToggleFollowButton from "../components/ToggleFollowButton";
 import EditProfileForm from "../components/EditProfileForm";
 import { FollowsYouBadge } from "../components/UserList";
 import { PostSkeletonLoader, ProfileSkeletonLoader } from "../components/LoadingSkeleton";
-import { Button, buttonClasses } from "../components/ui/Button";
+import { Button } from "../components/ui/Button";
+import { buttonClasses } from "../components/ui/buttonClasses";
 import { IconButton } from "../components/ui/IconButton";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorState } from "../components/ui/ErrorState";
@@ -230,7 +231,7 @@ const ProfileHeader = ({ profile, onEdit }: { profile: ProfileUser; onEdit: () =
             {profile.avatar && !hidden ? (
               <img
                 src={profile.avatar}
-                alt={`${profile.username}'s profile photo`}
+                alt={`${profile.username}'s avatar`}
                 decoding="async"
                 className="h-full w-full object-cover"
               />

@@ -12,7 +12,7 @@ export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 export interface FetchOptions extends Omit<RequestInit, "body" | "method"> {
   method?: HttpMethod;
   /** Plain objects/arrays are sent as JSON; `FormData`/strings are sent as-is. */
-  body?: BodyInit | unknown;
+  body?: unknown;
   /** Query parameters; `undefined`/`null`/`""` values are dropped. */
   query?: Record<string, string | number | boolean | null | undefined>;
   /**

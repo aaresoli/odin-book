@@ -22,7 +22,7 @@ const ICONS: Record<NotificationType, ReactNode> = {
 };
 
 /** Notification text from `type` + `actor` (D16) — the stored `content` isn't authoritative. */
-export const notificationAction = (type: NotificationType): string => {
+const notificationAction = (type: NotificationType): string => {
   switch (type) {
     case "LIKE":
       return "liked your post";
@@ -42,7 +42,7 @@ export const notificationAction = (type: NotificationType): string => {
 };
 
 /** Where a notification leads: the post (by its real author, FE-29) or the actor's profile. */
-export const notificationHref = (n: NotificationItem): string => {
+const notificationHref = (n: NotificationItem): string => {
   if (n.type !== "FOLLOW" && n.post) return `/${n.post.authorHandler}/status/${n.post.id}`;
   return n.actor ? `/${n.actor.handler}` : "/notifications";
 };

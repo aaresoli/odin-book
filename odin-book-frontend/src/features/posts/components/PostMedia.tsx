@@ -66,6 +66,8 @@ const PostMedia = ({ media, interactive = true, compact = false }: PostMediaProp
             return (
               <div key={item.id || item.url} className={cellClass}>
                 {interactive ? (
+                  // User uploads carry no caption tracks; the media's alt text is exposed instead.
+                  // eslint-disable-next-line jsx-a11y/media-has-caption
                   <video
                     src={item.url}
                     controls

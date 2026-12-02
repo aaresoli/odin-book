@@ -87,6 +87,8 @@ const MediaLightboxDialog = ({
 
           <div key={`${current.url}-${index}`} className="max-h-[90dvh] max-w-[92vw] animate-fade-in">
             {current.type === "VIDEO" ? (
+              // User uploads carry no caption tracks; the media's alt text is exposed instead.
+              // eslint-disable-next-line jsx-a11y/media-has-caption
               <video
                 src={current.url}
                 className="max-h-[90dvh] max-w-[92vw] rounded-lg"

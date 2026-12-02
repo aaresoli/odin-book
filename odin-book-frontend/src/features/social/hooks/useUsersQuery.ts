@@ -17,7 +17,7 @@ export const useProfileQuery = (handle: string) =>
 export const useUserSearchQuery = (query = "", limit = 10) => {
   const trimmed = query.trim();
   return useQuery<UsersResponse>({
-    queryKey: queryKeys.users.search(trimmed),
+    queryKey: queryKeys.users.search(trimmed, limit),
     queryFn: ({ signal }) => usersApi.searchUsers(trimmed, limit, signal),
     enabled: trimmed.length >= MIN_SEARCH_QUERY_LENGTH,
     placeholderData: keepPreviousData,

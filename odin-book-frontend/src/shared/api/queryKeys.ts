@@ -66,7 +66,7 @@ const userKeys = {
   /** `ProfileUser` for a handle (`GET /api/user/:handle`). */
   profile: (handle: string) => ["users", "profile", handle] as const,
   searchAll: ["users", "search"] as const,
-  search: (query = "") => ["users", "search", query] as const,
+  search: (query = "", limit?: number) => ["users", "search", query, limit] as const,
   suggestedAll: ["users", "suggested"] as const,
   suggested: (limit = 5) => ["users", "suggested", limit] as const,
   followers: (handle: string) => ["users", "followers", handle] as const,

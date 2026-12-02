@@ -8,14 +8,15 @@ import { usePostById, usePostReplies } from "../features/posts/hooks/usePosts";
 import CreatePost from "../features/posts/components/CreatePost";
 import PostCard from "../features/posts/components/PostCard";
 import PostList from "../features/posts/components/PostList";
-import { UnavailableQuote, postPath } from "../features/posts/components/QuoteCard";
+import { UnavailableQuote } from "../features/posts/components/QuoteCard";
+import { postPath } from "../features/posts/lib/postPath";
 import { formatCount } from "../features/posts/lib/media";
 import PostInteractorsSheet from "../components/PostInteractorsSheet";
 import { PostSkeletonLoader } from "../components/LoadingSkeleton";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorState } from "../components/ui/ErrorState";
 import { IconButton } from "../components/ui/IconButton";
-import { buttonClasses } from "../components/ui/Button";
+import { buttonClasses } from "../components/ui/buttonClasses";
 import { getErrorMessage, isApiError } from "../shared/api/ApiError";
 
 const isNotFound = (error: unknown) => isApiError(error) && (error.status === 404 || error.code === "not_found");
