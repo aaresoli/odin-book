@@ -10,6 +10,7 @@ import {
   LogOut,
   Mail,
   Search,
+  Settings,
   User,
   X,
   type LucideIcon,
@@ -168,6 +169,9 @@ export const AccountDrawer = ({
             </Link>
             <Link to="/bookmarks" className={drawerItemClass} onClick={() => setOpen(false)}>
               <Bookmark size={24} aria-hidden="true" /> Bookmarks
+            </Link>
+            <Link to="/settings" className={drawerItemClass} onClick={() => setOpen(false)}>
+              <Settings size={24} aria-hidden="true" /> Settings
             </Link>
             {onOpenShortcuts && (
               <button
