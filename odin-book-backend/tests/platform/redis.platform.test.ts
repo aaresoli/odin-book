@@ -142,12 +142,12 @@ describe.runIf(enabled)("with Redis", () => {
 
   describe("tickets", () => {
     it("are stored hashed in Redis, expire in 60 s and are single-use", async () => {
-      const ticket = await issueTicket("user-1");
+      const ticket = await issueTicket({ userId: "user-1", tokenVersion: 3 });
       const keys = await redis().keys("rt:ticket:*");
       expect(keys).toHaveLength(1);
       expect(keys[0]).not.toContain(ticket);
       expect(await redis().ttl(keys[0])).toBeGreaterThan(55);
-      expect(await consumeTicket(ticket)).toBe("user-1");
+      expect(await consumeTicket(ticket)).toEqual({ userId: "user-1", tokenVersion: 3 });
       expect(await consumeTicket(ticket)).toBeNull();
     });
   });
@@ -240,8 +240,8 @@ describe("with Redis configured but unreachable", () => {
     unsubscribe();
 
     // Tickets and throttles use memory.
-    const ticket = await issueTicket("local-user");
-    expect(await consumeTicket(ticket)).toBe("local-user");
+    const ticket = await issueTicket({ userId: "local-user", tokenVersion: 0 });
+    expect(await consumeTicket(ticket)).toEqual({ userId: "local-user", tokenVersion: 0 });
     expect(await throttle("k", 1_000)).toBe(true);
     expect(await throttle("k", 1_000)).toBe(false);
 

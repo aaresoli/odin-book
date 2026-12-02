@@ -101,7 +101,7 @@ export class FallbackStore implements Store {
   }
 }
 
-const ipKey = (req: Request): string => `ip:${ipKeyGenerator(req.ip ?? "unknown")}`;
+export const ipKey = (req: Request): string => `ip:${ipKeyGenerator(req.ip ?? "unknown")}`;
 
 const resolveKey = (key: RateLimitKey, req: Request): string => {
   if (key === "ip") return ipKey(req);

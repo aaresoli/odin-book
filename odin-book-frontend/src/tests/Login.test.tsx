@@ -55,13 +55,14 @@ describe("Login page", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid email or password");
   });
 
-  it("rejects passwords over 72 bytes (bcrypt limit) client-side", async () => {
+  it("lets legacy passwords longer than 72 bytes reach the API (the cap applies to new passwords only)", async () => {
     renderLogin();
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(/email/i), "ada@example.com");
-    await user.type(screen.getByLabelText(/password/i), "é".repeat(37));
+    await user.type(screen.getByLabelText(/password/i), "é".repeat(37)); // 74 bytes
     await user.click(screen.getByRole("button", { name: /sign in$/i }));
-    expect(await screen.findByText(/at most 72 bytes/i)).toBeInTheDocument();
+    await waitFor(() => expect(localStorage.getItem(TOKEN_KEY)).toBe("test-token"));
+    expect(screen.queryByText(/at most 72 bytes/i)).not.toBeInTheDocument();
   });
 });
 

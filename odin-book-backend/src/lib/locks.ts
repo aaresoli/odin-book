@@ -78,3 +78,15 @@ export const throttle = async (key: string, windowMs: number): Promise<boolean> 
   localThrottle.set(key, now + windowMs);
   return true;
 };
+
+/** Undoes a successful {@link throttle} for `key` (e.g. when the throttled action didn't happen). Never throws. */
+export const releaseThrottle = async (key: string): Promise<void> => {
+  localThrottle.delete(key);
+  const client = getReadyCommandClient();
+  if (!client) return;
+  try {
+    await client.del(`throttle:${key}`);
+  } catch (error) {
+    logger.debug({ err: error }, "Redis throttle release failed");
+  }
+};

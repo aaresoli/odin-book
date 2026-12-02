@@ -21,7 +21,15 @@ import {
  * refreshed every 20 s, so a crashed instance's entries expire on their own.
  */
 
-export type RealtimeEvent = "notification" | "message" | "message:read" | "message:typing" | "presence";
+export type RealtimeEvent =
+  | "notification"
+  | "message"
+  | "message:read"
+  | "message:typing"
+  | "presence"
+  /** Internal (never forwarded to clients): payload `{ tokenVersion }`; streams opened under an
+   * older token version close themselves (R1-01). */
+  | "session:revoked";
 
 export interface RealtimeMessage<T = unknown> {
   event: RealtimeEvent;

@@ -21,9 +21,9 @@ import {
   sliceWithCursor,
 } from "../../lib/pagination.js";
 import { publishRealtimeEvent } from "../../lib/realtime.js";
-import { assertCanInteract, assertUserExists, isBlockedEitherWay } from "../../lib/relationships.js";
+import { assertCanInteract, assertUserExists, isBlockedEitherWay, lockUserPairs } from "../../lib/relationships.js";
 import { publicUserSummarySelect, toPublicUserSummary } from "../../lib/serializers/user.js";
-import { publishAfterCommit } from "../notifications/notify.js";
+import { runWithRealtime } from "../notifications/notify.js";
 
 /** At most one `message:typing` event per (sender, recipient) per window. */
 export const TYPING_THROTTLE_MS = 2000;
@@ -164,10 +164,12 @@ export async function getThread(
 
 export async function sendMessage(senderId: string, recipientId: string, content: string): Promise<Message> {
   assertNotSelf(senderId, recipientId);
-  await assertCanInteract(senderId, recipientId);
 
-  return publishAfterCommit(async (outbox) => {
-    const row = await prisma.message.create({
+  return runWithRealtime(async (tx, outbox) => {
+    // Check under the pair lock so a concurrent block can't let one message through (R1-03).
+    await lockUserPairs(tx, senderId, [recipientId]);
+    await assertCanInteract(senderId, recipientId, tx);
+    const row = await tx.message.create({
       data: { content, senderId, recipientId },
       select: messageSelect,
     });

@@ -6,8 +6,8 @@
  * state. Realtime events are published only after the transaction commits.
  */
 import { AppError } from "../../lib/AppError.js";
-import { throttle } from "../../lib/locks.js";
-import { assertCanInteract, assertUserExists, type Db } from "../../lib/relationships.js";
+import { releaseThrottle, throttle } from "../../lib/locks.js";
+import { assertCanInteract, assertUserExists, lockUserPairs, type Db } from "../../lib/relationships.js";
 import {
   createNotifications,
   removeNotifications,
@@ -41,13 +41,16 @@ export interface FollowState {
 export async function follow(actor: Actor, targetId: string): Promise<FollowState> {
   assertNotSelf(actor.id, targetId, "follow");
   return runWithRealtime(async (tx, outbox) => {
+    // Serialise with a concurrent block of the same pair, then re-check (R1-03).
+    await lockUserPairs(tx, actor.id, [targetId]);
     await assertCanInteract(actor.id, targetId, tx);
     const { count } = await tx.follows.createMany({
       data: [{ followerId: actor.id, followingId: targetId }],
       skipDuplicates: true,
     });
-    if (count > 0 && (await throttle(`follow-notify:${actor.id}:${targetId}`, FOLLOW_NOTIFICATION_WINDOW_MS))) {
-      await createNotifications(tx, outbox, [
+    const throttleKey = `follow-notify:${actor.id}:${targetId}`;
+    if (count > 0 && (await throttle(throttleKey, FOLLOW_NOTIFICATION_WINDOW_MS))) {
+      const created = await createNotifications(tx, outbox, [
         {
           type: "FOLLOW",
           recipientId: targetId,
@@ -55,6 +58,8 @@ export async function follow(actor: Actor, targetId: string): Promise<FollowStat
           content: `${actor.username} followed you`,
         },
       ]);
+      // Muted/blocked recipients get nothing; don't spend the pair's window on that (R1-07).
+      if (created.length === 0) await releaseThrottle(throttleKey);
     }
     return { following: true, followerCount: await countFollowers(tx, targetId) };
   });
@@ -104,6 +109,7 @@ export async function setMute(actorId: string, targetId: string, muting: boolean
 export async function setBlock(actorId: string, targetId: string, blocking: boolean): Promise<boolean> {
   assertNotSelf(actorId, targetId, blocking ? "block" : "unblock");
   return runWithRealtime(async (tx) => {
+    await lockUserPairs(tx, actorId, [targetId]);
     await assertUserExists(targetId, tx);
     if (!blocking) {
       await tx.block.deleteMany({ where: { blockerId: actorId, blockedUserId: targetId } });

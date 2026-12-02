@@ -127,7 +127,8 @@ describe("presence", () => {
       .get(`/api/realtime/presence?ids=${alice.id},${stranger.id},${bob.id}`)
       .set(authHeader(bob.token));
     expect(presence.status).toBe(200);
-    expect([...presence.body.online].sort()).toEqual([alice.id, bob.id, stranger.id].sort());
+    // Only the viewer and their DM partners are answered: the (online) stranger is not (R1-05).
+    expect([...presence.body.online].sort()).toEqual([alice.id, bob.id].sort());
 
     // A second tab doesn't re-announce; closing one of two tabs keeps Alice online.
     const aliceTab2 = await connect(alice);

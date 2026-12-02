@@ -11,7 +11,7 @@ import prisma from "../../../db/prisma.js";
 import { AppError } from "../../../lib/AppError.js";
 import { assertOwnedPublicId, canDestroy, deliveryUrl, destroyAssets, isGiphyUrl } from "../../../lib/media.js";
 import { isUniqueViolation } from "../../../lib/prismaErrors.js";
-import { assertCanInteract, postVisibilityWhere, type Db } from "../../../lib/relationships.js";
+import { assertCanInteract, type Db, lockUserPairs, postVisibilityWhere } from "../../../lib/relationships.js";
 import {
   createNotifications,
   removePostNotifications,
@@ -116,6 +116,12 @@ export async function createPost(actor: Actor, input: CreatePostInput): Promise<
   const baseTime = Date.now();
 
   const postId = await runWithRealtime(async (tx, outbox) => {
+    // Re-check the referenced authors under the pair locks (R1-03).
+    const referencedAuthors = [parent?.authorId, quoted?.authorId].filter((id): id is string => Boolean(id));
+    await lockUserPairs(tx, actor.id, referencedAuthors);
+    for (const authorId of new Set(referencedAuthors)) {
+      if (authorId !== actor.id) await assertCanInteract(actor.id, authorId, tx);
+    }
     const post = await tx.post.create({
       data: {
         content,

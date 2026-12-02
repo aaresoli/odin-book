@@ -4,7 +4,7 @@ import { AppError } from "../../lib/AppError.js";
 import asyncHandler from "../../lib/asyncHandler.js";
 import { getOnlineUsers } from "../../lib/realtime.js";
 import verifyToken from "../../middleware/auth.js";
-import { filterBlocked } from "./presence.js";
+import { filterBlocked, filterDmPartners } from "./presence.js";
 import { openStream } from "./streams.js";
 import { TICKET_TTL_SECONDS, issueTicket } from "./tickets.js";
 
@@ -35,7 +35,7 @@ export const createRealtimeRouter = (ticketLimiter?: RequestHandler) => {
     verifyToken,
     ...(ticketLimiter ? [ticketLimiter] : []),
     asyncHandler(async (req, res) => {
-      const ticket = await issueTicket(req.user.id);
+      const ticket = await issueTicket({ userId: req.user.id, tokenVersion: req.user.tokenVersion });
       res.json({ ticket, expiresIn: TICKET_TTL_SECONDS });
     }),
   );
@@ -50,7 +50,8 @@ export const createRealtimeRouter = (ticketLimiter?: RequestHandler) => {
       if (!parsed.success) {
         throw AppError.validation(parsed.error.issues[0]?.message || "Invalid ids", parsed.error.flatten());
       }
-      const visible = await filterBlocked(req.user.id, parsed.data.ids);
+      const partners = await filterDmPartners(req.user.id, parsed.data.ids);
+      const visible = await filterBlocked(req.user.id, partners);
       res.json({ online: await getOnlineUsers(visible) });
     }),
   );

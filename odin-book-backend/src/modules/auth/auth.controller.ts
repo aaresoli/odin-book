@@ -4,6 +4,7 @@ import type { z } from "zod";
 import { changePasswordSchema, loginSchema, registerSchema } from "../../../../shared/schemas/auth.js";
 import prisma from "../../db/prisma.js";
 import { AppError } from "../../lib/AppError.js";
+import { publishRealtimeEvent } from "../../lib/realtime.js";
 import logger from "../../lib/logger.js";
 import { isUniqueViolation } from "../../lib/prismaErrors.js";
 import { assertNotDemo } from "../../middleware/demoGuard.js";
@@ -125,6 +126,13 @@ export const getUser = (req: Request, res: Response): void => {
 };
 
 /** `POST /api/auth/password`: verifies the current password, revokes every other session. */
+/**
+ * Ends the user's open realtime streams that were opened under an older token version, on every
+ * instance (R1-01). Never throws: the DB bump already revoked the tokens and tickets.
+ */
+const revokeRealtimeSessions = (userId: string, tokenVersion: number): Promise<void> =>
+  publishRealtimeEvent(userId, "session:revoked", { tokenVersion });
+
 export const changePassword = async (req: Request, res: Response): Promise<void> => {
   assertNotDemo(req);
   const { currentPassword, newPassword } = parse(changePasswordSchema, req.body);
@@ -148,15 +156,18 @@ export const changePassword = async (req: Request, res: Response): Promise<void>
     select: { id: true, tokenVersion: true },
   });
 
+  await revokeRealtimeSessions(updated.id, updated.tokenVersion);
   res.json({ token: signAccessToken(updated) });
 };
 
 /** `POST /api/auth/logout-all`: revokes every token of the current user (including this one). */
 export const logoutAll = async (req: Request, res: Response): Promise<void> => {
   assertNotDemo(req);
-  await prisma.user.update({
+  const updated = await prisma.user.update({
     where: { id: req.user.id },
     data: { tokenVersion: { increment: 1 } },
+    select: { id: true, tokenVersion: true },
   });
+  await revokeRealtimeSessions(updated.id, updated.tokenVersion);
   res.status(204).end();
 };

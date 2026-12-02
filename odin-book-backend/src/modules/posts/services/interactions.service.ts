@@ -6,7 +6,7 @@
 import type { Prisma } from "@prisma/client";
 import prisma from "../../../db/prisma.js";
 import { AppError } from "../../../lib/AppError.js";
-import { assertCanInteract, postVisibilityWhere, type Db } from "../../../lib/relationships.js";
+import { assertCanInteract, lockUserPairs, postVisibilityWhere, type Db } from "../../../lib/relationships.js";
 import { createNotifications, removeNotifications, runWithRealtime } from "../../notifications/notify.js";
 
 export type InteractionKind = "like" | "repost" | "bookmark";
@@ -62,6 +62,9 @@ export async function addInteraction(
   const data = { userId: viewerId, postId: post.id };
 
   return runWithRealtime(async (tx, outbox) => {
+    // Re-check under the pair lock so a concurrent block can't slip in between (R1-03).
+    await lockUserPairs(tx, viewerId, [post.authorId]);
+    if (post.authorId !== viewerId) await assertCanInteract(viewerId, post.authorId, tx);
     let created = 0;
     if (kind === "like") created = (await tx.like.createMany({ data: [data], skipDuplicates: true })).count;
     else if (kind === "repost") created = (await tx.repost.createMany({ data: [data], skipDuplicates: true })).count;

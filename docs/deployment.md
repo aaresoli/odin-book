@@ -134,10 +134,47 @@ To change the policy or the API host:
 
 Optionally roll a risky change out first as `Content-Security-Policy-Report-Only`.
 
+## Upgrading an existing database (first deploy of this release)
+
+This release adds migrations that rewrite existing data (soft-delete columns, counters, hashtags,
+de-duplicated notifications/reports, case-insensitive emails and handles). Before the first
+`fly deploy` of it:
+
+1. **Back up** the database (`fly postgres` snapshot, or `pg_dump`).
+2. **Check for case-duplicate emails and handles.** The old app treated `Bob@x.com` / `bob@x.com`
+   and `Alice` / `alice` as different accounts. Migration `20261201000700_case_insensitive_identity`
+   makes them case-insensitive and deliberately **aborts** if duplicates exist (merging accounts
+   automatically would be wrong). Run against production (e.g. `fly postgres connect -a <db-app>`):
+
+   ```sql
+   SELECT lower(email) AS email, array_agg(id) AS user_ids FROM "User" GROUP BY 1 HAVING count(*) > 1;
+   SELECT lower(handler) AS handle, array_agg(id) AS user_ids FROM "User" GROUP BY 1 HAVING count(*) > 1;
+   ```
+
+   Both must return no rows. Otherwise resolve each pair by hand (e.g. rename the newer handle,
+   change or retire the duplicate email) before deploying.
+
+3. **If the release command already failed on that migration**, Prisma records it as failed and
+   refuses later deploys (`P3009`). After fixing the data, mark it rolled back and redeploy:
+
+   ```bash
+   fly proxy 15432:5432 -a <db-app>          # in a second terminal
+   cd odin-book-backend
+   DATABASE_URL="postgres://<user>:<password>@localhost:15432/<db>" \
+     npx prisma migrate resolve --rolled-back 20261201000700_case_insensitive_identity
+   cd .. && fly deploy
+   ```
+
+   (Each migration runs in its own transaction, so the failed one left no partial changes; the
+   migrations before it stay applied and are compatible with the old app version.)
+
+4. Databases created before March 2026 should also read ADR-015 in `docs/decisions.md` (the
+   historical `Message` drop/re-create migration).
+
 ## Before going live
 
 - **Social previews need absolute URLs.** `odin-book-frontend/index.html` points `og:image` and `twitter:image` at `/og-image.png`. Facebook, LinkedIn, Slack and X ignore relative image URLs. Once the domain is known, change both to the absolute URL (e.g. `https://odin-book.vercel.app/og-image.png`) and add `<meta property="og:url" content="https://odin-book.vercel.app/">`. Check the result with the platforms' card validators.
-- **Giphy key.** Earlier revisions committed a Giphy API key in the frontend. Rotate it in the Giphy dashboard and set the new key only as `VITE_GIPHY_API_KEY` in Vercel (or as the nginx image's build environment). The SPA hides the GIF picker when no key is set.
+- **Giphy key.** Earlier revisions committed a Giphy API key in the frontend. Rotate it in the Giphy dashboard and set the new key only as `VITE_GIPHY_API_KEY` in Vercel (or as the nginx image's build environment). Without a key the GIF button is disabled and explains why.
 - **Secrets.** Set `JWT_SECRET` with `openssl rand -hex 32`. Rotating it signs everyone out, which is the intended "panic button".
 - **Demo account.** The release command keeps `demo@example.com` present and read-only (`isDemo`). Don't run `npm run db:seed` against production: it wipes the database, and it refuses to run when `NODE_ENV=production` unless forced.
 - **CORS and CSP.** `CLIENT_URL` on the API must contain the exact SPA origin(s), and the SPA's CSP `connect-src` must contain the API origin (see above).

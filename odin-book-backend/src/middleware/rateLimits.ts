@@ -1,5 +1,5 @@
 import type { Request, RequestHandler } from "express";
-import { createRateLimiter } from "../lib/rateLimitFactory.js";
+import { createRateLimiter, ipKey } from "../lib/rateLimitFactory.js";
 
 /**
  * Every limiter used by the API, built once per app (see `buildApp`).
@@ -102,10 +102,35 @@ export type RateLimiters = {
   userWrites: RequestHandler;
 };
 
-const loginEmailKey = (req: Request): string | undefined => {
+const loginEmail = (req: Request): string | undefined => {
   const email = (req.body as { email?: unknown } | undefined)?.email;
-  return typeof email === "string" && email.trim() ? `login:${email.trim().toLowerCase()}` : undefined;
+  return typeof email === "string" && email.trim() ? email.trim().toLowerCase() : undefined;
 };
+
+/** Failed sign-ins per account *from one network*: an attacker can't lock the owner out (R1-06). */
+const loginAccountNetworkKey = (req: Request): string | undefined => {
+  const email = loginEmail(req);
+  return email ? `login:${email}|${ipKey(req)}` : undefined;
+};
+
+/** Generous per-account ceiling across all networks (slows distributed guessing). */
+const loginAccountKey = (req: Request): string | undefined => {
+  const email = loginEmail(req);
+  return email ? `login:${email}` : undefined;
+};
+
+/** Runs `first`, then `second` (unless `first` responded or failed). */
+const chain =
+  (first: RequestHandler, second: RequestHandler): RequestHandler =>
+  (req, res, next) => {
+    first(req, res, (err?: unknown) => {
+      if (err) {
+        next(err);
+        return;
+      }
+      second(req, res, next);
+    });
+  };
 
 export const createRateLimiters = (enabled: boolean): RateLimiters => {
   const ruleLimiters = USER_RATE_LIMIT_RULES.map((rule) => ({
@@ -164,15 +189,26 @@ export const createRateLimiters = (enabled: boolean): RateLimiters => {
       message: "Too many sign-ups from this network. Try again later.",
       enabled,
     }),
-    loginAccount: createRateLimiter({
-      name: "login-account",
-      windowMs: 15 * MINUTE,
-      limit: 10,
-      key: loginEmailKey,
-      skipSuccessfulRequests: true,
-      message: "Too many failed sign-in attempts for this account. Try again later.",
-      enabled,
-    }),
+    loginAccount: chain(
+      createRateLimiter({
+        name: "login-account-network",
+        windowMs: 15 * MINUTE,
+        limit: 10,
+        key: loginAccountNetworkKey,
+        skipSuccessfulRequests: true,
+        message: "Too many failed sign-in attempts for this account. Try again later.",
+        enabled,
+      }),
+      createRateLimiter({
+        name: "login-account",
+        windowMs: HOUR,
+        limit: 100,
+        key: loginAccountKey,
+        skipSuccessfulRequests: true,
+        message: "Too many failed sign-in attempts for this account. Try again later.",
+        enabled,
+      }),
+    ),
     upload: createRateLimiter({ name: "upload", windowMs: 15 * MINUTE, limit: 120, enabled }),
     realtimeTicket: createRateLimiter({
       name: "user:realtime-ticket",

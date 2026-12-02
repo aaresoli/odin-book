@@ -29,6 +29,28 @@ export const getPresenceAudience = async (userId: string): Promise<string[]> => 
   return rows.map((row) => row.other);
 };
 
+/**
+ * Keeps only the viewer's own id and ids that share a DM thread with the viewer — the same kind of
+ * audience that receives presence pushes — so the pull endpoint can't be used to watch strangers'
+ * activity (R1-05).
+ */
+export const filterDmPartners = async (viewerId: string, ids: string[]): Promise<string[]> => {
+  const others = ids.filter((id) => id !== viewerId);
+  if (others.length === 0) return ids;
+  const rows = await prisma.message.findMany({
+    where: {
+      OR: [
+        { senderId: viewerId, recipientId: { in: others } },
+        { recipientId: viewerId, senderId: { in: others } },
+      ],
+    },
+    select: { senderId: true, recipientId: true },
+    distinct: ["senderId", "recipientId"],
+  });
+  const partners = new Set(rows.map((row) => (row.senderId === viewerId ? row.recipientId : row.senderId)));
+  return ids.filter((id) => id === viewerId || partners.has(id));
+};
+
 /** Removes ids that are in a block relationship (either direction) with the viewer. */
 export const filterBlocked = async (viewerId: string, ids: string[]): Promise<string[]> => {
   if (ids.length === 0) return [];

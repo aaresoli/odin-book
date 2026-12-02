@@ -13,10 +13,13 @@ import { consumeTicket } from "./tickets.js";
 
 export const MAX_STREAMS_PER_USER = 5;
 export const HEARTBEAT_MS = 15_000;
+/** Every Nth heartbeat re-checks the user's token version (backstop if a revocation event is missed). */
+export const REVALIDATE_EVERY_HEARTBEATS = 4;
 const RETRY_MS = 5_000;
 
 type Stream = {
   userId: string;
+  tokenVersion: number;
   res: Response;
   close: () => Promise<void>;
 };
@@ -47,12 +50,15 @@ export const openStream = async (req: Request, res: Response): Promise<void> => 
   const ticket = typeof req.query.ticket === "string" ? req.query.ticket : "";
   if (!ticket) throw AppError.unauthorized("Missing realtime ticket");
 
-  const ticketUserId = await consumeTicket(ticket);
-  if (!ticketUserId) throw AppError.unauthorized("Invalid or expired realtime ticket");
-  const userId: string = ticketUserId;
+  const identity = await consumeTicket(ticket);
+  if (!identity) throw AppError.unauthorized("Invalid or expired realtime ticket");
+  const { userId, tokenVersion } = identity;
 
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
-  if (!user) throw AppError.unauthorized("Invalid or expired realtime ticket");
+  // A ticket issued before "log out everywhere" / a password change is no longer valid (R1-01).
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { tokenVersion: true } });
+  if (!user || user.tokenVersion !== tokenVersion) {
+    throw AppError.unauthorized("Invalid or expired realtime ticket");
+  }
 
   // Reserve a slot synchronously (no await between check and increment).
   const current = streamsPerUser.get(userId) ?? 0;
@@ -72,6 +78,7 @@ export const openStream = async (req: Request, res: Response): Promise<void> => 
 
   const stream: Stream = {
     userId,
+    tokenVersion,
     res,
     close: async () => {
       if (!closed) cleanup();
@@ -124,11 +131,28 @@ export const openStream = async (req: Request, res: Response): Promise<void> => 
   writeSafe(res, formatEvent("connected", { userId }));
 
   unsubscribe = subscribeToRealtimeEvents(userId, ({ event, payload }: RealtimeMessage) => {
+    if (event === "session:revoked") {
+      const revokedBelow = (payload as { tokenVersion?: unknown } | null)?.tokenVersion;
+      if (typeof revokedBelow === "number" && tokenVersion < revokedBelow) cleanup();
+      return;
+    }
     if (!writeSafe(res, formatEvent(event, payload))) cleanup();
   });
 
+  let beats = 0;
   heartbeat = setInterval(() => {
-    if (!writeSafe(res, ": ping\n\n")) cleanup();
+    if (!writeSafe(res, ": ping\n\n")) {
+      cleanup();
+      return;
+    }
+    beats += 1;
+    if (beats % REVALIDATE_EVERY_HEARTBEATS !== 0) return;
+    prisma.user
+      .findUnique({ where: { id: userId }, select: { tokenVersion: true } })
+      .then((current) => {
+        if (!current || current.tokenVersion !== tokenVersion) cleanup();
+      })
+      .catch((error: unknown) => logger.debug({ err: error }, "Stream revalidation failed"));
   }, HEARTBEAT_MS);
   heartbeat.unref();
 

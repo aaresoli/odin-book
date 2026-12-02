@@ -93,14 +93,16 @@ export const handleSchema = z
       .refine((value) => !isReservedHandle(value), { message: "This handle is reserved" }),
   );
 
+/**
+ * Sign-in accepts any password up to a DoS guard: accounts created before the 72-byte cap may have
+ * longer passwords, which bcrypt compares exactly as it hashed them (first 72 bytes) — R1-04.
+ * The 72-byte limit applies to new passwords only (register, password change).
+ */
+export const LOGIN_PASSWORD_MAX_LENGTH = 1024;
+
 export const loginSchema = z.object({
   email: emailSchema,
-  password: z
-    .string()
-    .min(1, "Password is required")
-    .refine((value) => utf8Length(value) <= PASSWORD_MAX_BYTES, {
-      message: `Password must be at most ${PASSWORD_MAX_BYTES} bytes`,
-    }),
+  password: z.string().min(1, "Password is required").max(LOGIN_PASSWORD_MAX_LENGTH, "Password is too long"),
 });
 
 export const registerSchema = z.object({

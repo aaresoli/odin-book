@@ -161,3 +161,27 @@ export const isPostHiddenFor = (
   post: { authorId: string; deletedAt: Date | null } | null | undefined,
   hiddenUserIds: ReadonlySet<string>,
 ): boolean => !post || post.deletedAt !== null || hiddenUserIds.has(post.authorId);
+
+/** Advisory-lock namespace for user-pair locks (`pg_advisory_xact_lock(int, int)`). */
+const USER_PAIR_LOCK_NAMESPACE = 4_203_001;
+
+/**
+ * Serialises, until the transaction ends, every write whose validity depends on the block
+ * relationship between `actorId` and each of `otherIds` (follow vs block, like/repost/bookmark,
+ * reply/quote and DM vs block — R1-03). Under READ COMMITTED a concurrent block and follow could
+ * otherwise both commit and leave a blocked follower. Call it first inside the transaction, then
+ * re-check the relationship. Locks are taken in a stable order so two transactions locking
+ * overlapping pairs can't deadlock; uncontended locks are cheap.
+ */
+export async function lockUserPairs(
+  tx: Prisma.TransactionClient,
+  actorId: string,
+  otherIds: readonly string[],
+): Promise<void> {
+  const keys = [...new Set(otherIds.filter((id) => id !== actorId))]
+    .map((id) => (actorId < id ? `${actorId}|${id}` : `${id}|${actorId}`))
+    .sort();
+  for (const key of keys) {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${USER_PAIR_LOCK_NAMESPACE}::int, hashtext(${key}))`;
+  }
+}
