@@ -240,7 +240,7 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
   return (
     <div className="flex h-[calc(100dvh-3.5rem-var(--safe-bottom))] flex-col sm:h-[100dvh]">
       <div className="flex h-[53px] shrink-0 items-center gap-3 border-b border-border bg-black/80 px-2 backdrop-blur-md">
-        <IconButton label="Back to messages" icon={<ArrowLeft size={20} />} onClick={() => navigate("/messages")} />
+        <IconButton label="Back to messages" icon={<ArrowLeft size={20} />} onClick={() => void navigate("/messages")} />
         <Link to={`/${partner.handler}`} className="flex min-w-0 items-center gap-3 rounded-full pr-2">
           <span className="relative">
             <UserAvatar user={partner} size={32} />

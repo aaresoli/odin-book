@@ -4,7 +4,6 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { QueryClientProvider, useQuery, type QueryClient } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
-import { DATA_ROUTER_FUTURE, ROUTER_PROVIDER_FUTURE } from "../app/routerFuture";
 import { AuthProvider } from "../features/auth/context/AuthProvider";
 import useAuth from "../features/auth/context/useAuth";
 import RequireAuth from "../features/auth/components/RequireAuth";
@@ -74,12 +73,12 @@ const renderApp = (initialEntry: string, queryClient: QueryClient = createQueryC
         ],
       },
     ],
-    { initialEntries: [initialEntry], future: DATA_ROUTER_FUTURE },
+    { initialEntries: [initialEntry] },
   );
   render(
     <QueryClientProvider client={queryClient}>
       <AuthProvider sessionRetryDelayMs={1}>
-        <RouterProvider router={router} future={ROUTER_PROVIDER_FUTURE} />
+        <RouterProvider router={router} />
       </AuthProvider>
     </QueryClientProvider>,
   );

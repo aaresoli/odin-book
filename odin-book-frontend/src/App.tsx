@@ -1,12 +1,11 @@
 import { RouterProvider } from "react-router-dom";
 import { Toaster } from "sonner";
 import router from "./app/router";
-import { ROUTER_PROVIDER_FUTURE } from "./app/routerFuture";
 
 function App() {
   return (
     <>
-      <RouterProvider router={router} future={ROUTER_PROVIDER_FUTURE} />
+      <RouterProvider router={router} />
       <Toaster
         position="bottom-center"
         theme="dark"

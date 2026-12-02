@@ -110,7 +110,7 @@ export default function FollowList() {
           <IconButton
             label="Back"
             icon={<ArrowLeft size={20} />}
-            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(`/${handler}`))}
+            onClick={() => void (window.history.length > 1 ? navigate(-1) : navigate(`/${handler}`))}
           />
           <div className="min-w-0">
             <h1 className="truncate text-[19px] font-bold leading-6 text-fg">{name}</h1>

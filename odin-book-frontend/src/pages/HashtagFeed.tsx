@@ -22,7 +22,7 @@ export default function HashtagFeed() {
   return (
     <div>
       <div className="sticky top-0 z-10 flex h-[53px] items-center gap-6 border-b border-border bg-black/80 px-2 backdrop-blur-md">
-        <IconButton label="Back" icon={<ArrowLeft size={20} />} onClick={() => navigate(-1)} />
+        <IconButton label="Back" icon={<ArrowLeft size={20} />} onClick={() => void navigate(-1)} />
         <div className="min-w-0">
           <h1 className="truncate text-xl font-bold leading-tight text-fg">#{tag}</h1>
           <p className="text-[13px] leading-tight text-muted">Hashtag</p>

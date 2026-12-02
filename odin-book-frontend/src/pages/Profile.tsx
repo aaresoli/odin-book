@@ -55,7 +55,7 @@ const TopBar = ({ title, subtitle }: { title: string; subtitle?: string }) => {
       <IconButton
         label="Back"
         icon={<ArrowLeft size={20} />}
-        onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/home"))}
+        onClick={() => void (window.history.length > 1 ? navigate(-1) : navigate("/home"))}
       />
       <div className="min-w-0">
         <h1 className="truncate text-[19px] font-bold leading-6 text-fg">{title}</h1>
@@ -182,7 +182,7 @@ const ProfileView = ({ profile, tab }: { profile: ProfileUser; tab: ProfileTab }
           )}
           <Tabs.Root
             value={tab}
-            onValueChange={(value) => navigate(tabPath(profile.handler, value as ProfileTab))}
+            onValueChange={(value) => void navigate(tabPath(profile.handler, value as ProfileTab))}
             activationMode="manual"
           >
             <Tabs.List

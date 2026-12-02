@@ -44,7 +44,7 @@ const QuoteCard = ({ post, static: isStatic = false }: QuoteCardProps) => {
               event.preventDefault();
               if ((event.target as Element).closest("a")) return;
               if (window.getSelection()?.toString()) return;
-              navigate(link);
+              void navigate(link);
             }
       }
     >

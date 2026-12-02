@@ -44,7 +44,7 @@ function RouteErrorPage() {
         <Button variant="secondary" onClick={() => window.location.reload()}>
           Reload
         </Button>
-        <Button onClick={() => navigate("/home")}>Go to Home</Button>
+        <Button onClick={() => void navigate("/home")}>Go to Home</Button>
       </div>
     </main>
   );

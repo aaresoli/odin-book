@@ -32,7 +32,7 @@ const NewMessageDialog = ({ open, onOpenChange }: NewMessageDialogProps) => {
   const choose = (user: UserListItem) => {
     onOpenChange(false);
     setQuery("");
-    navigate(`/messages/${user.handler}`);
+    void navigate(`/messages/${user.handler}`);
   };
 
   return (

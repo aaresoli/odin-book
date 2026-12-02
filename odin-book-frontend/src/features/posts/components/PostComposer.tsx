@@ -294,7 +294,7 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
             reset();
             onQuotedPostClear?.();
             toast.success(post.parentId ? "Your reply was sent" : "Your post was sent", {
-              action: { label: "View", onClick: () => navigate(postPath(post)) },
+              action: { label: "View", onClick: () => void navigate(postPath(post)) },
             });
             void onSuccess?.(post);
           },

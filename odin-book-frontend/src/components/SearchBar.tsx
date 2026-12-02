@@ -33,7 +33,7 @@ const SearchBar = () => {
     event.preventDefault();
     const value = text.trim();
     if (!value) return;
-    navigate(`/explore?q=${encodeURIComponent(value)}`);
+    void navigate(`/explore?q=${encodeURIComponent(value)}`);
     reset();
     inputRef.current?.blur();
   };

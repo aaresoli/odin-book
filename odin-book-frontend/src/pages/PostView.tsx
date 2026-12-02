@@ -51,14 +51,14 @@ export default function PostView() {
   // Canonical URL: the handle in the address is cosmetic; fix it when it doesn't match the author.
   useEffect(() => {
     if (post && post.author.handler.toLowerCase() !== handler.toLowerCase()) {
-      navigate(postPath(post), { replace: true });
+      void navigate(postPath(post), { replace: true });
     }
   }, [handler, navigate, post]);
 
   const goBack = () => {
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-    if (idx > 0) navigate(-1);
-    else navigate("/home");
+    if (idx > 0) void navigate(-1);
+    else void navigate("/home");
   };
 
   let body: ReactNode;

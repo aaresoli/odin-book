@@ -53,7 +53,7 @@ const PostCard = ({ post, variant = "feed", onDeleted }: PostCardProps) => {
         window.open(link, "_blank", "noopener");
         return;
       }
-      navigate(link);
+      void navigate(link);
     },
     [link, navigate],
   );

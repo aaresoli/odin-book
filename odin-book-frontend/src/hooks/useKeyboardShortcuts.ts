@@ -138,7 +138,7 @@ const useKeyboardShortcuts = (): KeyboardShortcutsState => {
         const to = routes[event.key];
         if (to) {
           event.preventDefault();
-          navigate(to);
+          void navigate(to);
         }
         return;
       }

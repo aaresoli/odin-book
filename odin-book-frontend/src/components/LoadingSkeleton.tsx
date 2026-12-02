@@ -33,7 +33,7 @@ const ProfileHeaderSkeleton = () => {
           type="button"
           aria-label="Go back"
           className="grid h-9 w-9 place-items-center rounded-full text-fg hover:bg-white/10"
-          onClick={() => navigate(-1)}
+          onClick={() => void navigate(-1)}
         >
           <ArrowLeft size={20} aria-hidden="true" />
         </button>
