@@ -5,6 +5,7 @@ import type { RateLimiters } from "../middleware/rateLimits.js";
 import { createAuthRouter } from "../modules/auth/auth.routes.js";
 import messagesRoutes from "../modules/messages/messages.routes.js";
 import postsRoutes from "../modules/posts/posts.routes.js";
+import profileRoutes from "../modules/profile/profile.routes.js";
 import { createRealtimeRouter } from "../modules/realtime/realtime.routes.js";
 import { createUploadsRouter } from "../modules/uploads/uploads.routes.js";
 import usersRoutes from "../modules/users/users.routes.js";
@@ -30,7 +31,8 @@ export const createApiRouter = (limiters: RateLimiters) => {
 
   const protectedChain = [verifyToken, demoGuard, limiters.userWrites];
   router.use("/post", ...protectedChain, postsRoutes);
-  router.use("/user", ...protectedChain, usersRoutes);
+  // Profile routes (`PATCH /me`, legacy `POST /edit`) take precedence over `/:handler` routes.
+  router.use("/user", ...protectedChain, profileRoutes, usersRoutes);
   router.use("/messages", ...protectedChain, messagesRoutes);
   router.use("/uploads", ...protectedChain, createUploadsRouter(limiters.upload));
 
