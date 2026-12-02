@@ -1,151 +1,245 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import type { AuthUser } from "@shared/types";
 import AuthContext, {
   type AuthContextValue,
+  type AuthResult,
   type LoginCredentials,
   type RegisterCredentials,
+  type SessionEndReason,
+  type SessionStatus,
 } from "./AuthContext";
-import { parseJsonResponse } from "../../../shared/api/parseJsonResponse";
-import type { AuthUser } from "../../../shared/types";
+import { fetchMe, loginRequest, registerRequest } from "../api/authApi";
+import { onUnauthorized } from "../../../shared/api/authEvents";
+import { ApiError, getErrorMessage, getFieldErrors, isApiError, isUnauthorizedError } from "../../../shared/api/ApiError";
+import { TOKEN_STORAGE_KEY } from "../../../shared/api/config";
+import { queryKeys } from "../../../shared/api/queryKeys";
+import { clearToken, getToken, setToken } from "../../../shared/api/tokenStorage";
 
-const TOKEN = import.meta.env.VITE_TOKEN;
-const API_URL = import.meta.env.VITE_API_URL;
+/** Session checks retry network/5xx failures a few times before showing "can't reach". */
+const SESSION_RETRIES = 3;
+
+export const SESSION_EXPIRED_TOAST_ID = "session-expired";
+
+const toFailure = (error: unknown): Extract<AuthResult, { success: false }> => {
+  const fieldErrors = getFieldErrors(error);
+  if (isApiError(error) && error.status === 409) {
+    if (/email/i.test(error.message)) fieldErrors.email = error.message;
+    else if (/handle/i.test(error.message)) fieldErrors.handler = error.message;
+  }
+  return {
+    success: false,
+    error: getErrorMessage(error, "Something went wrong. Please try again."),
+    fieldErrors,
+    status: isApiError(error) ? error.status : 0,
+    cause: error,
+  };
+};
 
 interface AuthProviderProps {
   children: ReactNode;
 }
 
+/**
+ * Owns the session. The current user lives in React Query (`queryKeys.auth.me`); the token in
+ * localStorage. Must be rendered inside `QueryClientProvider`.
+ *
+ * - Only a 401 ends a session; network/5xx failures keep it (`status: "unreachable"`, FE-05).
+ * - Any 401 from `apiFetch` with the current token ends the session (SEC-30, FE-13).
+ * - Logout, login, register and a token change in another tab clear the whole query cache (FE-01).
+ */
 export const AuthProvider = ({ children }: AuthProviderProps) => {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const [token, setTokenState] = useState<string | null>(() => getToken());
+  const [endedReason, setEndedReason] = useState<SessionEndReason | null>(null);
+  const tokenRef = useRef(token);
 
-  const clearError = useCallback(() => setError(null), []);
-
-  const logout = useCallback(() => {
-    localStorage.removeItem(TOKEN);
-    setUser(null);
+  const applyToken = useCallback((next: string | null) => {
+    tokenRef.current = next;
+    setTokenState(next);
   }, []);
 
-  const verifyToken = useCallback(
-    async (token: string) => {
-      try {
-        const response = await fetch(`${API_URL}/api/auth/verify-token`, {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        });
+  const resetCache = useCallback(() => {
+    void queryClient.cancelQueries();
+    queryClient.clear();
+  }, [queryClient]);
 
-        if (!response.ok) {
-          throw new Error("Token verification failed");
-        }
+  const meQuery = useQuery({
+    queryKey: queryKeys.auth.me,
+    queryFn: ({ signal }) => fetchMe(signal),
+    enabled: Boolean(token),
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: (failureCount, error) =>
+      !isUnauthorizedError(error) &&
+      !(isApiError(error) && error.isClientError && error.status !== 429) &&
+      failureCount < SESSION_RETRIES,
+    retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 8000),
+  });
 
-        const data = await parseJsonResponse<AuthUser>(response);
-        if (data) setUser(data);
-      } catch (verifyError) {
-        console.error("Token verification failed:", verifyError);
-        logout();
-      } finally {
-        setLoading(false);
-      }
+  const endSession = useCallback(
+    (reason: SessionEndReason) => {
+      clearToken();
+      applyToken(null);
+      setEndedReason(reason);
+      resetCache();
     },
-    [logout],
+    [applyToken, resetCache],
   );
 
+  const logout = useCallback(() => endSession("logout"), [endSession]);
+
+  const expireSession = useCallback(() => {
+    endSession("expired");
+    toast.error("Your session has ended", {
+      id: SESSION_EXPIRED_TOAST_ID,
+      description: "Sign in again to continue.",
+    });
+  }, [endSession]);
+
+  // A 401 for the current token ends the session; a stale request's 401 is ignored.
+  useEffect(
+    () =>
+      onUnauthorized(({ token: usedToken }) => {
+        if (usedToken === tokenRef.current) expireSession();
+      }),
+    [expireSession],
+  );
+
+  // Another tab signed in, out, or switched accounts.
   useEffect(() => {
-    const token = localStorage.getItem(TOKEN);
-    if (token) {
-      void verifyToken(token);
-    } else {
-      setLoading(false);
-    }
-  }, [verifyToken]);
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== TOKEN_STORAGE_KEY) return;
+      const next = getToken();
+      if (next === tokenRef.current) return;
+      resetCache();
+      applyToken(next);
+      setEndedReason(next ? null : "logout");
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [applyToken, resetCache]);
 
-  const login = async (credentials: LoginCredentials) => {
-    setLoading(true);
-    setError(null);
+  const startSession = useCallback(
+    (newToken: string, user: AuthUser) => {
+      resetCache();
+      setToken(newToken);
+      queryClient.setQueryData(queryKeys.auth.me, user);
+      setEndedReason(null);
+      applyToken(newToken);
+      toast.dismiss(SESSION_EXPIRED_TOAST_ID);
+    },
+    [applyToken, queryClient, resetCache],
+  );
 
+  const login = useCallback(
+    async (credentials: LoginCredentials): Promise<AuthResult> => {
+      try {
+        const { token: newToken, user } = await loginRequest(credentials);
+        startSession(newToken, user);
+        return { success: true, user };
+      } catch (error) {
+        return toFailure(error);
+      }
+    },
+    [startSession],
+  );
+
+  const register = useCallback(
+    async (input: RegisterCredentials): Promise<AuthResult> => {
+      try {
+        const { token: newToken, user } = await registerRequest(input);
+        startSession(newToken, user);
+        return { success: true, user };
+      } catch (error) {
+        return toFailure(error);
+      }
+    },
+    [startSession],
+  );
+
+  const replaceToken = useCallback(
+    (next: string) => {
+      setToken(next);
+      applyToken(next);
+    },
+    [applyToken],
+  );
+
+  const updateUser = useCallback(async (): Promise<AuthUser | null> => {
+    if (!tokenRef.current) return null;
     try {
-      const response = await fetch(`${API_URL}/api/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(credentials),
+      return await queryClient.fetchQuery({
+        queryKey: queryKeys.auth.me,
+        queryFn: ({ signal }) => fetchMe(signal),
+        staleTime: 0,
       });
-      const data = await parseJsonResponse<{ token?: string; user?: AuthUser; message?: string }>(
-        response,
-      );
-
-      if (!response.ok) {
-        throw new Error(data?.message || "Login failed");
-      }
-
-      const { token, user: loggedInUser } = data || {};
-      if (!token || !loggedInUser) {
-        throw new Error("Login returned an invalid response.");
-      }
-
-      localStorage.setItem(TOKEN, token);
-      setUser(loggedInUser);
-      return { success: true } as const;
-    } catch (loginError) {
-      const message = (loginError as Error)?.message || "Login failed";
-      setError(message);
-      return { success: false, error: message } as const;
-    } finally {
-      setLoading(false);
+    } catch {
+      return null;
     }
-  };
+  }, [queryClient]);
 
-  const updateUser = useCallback(() => {
-    const token = localStorage.getItem(TOKEN);
-    if (!token) {
-      logout();
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    void verifyToken(token);
-  }, [logout, verifyToken]);
+  const setUser = useCallback(
+    (user: AuthUser) => {
+      queryClient.setQueryData(queryKeys.auth.me, user);
+    },
+    [queryClient],
+  );
 
-  const register = async (formData: RegisterCredentials) => {
-    setLoading(true);
-    setError(null);
+  const { refetch } = meQuery;
+  const retrySession = useCallback(() => {
+    void refetch();
+  }, [refetch]);
 
-    try {
-      const response = await fetch(`${API_URL}/api/auth/register`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...formData,
-          handler: formData.handler.replace(/^@+/, ""),
-        }),
-      });
+  const user = token ? (meQuery.data ?? null) : null;
+  const sessionError = token && !user && meQuery.isError && !isUnauthorizedError(meQuery.error)
+    ? (meQuery.error instanceof ApiError ? meQuery.error : null)
+    : null;
 
-      const data = await parseJsonResponse<{ message?: string }>(response);
-      if (!response.ok) {
-        throw new Error(data?.message || "Unexpected error");
-      }
-      return { success: true } as const;
-    } catch (registerError) {
-      const message = (registerError as Error)?.message || "Register failed";
-      setError(message);
-      return { success: false, error: message } as const;
-    } finally {
-      setLoading(false);
-    }
-  };
+  let status: SessionStatus;
+  if (!token) status = "anonymous";
+  else if (user) status = "authenticated";
+  else if (meQuery.isError && !isUnauthorizedError(meQuery.error)) status = "unreachable";
+  else status = "initializing";
 
-  const value: AuthContextValue = {
-    user,
-    login,
-    logout,
-    loading,
-    register,
-    error,
-    clearError,
-    updateUser,
-  };
+  const checkingSession = Boolean(token) && meQuery.isFetching;
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      status,
+      loading: status === "initializing",
+      checkingSession,
+      sessionError,
+      endedReason,
+      login,
+      register,
+      logout,
+      expireSession,
+      replaceToken,
+      updateUser,
+      setUser,
+      retrySession,
+    }),
+    [
+      user,
+      status,
+      checkingSession,
+      sessionError,
+      endedReason,
+      login,
+      register,
+      logout,
+      expireSession,
+      replaceToken,
+      updateUser,
+      setUser,
+      retrySession,
+    ],
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
+
+export default AuthProvider;

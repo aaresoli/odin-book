@@ -1,52 +1,141 @@
+import { ApiError, codeForStatus, type ErrorCode } from "./ApiError";
+import { emitUnauthorized } from "./authEvents";
+import { apiUrl } from "./config";
 import { parseJsonResponse } from "./parseJsonResponse";
+import { getToken } from "./tokenStorage";
 
-const API_URL = import.meta.env.VITE_API_URL;
-const TOKEN_NAME = import.meta.env.VITE_TOKEN;
+export { apiUrl } from "./config";
+export { getToken } from "./tokenStorage";
 
-export interface FetchOptions extends Omit<RequestInit, "body"> {
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+export interface FetchOptions extends Omit<RequestInit, "body" | "method"> {
+  method?: HttpMethod;
+  /** Plain objects/arrays are sent as JSON; `FormData`/strings are sent as-is. */
   body?: BodyInit | unknown;
+  /** Query parameters; `undefined`/`null`/`""` values are dropped. */
+  query?: Record<string, string | number | boolean | null | undefined>;
+  /**
+   * `true` (default): send the bearer token; without one the call fails with a 401 `ApiError`.
+   * `false`: anonymous call (login, register).
+   */
+  auth?: boolean;
 }
 
-export const getToken = (): string | null => localStorage.getItem(TOKEN_NAME);
+interface ErrorEnvelope {
+  message?: string;
+  code?: ErrorCode;
+  details?: unknown;
+  requestId?: string;
+}
 
-export const authenticatedFetch = async <T = unknown>(
-  endpoint: string,
-  options: FetchOptions = {},
-): Promise<T> => {
-  const token = getToken();
-  if (!token) {
-    throw new Error("No authentication token found");
+const withQuery = (path: string, query: FetchOptions["query"]): string => {
+  if (!query) return path;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value === undefined || value === null || value === "") continue;
+    params.set(key, String(value));
   }
-
-  const isFormData = options.body instanceof FormData;
-  const isStringBody = typeof options.body === "string";
-  const headers: Record<string, string> = {
-    Authorization: `Bearer ${token}`,
-  };
-
-  if (!isFormData) {
-    headers["Content-Type"] = "application/json";
-  }
-
-  const requestBody = isFormData || isStringBody
-    ? (options.body as BodyInit)
-    : options.body !== undefined
-      ? JSON.stringify(options.body)
-      : undefined;
-
-  const response = await fetch(`${API_URL}${endpoint}`, {
-    ...options,
-    headers: { ...headers, ...(options.headers as Record<string, string> | undefined) },
-    body: requestBody,
-  });
-
-  const payload = await parseJsonResponse<T & { message?: string }>(response);
-
-  if (!response.ok) {
-    throw new Error(payload?.message || "An error occurred while fetching the data.");
-  }
-
-  return payload as T;
+  const search = params.toString();
+  if (!search) return path;
+  return `${path}${path.includes("?") ? "&" : "?"}${search}`;
 };
 
-export const apiUrl = (path: string): string => `${API_URL}${path}`;
+const isBodyInit = (body: unknown): body is BodyInit =>
+  typeof body === "string" ||
+  body instanceof FormData ||
+  body instanceof Blob ||
+  body instanceof URLSearchParams ||
+  body instanceof ArrayBuffer;
+
+const parseRetryAfter = (value: string | null): number | undefined => {
+  if (!value) return undefined;
+  const seconds = Number(value);
+  return Number.isFinite(seconds) && seconds >= 0 ? seconds : undefined;
+};
+
+/**
+ * The single HTTP entry point for the Odin Book API.
+ *
+ * - Resolves with the parsed JSON body (`null` for 204/empty bodies).
+ * - Rejects with an {@link ApiError} for every failure (HTTP, network, abort, bad JSON).
+ * - A 401 on an authenticated call reports the session as expired (`authEvents`), which logs the
+ *   user out and sends them to /login with a return path. Stale requests sent with an older token
+ *   don't affect a newer session.
+ * - Pass TanStack Query's `signal` so cancelled queries cancel the request:
+ *   `queryFn: ({ signal }) => apiFetch<Post>(\`/api/post/${id}\`, { signal })`.
+ */
+export const apiFetch = async <T = unknown>(path: string, options: FetchOptions = {}): Promise<T> => {
+  const { auth = true, body, query, headers: extraHeaders, ...init } = options;
+  const headers = new Headers(extraHeaders);
+  headers.set("Accept", "application/json");
+
+  let token: string | null = null;
+  if (auth) {
+    token = getToken();
+    if (!token) {
+      throw new ApiError({ status: 401, code: "unauthorized", message: "You're signed out. Please sign in again." });
+    }
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  let requestBody: BodyInit | undefined;
+  if (body !== undefined && body !== null) {
+    if (isBodyInit(body)) {
+      requestBody = body;
+      if (typeof body === "string" && !headers.has("Content-Type")) {
+        headers.set("Content-Type", "application/json");
+      }
+    } else {
+      requestBody = JSON.stringify(body);
+      headers.set("Content-Type", "application/json");
+    }
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(apiUrl(withQuery(path, query)), { ...init, headers, body: requestBody });
+  } catch (error) {
+    if (init.signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) {
+      throw new ApiError({ status: 0, code: "aborted", message: "The request was cancelled." });
+    }
+    throw new ApiError({
+      status: 0,
+      code: "network_error",
+      message: "Can't reach Odin Book. Check your connection and try again.",
+    });
+  }
+
+  if (response.ok) {
+    return (await parseJsonResponse<T>(response)) as T;
+  }
+
+  let envelope: ErrorEnvelope | null = null;
+  try {
+    envelope = await parseJsonResponse<ErrorEnvelope>(response);
+  } catch {
+    envelope = null;
+  }
+
+  const error = new ApiError({
+    status: response.status,
+    code: envelope?.code ?? codeForStatus(response.status),
+    message: envelope?.message || response.statusText || "Request failed.",
+    details: envelope?.details,
+    requestId: envelope?.requestId ?? response.headers.get("X-Request-Id") ?? undefined,
+    retryAfter: parseRetryAfter(response.headers.get("Retry-After")),
+  });
+
+  if (response.status === 401 && token) {
+    emitUnauthorized({ token });
+  }
+
+  throw error;
+};
+
+/**
+ * Legacy name for {@link apiFetch} (authenticated). Kept so existing callers compile; new code
+ * should call `apiFetch` and forward `signal`.
+ */
+export const authenticatedFetch = <T = unknown>(endpoint: string, options: FetchOptions = {}): Promise<T> =>
+  apiFetch<T>(endpoint, options);

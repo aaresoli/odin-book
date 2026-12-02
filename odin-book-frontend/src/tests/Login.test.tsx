@@ -64,6 +64,6 @@ describe("Login page", () => {
     await user.type(screen.getByLabelText(/password/i), "123");
     await user.click(screen.getByRole("button", { name: /sign in$/i }));
 
-    expect(await screen.findByText(/invalid email/i)).toBeInTheDocument();
+    expect(await screen.findByText(/enter a valid email address/i)).toBeInTheDocument();
   });
 });

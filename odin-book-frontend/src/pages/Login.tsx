@@ -1,47 +1,60 @@
 import { useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Sparkles } from "lucide-react";
+import { loginSchema } from "@shared/schemas/auth";
 import useAuth from "../features/auth/context/useAuth";
-import { validateLoginForm } from "../utils/loginValidation";
 import useTitle from "../hooks/useTitle";
 import AuthShell from "../components/AuthShell";
 import { Button } from "../components/ui/Button";
 import { PasswordInput } from "../components/ui/PasswordInput";
 
 interface LoginErrors {
-  email: boolean;
-  password: boolean;
+  email?: string;
+  password?: string;
   general?: string;
 }
+
+const DEMO_CREDENTIALS = { email: "demo@example.com", password: "123456789" };
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [errors, setErrors] = useState<LoginErrors>({ email: false, password: false });
+  const [errors, setErrors] = useState<LoginErrors>({});
+  const [submitting, setSubmitting] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
-  const { loading, login } = useAuth();
-  const navigate = useNavigate();
+  const { login } = useAuth();
+  const loading = submitting;
   useTitle("Sign in");
 
+  // On success the auth route guard sends the user back to where they came from (or /home).
   const submit = async (creds: { email: string; password: string }) => {
-    const { isValid, errors: validationErrors } = validateLoginForm(
-      creds.email,
-      creds.password,
-    );
-    if (!isValid) {
-      setErrors({
-        email: Boolean(validationErrors.email),
-        password: Boolean(validationErrors.password),
-      });
-      (validationErrors.email ? emailRef : passwordRef).current?.focus();
+    if (submitting) return;
+    const parsed = loginSchema.safeParse(creds);
+    if (!parsed.success) {
+      const fields = parsed.error.flatten().fieldErrors;
+      const next: LoginErrors = {
+        email: fields.email ? "Enter a valid email address." : undefined,
+        password: fields.password?.[0]
+          ? creds.password
+            ? fields.password[0]
+            : "Enter your password."
+          : undefined,
+      };
+      setErrors(next);
+      (next.email ? emailRef : passwordRef).current?.focus();
       return;
     }
-    const result = await login(creds);
-    if (result.success) {
-      navigate("/home", { replace: true });
-    } else {
-      setErrors({ email: false, password: false, general: result.error });
+    setSubmitting(true);
+    setErrors({});
+    const result = await login(parsed.data);
+    if (!result.success) {
+      setSubmitting(false);
+      setErrors({
+        email: result.fieldErrors.email,
+        password: result.fieldErrors.password,
+        general: result.error,
+      });
     }
   };
 
@@ -79,13 +92,13 @@ export default function Login() {
             placeholder="you@example.com"
             autoComplete="email"
             inputMode="email"
-            aria-invalid={errors.email || undefined}
+            aria-invalid={errors.email ? true : undefined}
             aria-describedby={errors.email ? "email-error" : undefined}
             className="field"
           />
           {errors.email && (
             <p id="email-error" className="mt-1.5 text-sm text-red-400">
-              Invalid email address.
+              {errors.email}
             </p>
           )}
         </div>
@@ -99,12 +112,12 @@ export default function Login() {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoComplete="current-password"
-            aria-invalid={errors.password || undefined}
+            aria-invalid={errors.password ? true : undefined}
             aria-describedby={errors.password ? "password-error" : undefined}
           />
           {errors.password && (
             <p id="password-error" className="mt-1.5 text-sm text-red-400">
-              Enter your password.
+              {errors.password}
             </p>
           )}
         </div>
@@ -126,7 +139,7 @@ export default function Login() {
             block
             disabled={loading}
             leadingIcon={<Sparkles size={16} aria-hidden="true" />}
-            onClick={() => submit({ email: "demo@example.com", password: "123456789" })}
+            onClick={() => submit(DEMO_CREDENTIALS)}
           >
             Try the demo account
           </Button>
