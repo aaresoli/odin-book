@@ -10,6 +10,7 @@ import {
   Mail,
   MoreHorizontal,
   Search,
+  Settings,
   User,
   type LucideIcon,
 } from "lucide-react";
@@ -66,6 +67,7 @@ export default function LeftSidebar({ onOpenShortcuts }: LeftSidebarProps) {
           <SidebarLink to="/messages" Icon={Mail} label="Messages" />
           <SidebarLink to="/bookmarks" Icon={Bookmark} label="Bookmarks" />
           <SidebarLink to={`/${user.handler}`} Icon={User} label="Profile" end />
+          <SidebarLink to="/settings" Icon={Settings} label="Settings" />
         </nav>
 
         <button

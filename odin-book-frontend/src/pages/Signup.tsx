@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH, registerSchema } from "@shared/schemas/auth";
 import useAuth from "../features/auth/context/useAuth";
 import useTitle from "../hooks/useTitle";
 import AuthShell from "../components/AuthShell";
@@ -21,7 +22,7 @@ const FIELD_ORDER: FieldName[] = ["handler", "username", "email", "password"];
 
 const HINTS: Partial<Record<FieldName, string>> = {
   handler: "2–15 letters, numbers or underscores.",
-  password: "At least 8 characters.",
+  password: `At least ${PASSWORD_MIN_LENGTH} characters (max ${PASSWORD_MAX_BYTES} bytes).`,
 };
 
 export default function SignUp() {
@@ -38,7 +39,9 @@ export default function SignUp() {
     email: useRef<HTMLInputElement>(null),
     password: useRef<HTMLInputElement>(null),
   };
-  const { register, loading, login } = useAuth();
+  const [submitting, setSubmitting] = useState(false);
+  const { register } = useAuth();
+  const loading = submitting;
   useTitle("Create your account");
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -52,29 +55,40 @@ export default function SignUp() {
     }
   };
 
-  const validateForm = (): boolean => {
-    const next: FormErrors = {};
-    if (!formData.username.trim()) next.username = "Enter a display name.";
-    if (!formData.handler.trim()) next.handler = "Choose a handle.";
-    else if (!/^[a-zA-Z0-9_]{2,15}$/.test(formData.handler)) {
-      next.handler = "Use 2–15 letters, numbers or underscores.";
-    }
-    if (!formData.email.includes("@")) next.email = "Enter a valid email address.";
-    if (formData.password.length < 8) next.password = "Use at least 8 characters.";
-    setErrors(next);
+  const focusFirstInvalid = (next: FormErrors) => {
     const firstInvalid = FIELD_ORDER.find((field) => next[field]);
     if (firstInvalid) refs[firstInvalid].current?.focus();
-    return Object.keys(next).length === 0;
   };
 
+  /** Validates with the shared `registerSchema` (same rules as the API, incl. reserved handles). */
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!validateForm()) return;
-    const { success, error } = await register(formData);
-    if (success) {
-      await login({ email: formData.email, password: formData.password });
-    } else {
-      setErrors((prev) => ({ ...prev, general: error }));
+    if (submitting) return;
+    const parsed = registerSchema.safeParse(formData);
+    if (!parsed.success) {
+      const fields = parsed.error.flatten().fieldErrors;
+      const next: FormErrors = {};
+      for (const field of FIELD_ORDER) {
+        const message = fields[field]?.[0];
+        if (message) next[field] = message;
+      }
+      if (!formData.username.trim()) next.username = "Enter a display name.";
+      if (!formData.handler.trim()) next.handler = "Choose a handle.";
+      setErrors(next);
+      focusFirstInvalid(next);
+      return;
+    }
+    setSubmitting(true);
+    setErrors({});
+    // Registration returns a token: the user is signed in and the route guard moves on.
+    const result = await register(parsed.data);
+    if (!result.success) {
+      setSubmitting(false);
+      const next: FormErrors = { ...result.fieldErrors };
+      const hasFieldError = FIELD_ORDER.some((field) => next[field]);
+      if (!hasFieldError) next.general = result.error;
+      setErrors(next);
+      focusFirstInvalid(next);
     }
   };
 

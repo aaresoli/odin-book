@@ -16,13 +16,8 @@ vi.mock("../features/auth/context/useAuth", () => ({
       handler: "viewer",
       avatar: null,
     } satisfies AuthUser,
+    status: "authenticated",
     loading: false,
-    error: null,
-    login: vi.fn(),
-    register: vi.fn(),
-    logout: vi.fn(),
-    clearError: vi.fn(),
-    updateUser: vi.fn(),
   }),
 }));
 
@@ -52,19 +47,6 @@ describe("ToggleFollowButton", () => {
   });
 
   it("calls the follow API on click", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(
-      async (input: RequestInfo | URL, init?: RequestInit) => {
-        const u = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-        if (u.includes("/api/user/") && u.includes("/follow") && init?.method === "POST") {
-          return new Response(JSON.stringify({ following: true }), {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-          });
-        }
-        return new Response("not found", { status: 404 });
-      },
-    );
-
     renderWithProviders(<ToggleFollowButton isFollowing={false} user={user} />);
     const ue = userEvent.setup();
     await ue.click(screen.getByRole("button", { name: /follow/i }));
@@ -72,6 +54,5 @@ describe("ToggleFollowButton", () => {
     await waitFor(() => {
       expect(toast.success).toHaveBeenCalled();
     });
-    fetchMock.mockRestore();
   });
 });

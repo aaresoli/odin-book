@@ -13,6 +13,8 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
       "@shared": path.resolve(__dirname, "../shared"),
     },
+    // `../shared` has no node_modules: resolve its bare imports (zod) from this app.
+    dedupe: ["zod"],
   },
   build: {
     rollupOptions: {

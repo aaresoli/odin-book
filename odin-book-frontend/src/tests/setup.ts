@@ -1,14 +1,29 @@
 import "@testing-library/jest-dom/vitest";
 import { afterAll, afterEach, beforeAll } from "vitest";
+import { cleanup } from "@testing-library/react";
 import { server } from "./mocks/server";
+import { FakeEventSource } from "./mocks/eventSource";
 
-beforeAll(() => server.listen({ onUnhandledRequest: "warn" }));
-afterEach(() => server.resetHandlers());
+// Every request a test makes must be mocked explicitly (MSW handlers or `server.use`).
+beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+afterEach(() => {
+  cleanup();
+  FakeEventSource.reset();
+  server.resetHandlers();
+  try {
+    localStorage.clear();
+  } catch {
+    // ignore
+  }
+});
 afterAll(() => server.close());
 
 if (typeof window !== "undefined") {
+  for (const target of [window, globalThis]) {
+    Object.defineProperty(target, "EventSource", { value: FakeEventSource, writable: true, configurable: true });
+  }
   if (!window.crypto?.randomUUID) {
-    // jsdom 16 doesn't expose randomUUID; polyfill with a simple stub.
+    // Some DOM environments lack randomUUID; polyfill with a simple stub.
     Object.defineProperty(window.crypto, "randomUUID", {
       value: () => Math.random().toString(36).slice(2),
     });

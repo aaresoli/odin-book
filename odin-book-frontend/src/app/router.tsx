@@ -2,15 +2,17 @@ import { lazy, Suspense, type ComponentType } from "react";
 import {
   createBrowserRouter,
   createRoutesFromElements,
+  Outlet,
   Route,
+  ScrollRestoration,
 } from "react-router-dom";
 import Spinner from "../components/Spinner";
 import RouteErrorPage from "./routes/RouteErrorPage";
 
 const Login = lazy(() => import("../pages/Login"));
 const SignUp = lazy(() => import("../pages/Signup"));
-const AuthLayout = lazy(() => import("../components/AuthLayout"));
-const ProtectedLayout = lazy(() => import("../components/ProtectedLayout"));
+const RedirectIfAuthenticated = lazy(() => import("../features/auth/components/RedirectIfAuthenticated"));
+const RequireAuth = lazy(() => import("../features/auth/components/RequireAuth"));
 const Home = lazy(() => import("../pages/Home"));
 const Profile = lazy(() => import("../pages/Profile"));
 const Bookmarks = lazy(() => import("../pages/Bookmarks"));
@@ -21,6 +23,7 @@ const Notifications = lazy(() => import("../pages/Notifications"));
 const Messages = lazy(() => import("../pages/Messages"));
 const HashtagFeed = lazy(() => import("../pages/HashtagFeed"));
 const FollowList = lazy(() => import("../pages/FollowList"));
+const Settings = lazy(() => import("../pages/Settings"));
 const MainLayout = lazy(() => import("./layouts/MainLayout"));
 
 const renderLazy = (Component: ComponentType) => (
@@ -35,15 +38,23 @@ const renderLazy = (Component: ComponentType) => (
   </Suspense>
 );
 
+/** Root layout: restores scroll on back/forward, starts new pages at the top (FE-21). */
+const RootLayout = () => (
+  <>
+    <ScrollRestoration />
+    <Outlet />
+  </>
+);
+
 const router = createBrowserRouter(
   createRoutesFromElements(
-    <Route errorElement={<RouteErrorPage />}>
-      <Route element={renderLazy(AuthLayout)}>
+    <Route element={<RootLayout />} errorElement={<RouteErrorPage />}>
+      <Route element={renderLazy(RedirectIfAuthenticated)}>
         <Route path="/login" element={renderLazy(Login)} />
         <Route path="/sign-up" element={renderLazy(SignUp)} />
       </Route>
 
-      <Route element={renderLazy(ProtectedLayout)}>
+      <Route element={renderLazy(RequireAuth)}>
         <Route path="/" element={renderLazy(MainLayout)}>
           <Route path="home" element={renderLazy(Home)} />
           <Route path="explore" element={renderLazy(Explore)} />
@@ -51,6 +62,7 @@ const router = createBrowserRouter(
           <Route path="bookmarks" element={renderLazy(Bookmarks)} />
           <Route path="notifications" element={renderLazy(Notifications)} />
           <Route path="messages" element={renderLazy(Messages)} />
+          <Route path="settings" element={renderLazy(Settings)} />
           <Route path="tag/:tag" element={renderLazy(HashtagFeed)} />
           <Route
             path=":handler/status/:postId"
