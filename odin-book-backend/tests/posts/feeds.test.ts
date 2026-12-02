@@ -19,13 +19,13 @@ const collect = async (user: TestUser, path: string, limit: number, key: "posts"
   const items: Item[] = [];
   let cursor: string | null = null;
   for (let guard = 0; guard < 50; guard += 1) {
-    const res = await api()
+    const res: { status: number; body: Record<string, unknown> } = await api()
       .get(path)
       .query({ limit, ...(cursor ? { cursor } : {}) })
       .set(authHeader(user.token));
     expect(res.status).toBe(200);
-    items.push(...res.body[key]);
-    cursor = res.body.nextCursor;
+    items.push(...(res.body[key] as Item[]));
+    cursor = res.body.nextCursor as string | null;
     if (!cursor) break;
   }
   return items;

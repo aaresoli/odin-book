@@ -1,6 +1,5 @@
 import { GiphyFetch } from "@giphy/js-fetch-api";
+import { GIPHY_API_KEY } from "./giphyConfig";
 
-const GIPHY_API_KEY =
-  import.meta.env.VITE_GIPHY_API_KEY || "kHsEVWnq4DJWsupWneBQD5gfhPENQlrO";
-
+/** Only loaded (lazily) when `isGiphyConfigured`; see `giphyConfig.ts`. */
 export const giphyClient = new GiphyFetch(GIPHY_API_KEY);

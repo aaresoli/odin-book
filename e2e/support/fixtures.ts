@@ -23,6 +23,8 @@ type WorkerFixtures = {
  */
 export const test = base.extend<TestFixtures, WorkerFixtures>({
   account: [
+    // Playwright reads fixture dependencies from the destructuring pattern; `{}` means "none".
+    // eslint-disable-next-line no-empty-pattern
     async ({}, use, workerInfo) => {
       await use(await registerAccount(`w${workerInfo.workerIndex}`));
     },

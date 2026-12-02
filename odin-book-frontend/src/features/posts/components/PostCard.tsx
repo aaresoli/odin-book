@@ -2,14 +2,15 @@ import { memo, useCallback, useId, type MouseEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BarChart3, Repeat2 } from "lucide-react";
 import type { FeedItem, Post } from "@shared/types";
-import { Time, formatAbsolute } from "../../../components/ui/Time";
-import { cn } from "../../../shared/lib/cn";
+import { Time } from "../../../components/ui/Time";
+import { formatAbsolute } from "../../../components/ui/timeFormat";
 import useAuth from "../../auth/context/useAuth";
 import { formatCount } from "../lib/media";
 import PostActions from "./PostActions";
 import PostMedia from "./PostMedia";
 import PostMenu from "./PostMenu";
-import QuoteCard, { UnavailableQuote, postPath } from "./QuoteCard";
+import { postPath } from "../lib/postPath";
+import QuoteCard, { UnavailableQuote } from "./QuoteCard";
 import RichText from "./RichText";
 import UserAvatar from "./UserAvatar";
 
@@ -130,6 +131,8 @@ const PostCard = ({ post, variant = "feed", onDeleted }: PostCardProps) => {
   }
 
   return (
+    // Pointer convenience only (UX-02): keyboard/AT users open the post via the timestamp link.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <article
       aria-labelledby={nameId}
       onClick={onCardClick}

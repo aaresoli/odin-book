@@ -128,7 +128,7 @@ describe.runIf(enabled)("with Redis", () => {
     it("withRedisLock excludes concurrent runners and releases afterwards", async () => {
       let inner: Awaited<ReturnType<typeof withRedisLock>> | undefined;
       const outer = await withRedisLock("test", 5_000, async () => {
-        inner = await withRedisLock("test", 5_000, async () => "inner");
+        inner = await withRedisLock("test", 5_000, () => Promise.resolve("inner"));
         return "outer";
       });
       expect(outer).toEqual({ acquired: true, result: "outer" });

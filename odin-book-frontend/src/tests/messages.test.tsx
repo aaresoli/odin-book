@@ -39,7 +39,7 @@ const serveThread = (pages: Record<string, MessagesResponse>) =>
 
 const renderThread = () =>
   renderWithProviders(
-    <RealtimeProvider getTicket={async () => "ticket"}>
+    <RealtimeProvider getTicket={() => Promise.resolve("ticket")}>
       <MessageThread partner={partner} />
     </RealtimeProvider>,
     { initialEntries: [`/messages/${partner.handler}`] },

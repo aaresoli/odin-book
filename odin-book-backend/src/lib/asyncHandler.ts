@@ -4,7 +4,7 @@ type AsyncHandler = (
   req: Request,
   res: Response,
   next: NextFunction,
-) => Promise<unknown> | unknown;
+) => unknown;
 
 export const asyncHandler =
   (handler: AsyncHandler) =>

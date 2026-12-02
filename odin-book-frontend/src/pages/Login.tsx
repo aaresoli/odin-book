@@ -74,7 +74,7 @@ export default function Login() {
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          submit({ email, password });
+          void submit({ email, password });
         }}
         className="space-y-5"
         noValidate
@@ -139,7 +139,7 @@ export default function Login() {
             block
             disabled={loading}
             leadingIcon={<Sparkles size={16} aria-hidden="true" />}
-            onClick={() => submit(DEMO_CREDENTIALS)}
+            onClick={() => void submit(DEMO_CREDENTIALS)}
           >
             Try the demo account
           </Button>

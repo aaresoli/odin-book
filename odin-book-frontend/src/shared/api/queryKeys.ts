@@ -17,10 +17,7 @@
  * `queryClient.setQueriesData({ queryKey: queryKeys.posts.all }, updater)`.
  *
  * Keys carry no user id: the whole cache is cleared on logout and account switch (FE-01).
- *
- * Legacy names (marked `@deprecated`) are kept until wave 3 migrates callers; they resolve to the
- * new layout, so old and new callers share the same cache entries. The users, notifications and
- * messages sections have no legacy names left.
+
  */
 
 /** Hashtag keys use the API's canonical form: lowercase, without `#`. */
@@ -28,7 +25,7 @@ export const normalizeTag = (tag: string): string => tag.replace(/^#+/, "").toLo
 
 export type PostsTab = "posts" | "replies" | "media" | "likes";
 export type FeedType = "for-you" | "following" | (string & {});
-export type InteractorKind = "likes" | "reposts" | "bookmarks";
+export type InteractorKind = "likes" | "reposts";
 
 const authKeys = {
   all: ["auth"] as const,
@@ -66,7 +63,7 @@ const userKeys = {
   /** `ProfileUser` for a handle (`GET /api/user/:handle`). */
   profile: (handle: string) => ["users", "profile", handle] as const,
   searchAll: ["users", "search"] as const,
-  search: (query = "") => ["users", "search", query] as const,
+  search: (query = "", limit?: number) => ["users", "search", query, limit] as const,
   suggestedAll: ["users", "suggested"] as const,
   suggested: (limit = 5) => ["users", "suggested", limit] as const,
   followers: (handle: string) => ["users", "followers", handle] as const,
@@ -100,17 +97,7 @@ const realtimeKeys = {
 
 export const queryKeys = {
   auth: authKeys,
-  posts: {
-    ...postKeys,
-    /** @deprecated use `queryKeys.trends.all` */
-    trends: trendKeys.all,
-    /** @deprecated use `queryKeys.users.interactors(postId, "likes")` */
-    likers: (postId: string) => userKeys.interactors(postId, "likes"),
-    /** @deprecated use `queryKeys.users.interactors(postId, "reposts")` */
-    reposters: (postId: string) => userKeys.interactors(postId, "reposts"),
-    /** @deprecated the "who bookmarked" list is removed (D9) */
-    bookmarkers: (postId: string) => userKeys.interactors(postId, "bookmarks"),
-  },
+  posts: postKeys,
   trends: trendKeys,
   users: userKeys,
   notifications: notificationKeys,

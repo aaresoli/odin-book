@@ -17,7 +17,7 @@ export const useProfileQuery = (handle: string) =>
 export const useUserSearchQuery = (query = "", limit = 10) => {
   const trimmed = query.trim();
   return useQuery<UsersResponse>({
-    queryKey: queryKeys.users.search(trimmed),
+    queryKey: queryKeys.users.search(trimmed, limit),
     queryFn: ({ signal }) => usersApi.searchUsers(trimmed, limit, signal),
     enabled: trimmed.length >= MIN_SEARCH_QUERY_LENGTH,
     placeholderData: keepPreviousData,
@@ -53,10 +53,7 @@ export const useSafetyListQuery = (kind: usersApi.SafetyListKind) =>
 export const usePostInteractorsQuery = (postId: string, type: InteractorKind, enabled = true) =>
   useInfiniteQuery({
     queryKey: queryKeys.users.interactors(postId, type),
-    queryFn: ({ pageParam, signal }) =>
-      type === "bookmarks"
-        ? Promise.resolve<UserListResponse>({ users: [], nextCursor: null })
-        : usersApi.fetchPostInteractors(postId, type, pageParam, signal),
+    queryFn: ({ pageParam, signal }) => usersApi.fetchPostInteractors(postId, type, pageParam, signal),
     getNextPageParam: nextCursor,
     initialPageParam: null as string | null,
     enabled: enabled && Boolean(postId),

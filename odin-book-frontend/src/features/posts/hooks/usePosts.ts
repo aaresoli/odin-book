@@ -100,7 +100,3 @@ export const useTrendingTopics = () =>
     queryFn: async ({ signal }): Promise<TrendingTopic[]> => (await postsApi.fetchTrends(signal)).topics,
     staleTime: 5 * 60 * 1000,
   });
-
-/** Flattens an infinite list's pages. */
-export const flattenPages = <T>(data: { pages: Array<{ posts: T[] }> } | undefined): T[] =>
-  data?.pages.flatMap((page) => page.posts) ?? [];

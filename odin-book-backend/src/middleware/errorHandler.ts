@@ -125,11 +125,11 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   const exposeInternal = isDevelopment && appError.status >= 500 && err instanceof Error;
 
   res.status(appError.status).json({
-    message: exposeInternal ? (err as Error).message : appError.message,
+    message: exposeInternal ? (err).message : appError.message,
     code: appError.code,
     ...(appError.details !== undefined ? { details: appError.details } : {}),
     ...(requestId ? { requestId } : {}),
-    ...(exposeInternal ? { stack: (err as Error).stack } : {}),
+    ...(exposeInternal ? { stack: (err).stack } : {}),
   });
 };
 

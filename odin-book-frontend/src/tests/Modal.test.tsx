@@ -4,7 +4,7 @@ import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import { Modal } from "../components/ui/Modal";
 import { formatTitle } from "../hooks/useTitle";
-import { formatRelativeShort } from "../components/ui/Time";
+import { formatRelativeShort } from "../components/ui/timeFormat";
 
 const Harness = () => {
   const [open, setOpen] = useState(false);

@@ -32,7 +32,7 @@ const toInt = (value: number | string | undefined): number | undefined => {
 };
 
 /** A size that's light enough for feeds (`downsized_medium`, ≤5 MB) rather than the original. */
-export const pickGif = (gif: GiphyGif): PickedGif => {
+const pickGif = (gif: GiphyGif): PickedGif => {
   const rendition = gif.images.downsized_medium?.url ? gif.images.downsized_medium : gif.images.original;
   return {
     url: rendition.url,
@@ -107,6 +107,8 @@ export const GifPicker = ({ onPick }: GifPickerProps) => {
           placeholder="Search GIFs"
           autoComplete="off"
           className="field h-10 rounded-full pl-9"
+          // The picker was just opened by the user: focus moves into it like a dialog.
+          // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus
         />
       </div>
@@ -204,6 +206,8 @@ export const EmojiPicker = ({ onPick }: { onPick: (emoji: string) => void }) => 
       skinTonePosition="search"
       maxFrequentRows={2}
       navPosition="bottom"
+      // The picker was just opened by the user: focus moves into it like a dialog.
+      // eslint-disable-next-line jsx-a11y/no-autofocus
       autoFocus
     />
   );

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import useTitle from "../hooks/useTitle";
 import { LogoMark } from "../components/ui/Logo";
-import { buttonClasses } from "../components/ui/Button";
+import { buttonClasses } from "../components/ui/buttonClasses";
 
 export default function NotFound() {
   useTitle("Page not found");

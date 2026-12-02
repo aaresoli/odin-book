@@ -19,8 +19,23 @@ env:
   NPM_CONFIG_UPDATE_NOTIFIER: "false"
 
 jobs:
+  format:
+    name: Formatting (Prettier)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: Prettier check
+        run: npm run format:check
+
   backend:
-    name: Backend (typecheck, tests, build, migration drift)
+    name: Backend (lint, typecheck, tests, build, migration drift)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -55,7 +70,9 @@ jobs:
           cache-dependency-path: odin-book-backend/package-lock.json
       - run: npm ci
       - run: npx prisma generate
-      - name: Typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck (src, scripts and tests)
         run: npm run typecheck
       - name: Test
         run: npm test
@@ -69,8 +86,7 @@ jobs:
             --to-schema-datamodel prisma/schema.prisma \
             --shadow-database-url "$SHADOW_DATABASE_URL" \
             --exit-code
-      - name: npm audit (production deps, report only)
-        continue-on-error: true
+      - name: npm audit (production deps)
         run: npm audit --omit=dev --audit-level=high
 
   frontend:
@@ -101,6 +117,8 @@ jobs:
         run: npm run build
       - name: CSP in sync (nginx template vs vercel.json, API origin allowed)
         run: node ../.github/scripts/check-csp.mjs
+      # Report only: react-router 6.x has open advisories whose only fix is v7 (deferred, D12;
+      # the SSR/redirect() ones don't apply to this SPA).
       - name: npm audit (production deps, report only)
         continue-on-error: true
         run: npm audit --omit=dev --audit-level=high
@@ -236,9 +254,9 @@ jobs:
       - name: Build API and migrate
         working-directory: odin-book-backend
         run: npx prisma generate && npm run build && npx prisma migrate deploy
-      - name: Typecheck e2e
+      - name: Lint and typecheck e2e
         working-directory: e2e
-        run: npm run typecheck
+        run: npm run lint && npm run typecheck
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build web image (production bundle served by nginx with the real CSP)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0

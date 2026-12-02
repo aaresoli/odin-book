@@ -4,10 +4,12 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { QueryClientProvider, useQuery, type QueryClient } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
+import { DATA_ROUTER_FUTURE, ROUTER_PROVIDER_FUTURE } from "../app/routerFuture";
 import { AuthProvider } from "../features/auth/context/AuthProvider";
 import useAuth from "../features/auth/context/useAuth";
 import RequireAuth from "../features/auth/components/RequireAuth";
-import RedirectIfAuthenticated, { getReturnPath } from "../features/auth/components/RedirectIfAuthenticated";
+import RedirectIfAuthenticated from "../features/auth/components/RedirectIfAuthenticated";
+import { getReturnPath } from "../features/auth/returnPath";
 import { apiFetch } from "../shared/api/authenticatedFetch";
 import { emitUnauthorized } from "../shared/api/authEvents";
 import { createQueryClient } from "../shared/api/queryClient";
@@ -72,12 +74,12 @@ const renderApp = (initialEntry: string, queryClient: QueryClient = createQueryC
         ],
       },
     ],
-    { initialEntries: [initialEntry] },
+    { initialEntries: [initialEntry], future: DATA_ROUTER_FUTURE },
   );
   render(
     <QueryClientProvider client={queryClient}>
       <AuthProvider sessionRetryDelayMs={1}>
-        <RouterProvider router={router} />
+        <RouterProvider router={router} future={ROUTER_PROVIDER_FUTURE} />
       </AuthProvider>
     </QueryClientProvider>,
   );

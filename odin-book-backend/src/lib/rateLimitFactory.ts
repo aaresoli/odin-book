@@ -50,7 +50,7 @@ export class FallbackStore implements Store {
       sendCommand: (...args: string[]) => {
         const client = getReadyCommandClient();
         if (!client) return Promise.reject(new Error("Redis unavailable"));
-        return client.sendCommand(args) as Promise<never>;
+        return client.sendCommand<never>(args);
       },
     });
   }
@@ -139,17 +139,3 @@ export const createRateLimiter = (opts: RateLimiterOptions): RequestHandler => {
   });
 };
 
-/** @deprecated use `createRateLimiter`; kept for callers that still await a limiter. */
-export async function makeRedisAwareLimiter(opts: {
-  prefix: string;
-  windowMs: number;
-  limit: number;
-  message?: { message?: string };
-}): Promise<RequestHandler> {
-  return createRateLimiter({
-    name: opts.prefix.replace(/^rl:/, ""),
-    windowMs: opts.windowMs,
-    limit: opts.limit,
-    message: opts.message?.message,
-  });
-}

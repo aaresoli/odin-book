@@ -1,0 +1,11 @@
+# Generated / vendored
+**/node_modules/
+**/dist/
+**/coverage/
+**/playwright-report/
+**/test-results/
+**/package-lock.json
+odin-book-backend/prisma/migrations/
+# Binary-ish / non-source
+docs/screenshots/
+*.svg

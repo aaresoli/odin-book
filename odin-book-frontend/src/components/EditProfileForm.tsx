@@ -11,7 +11,7 @@ import { IconButton } from "./ui/IconButton";
 import { ConfirmDialog } from "./ui/ConfirmDialog";
 import useAuth from "../features/auth/context/useAuth";
 import useEditUserProfile, { type ProfileImageChange } from "../hooks/useEditUserProfile";
-import { PROFILE_IMAGE_TYPES, validateProfileImage } from "../features/social/api/profileMedia";
+import { ACCEPTED_UPLOAD_TYPES, validateUploadFile } from "../shared/api/uploadsApi";
 import { getErrorMessage, getFieldErrors, isApiError } from "../shared/api/ApiError";
 
 type FieldName = "username" | "about" | "avatar" | "banner";
@@ -66,7 +66,7 @@ const ImagePickerButtons = ({ kind, hasImage, disabled, onPick, onRemove }: Imag
       <input
         ref={inputRef}
         type="file"
-        accept={PROFILE_IMAGE_TYPES.join(",")}
+        accept={ACCEPTED_UPLOAD_TYPES.image.join(",")}
         tabIndex={-1}
         aria-hidden="true"
         className="hidden"
@@ -127,7 +127,7 @@ const EditProfileDialog = ({ user, open, onOpenChange }: EditProfileFormProps & 
   };
 
   const pick = (kind: "avatar" | "banner") => (file: File) => {
-    const problem = validateProfileImage(file);
+    const problem = validateUploadFile(file, { allowVideo: false });
     setErrors((prev) => ({ ...prev, [kind]: problem ?? undefined }));
     if (problem) return;
     (kind === "avatar" ? setAvatar : setBanner)(file);

@@ -6,7 +6,6 @@ import type {
   ProfileUser,
   SuccessResponse,
   UpdateProfileInput,
-  UploadSignResponse,
   UserListResponse,
   UsersResponse,
 } from "@shared/types";
@@ -70,11 +69,3 @@ export const reportUser = (userId: string, reason?: string) =>
 
 export const updateMe = (input: UpdateProfileInput) =>
   apiFetch<AuthUser>("/api/user/me", { method: "PATCH", body: input });
-
-export type ProfileImagePurpose = "avatar" | "banner";
-
-export const signProfileUpload = (purpose: ProfileImagePurpose) =>
-  apiFetch<UploadSignResponse>("/api/uploads/sign", {
-    method: "POST",
-    body: { purpose, resourceType: "image" },
-  });

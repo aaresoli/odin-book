@@ -12,7 +12,7 @@ export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 export interface FetchOptions extends Omit<RequestInit, "body" | "method"> {
   method?: HttpMethod;
   /** Plain objects/arrays are sent as JSON; `FormData`/strings are sent as-is. */
-  body?: BodyInit | unknown;
+  body?: unknown;
   /** Query parameters; `undefined`/`null`/`""` values are dropped. */
   query?: Record<string, string | number | boolean | null | undefined>;
   /**
@@ -132,10 +132,3 @@ export const apiFetch = async <T = unknown>(path: string, options: FetchOptions 
 
   throw error;
 };
-
-/**
- * Legacy name for {@link apiFetch} (authenticated). Kept so existing callers compile; new code
- * should call `apiFetch` and forward `signal`.
- */
-export const authenticatedFetch = <T = unknown>(endpoint: string, options: FetchOptions = {}): Promise<T> =>
-  apiFetch<T>(endpoint, options);

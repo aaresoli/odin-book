@@ -2,16 +2,17 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import * as Tabs from "@radix-ui/react-tabs";
 import { ArrowLeft, Ban, CalendarDays, Heart, Image as ImageIcon, Mail, MessageCircle, Search, UserX, VolumeX } from "lucide-react";
-import type { ProfileUser } from "@shared/types";
+import type { FeedItem, Post, ProfileUser } from "@shared/types";
 import useTitle from "../hooks/useTitle";
 import { useUserPosts } from "../features/posts/hooks/usePosts";
-import Post from "../components/Post";
+import PostCard from "../features/posts/components/PostCard";
 import VirtualizedPostList from "../components/VirtualizedPostList";
 import ToggleFollowButton from "../components/ToggleFollowButton";
 import EditProfileForm from "../components/EditProfileForm";
 import { FollowsYouBadge } from "../components/UserList";
 import { PostSkeletonLoader, ProfileSkeletonLoader } from "../components/LoadingSkeleton";
-import { Button, buttonClasses } from "../components/ui/Button";
+import { Button } from "../components/ui/Button";
+import { buttonClasses } from "../components/ui/buttonClasses";
 import { IconButton } from "../components/ui/IconButton";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorState } from "../components/ui/ErrorState";
@@ -22,7 +23,6 @@ import { useBlockMutation, useMuteMutation } from "../features/social/hooks/useS
 import ProfileActionsMenu from "../features/social/components/ProfileActionsMenu";
 import { isApiError } from "../shared/api/ApiError";
 import { formatHandle, formatJoinDate } from "../utils/formatJoinDate";
-import type { Post as PostType } from "../shared/types";
 
 export type ProfileTab = "posts" | "replies" | "media" | "likes";
 
@@ -230,7 +230,7 @@ const ProfileHeader = ({ profile, onEdit }: { profile: ProfileUser; onEdit: () =
             {profile.avatar && !hidden ? (
               <img
                 src={profile.avatar}
-                alt={`${profile.username}'s profile photo`}
+                alt={`${profile.username}'s avatar`}
                 decoding="async"
                 className="h-full w-full object-cover"
               />
@@ -321,15 +321,8 @@ const ProfilePosts = ({ profile, tab }: { profile: ProfileUser; tab: ProfileTab 
   const posts = useMemo(() => query.data?.pages.flatMap((page) => page.posts) ?? [], [query.data]);
 
   const renderPost = useCallback(
-    (post: PostType) => (
-      <Post
-        post={post}
-        key={(post as PostType & { feedItemId?: string }).feedItemId ?? post.id}
-        handler={profile.handler}
-        profile={profile}
-      />
-    ),
-    [profile],
+    (post: Post | FeedItem) => <PostCard post={post} key={"feedItemId" in post ? post.feedItemId : post.id} />,
+    [],
   );
 
   if (query.isError) {

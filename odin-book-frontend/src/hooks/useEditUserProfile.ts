@@ -3,7 +3,7 @@ import type { AuthUser, ProfileUser, UpdateProfileInput } from "@shared/types";
 import useAuth from "../features/auth/context/useAuth";
 import { queryKeys } from "../shared/api/queryKeys";
 import { updateMe } from "../features/social/api/usersApi";
-import { uploadProfileImage } from "../features/social/api/profileMedia";
+import { uploadToCloudinary } from "../shared/api/uploadsApi";
 
 /** `File` uploads a new image, `null` removes the current one, `undefined` keeps it. */
 export type ProfileImageChange = File | null | undefined;
@@ -20,7 +20,8 @@ export interface EditProfileVariables {
 const toPublicId = async (change: ProfileImageChange, purpose: "avatar" | "banner") => {
   if (change === undefined) return undefined;
   if (change === null) return null;
-  return uploadProfileImage(change, purpose);
+  const { publicId } = await uploadToCloudinary(change, purpose);
+  return publicId;
 };
 
 /**

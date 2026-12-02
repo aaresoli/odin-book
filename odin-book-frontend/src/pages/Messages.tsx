@@ -11,7 +11,7 @@ import type { ConversationsData } from "../features/messages/lib/threadCache";
 import Spinner from "../components/Spinner";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorState } from "../components/ui/ErrorState";
-import { buttonClasses } from "../components/ui/Button";
+import { buttonClasses } from "../components/ui/buttonClasses";
 import { queryKeys } from "../shared/api/queryKeys";
 import { isApiError } from "../shared/api/ApiError";
 

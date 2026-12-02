@@ -35,7 +35,7 @@ const isSafeUrl = (href: string): boolean => {
   }
 };
 
-export const tokenize = (text: string): ReactNode[] => {
+const tokenize = (text: string): ReactNode[] => {
   const nodes: ReactNode[] = [];
   let last = 0;
   let key = 0;

@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const published: Array<{ userId: string; event: string; payload: unknown }> = [];
 vi.mock("../../src/lib/realtime.js", () => ({
-  publishRealtimeEvent: vi.fn(async (userId: string, event: string, payload: unknown) => {
+  publishRealtimeEvent: vi.fn((userId: string, event: string, payload: unknown) => {
     published.push({ userId, event, payload });
+    return Promise.resolve();
   }),
 }));
 
@@ -107,10 +108,10 @@ describe("notify helpers", () => {
   });
 
   it("publishAfterCommit flushes once work resolves; outbox flush never throws", async () => {
-    const result = await publishAfterCommit(async (outbox) => {
+    const result = await publishAfterCommit((outbox) => {
       outbox.add("u1", "message:typing", { fromUserId: "u2" });
       expect(published).toHaveLength(0);
-      return 42;
+      return Promise.resolve(42);
     });
     expect(result).toBe(42);
     expect(published).toEqual([{ userId: "u1", event: "message:typing", payload: { fromUserId: "u2" } }]);

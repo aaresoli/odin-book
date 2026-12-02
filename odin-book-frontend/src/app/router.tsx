@@ -1,12 +1,8 @@
 import { lazy, Suspense, type ComponentType } from "react";
-import {
-  createBrowserRouter,
-  createRoutesFromElements,
-  Outlet,
-  Route,
-  ScrollRestoration,
-} from "react-router-dom";
+import { createBrowserRouter, createRoutesFromElements, Route } from "react-router-dom";
 import Spinner from "../components/Spinner";
+import RootLayout from "./layouts/RootLayout";
+import { DATA_ROUTER_FUTURE } from "./routerFuture";
 import RouteErrorPage from "./routes/RouteErrorPage";
 
 const Login = lazy(() => import("../pages/Login"));
@@ -39,14 +35,6 @@ const renderLazy = (Component: ComponentType) => (
   >
     <Component />
   </Suspense>
-);
-
-/** Root layout: restores scroll on back/forward, starts new pages at the top (FE-21). */
-const RootLayout = () => (
-  <>
-    <ScrollRestoration />
-    <Outlet />
-  </>
 );
 
 const router = createBrowserRouter(
@@ -84,6 +72,7 @@ const router = createBrowserRouter(
       <Route path="*" element={renderLazy(NotFound)} />
     </Route>,
   ),
+  { future: DATA_ROUTER_FUTURE },
 );
 
 export default router;

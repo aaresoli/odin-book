@@ -6,7 +6,6 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { RealtimeClient } from "../features/realtime/realtimeClient";
 import RealtimeProvider from "../features/realtime/RealtimeProvider";
 import { useRealtimeEvent, useRealtimeStatus, usePresence } from "../features/realtime/hooks";
-import useRealtimeEvents from "../hooks/useRealtimeEvents";
 import { AuthProvider } from "../features/auth/context/AuthProvider";
 import useAuth from "../features/auth/context/useAuth";
 import { ApiError } from "../shared/api/ApiError";
@@ -60,7 +59,7 @@ describe("RealtimeClient", () => {
   it("closes the failed stream and reconnects with a NEW ticket after backoff", async () => {
     vi.useFakeTimers();
     let n = 0;
-    const getTicket = vi.fn(async () => `t${++n}`);
+    const getTicket = vi.fn(() => Promise.resolve(`t${++n}`));
     const onReconnected = vi.fn();
     const { client } = makeClient(getTicket, { onReconnected, baseDelayMs: 1000 });
     client.start();
@@ -124,7 +123,7 @@ describe("RealtimeClient", () => {
   it("reconnects shortly after a shutdown event", async () => {
     vi.useFakeTimers();
     let n = 0;
-    const { client } = makeClient(vi.fn(async () => `t${++n}`), { baseDelayMs: 100 });
+    const { client } = makeClient(vi.fn(() => Promise.resolve(`t${++n}`)), { baseDelayMs: 100 });
     client.start();
     await vi.advanceTimersByTimeAsync(0);
     const first = FakeEventSource.latest()!;
@@ -154,10 +153,10 @@ describe("RealtimeProvider", () => {
     );
   };
 
-  const LegacyListener = () => {
+  const PresenceListener = () => {
     const [presence, setPresence] = useState("");
-    useRealtimeEvents({ onPresence: ({ userId, online }) => setPresence(`${userId}:${online}`) });
-    return <p data-testid="legacy">{presence}</p>;
+    useRealtimeEvent("presence", ({ userId, online }) => setPresence(`${userId}:${online}`));
+    return <p data-testid="presence">{presence}</p>;
   };
 
   const LogoutButton = () => {
@@ -178,7 +177,7 @@ describe("RealtimeProvider", () => {
         <AuthProvider>
           <RealtimeProvider>
             {children}
-            <LegacyListener />
+            <PresenceListener />
             <LogoutButton />
           </RealtimeProvider>
         </AuthProvider>
@@ -200,7 +199,7 @@ describe("RealtimeProvider", () => {
     expect(screen.getAllByTestId("status")[0]).toHaveTextContent("open");
   });
 
-  it("delivers events to the latest handler and to legacy listeners", async () => {
+  it("delivers events to the latest handler and to every subscriber", async () => {
     renderProvider();
     await waitFor(() => expect(FakeEventSource.instances).toHaveLength(1));
     const source = FakeEventSource.latest()!;
@@ -210,7 +209,7 @@ describe("RealtimeProvider", () => {
     act(() => source.emit("message:typing", { fromUserId: "y" }));
     act(() => source.emit("presence", { userId: "z", online: true }));
     expect(screen.getByTestId("typing")).toHaveTextContent("x-a,y-b");
-    expect(screen.getByTestId("legacy")).toHaveTextContent("z:true");
+    expect(screen.getByTestId("presence")).toHaveTextContent("z:true");
   });
 
   it("invalidates the right caches for notification/message/read events", async () => {
