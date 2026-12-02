@@ -1,13 +1,14 @@
 {
   "name": "odin-book-backend",
   "version": "2.0.0",
-  "main": "src/server.ts",
+  "main": "dist/odin-book-backend/src/server.js",
   "type": "module",
   "scripts": {
     "start": "node --import ./dist/odin-book-backend/src/instrument.js dist/odin-book-backend/src/server.js",
     "build": "tsc -p .",
     "dev": "tsx watch src/server.ts",
-    "typecheck": "tsc -p . --noEmit",
+    "typecheck": "tsc -p . --noEmit && tsc -p tests --noEmit",
+    "lint": "eslint .",
     "migrate": "prisma migrate deploy",
     "db:check-drift": "prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url \"$SHADOW_DATABASE_URL\" --exit-code",
     "db:seed": "tsx scripts/seed.ts",
@@ -18,8 +19,6 @@
     "delete:user": "tsx scripts/delete-user-by-handler.ts",
     "delete:posts": "tsx scripts/delete-all-posts-from-user.ts"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
   "description": "Backend API for the Odin Book social app.",
   "dependencies": {

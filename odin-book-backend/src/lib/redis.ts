@@ -6,7 +6,7 @@ import logger from "./logger.js";
  * Redis is optional. Design (BE-02):
  * - Clients reconnect forever with capped exponential backoff + jitter; they never give up.
  * - The offline queue is disabled, so commands fail fast while disconnected instead of hanging.
- * - Callers ask for a *ready* client per call (`getCommandClient()` → client | null) and degrade
+ * - Callers ask for a *ready* client per call (`getReadyCommandClient()` → client | null) and degrade
  *   per call when Redis is down. Nothing in the request path may throw because Redis is down.
  */
 
@@ -93,9 +93,6 @@ export const getReadyCommandClient = (): RedisClient | null => {
   return current?.command.isReady ? current.command : null;
 };
 
-/** Async alias kept for existing callers. */
-export const getCommandClient = async (): Promise<RedisClient | null> => getReadyCommandClient();
-
 /** The dedicated pub/sub client (may not be ready yet), or null when Redis is disabled. */
 export const getSubscriberClient = (): RedisClient | null => (state ?? initRedis())?.subscriber ?? null;
 
@@ -161,9 +158,3 @@ export const disconnectRedis = async (): Promise<void> => {
   );
 };
 
-/** Backwards-compatible helper (realtime used to own both clients). */
-export const getRedisClients = async () => {
-  const current = state ?? initRedis();
-  if (!current || !current.command.isReady) return null;
-  return { publisher: current.command, subscriber: current.subscriber };
-};

@@ -6,6 +6,7 @@ import type { Logger } from "pino";
 import { getEnv } from "./config/env.js";
 import prisma from "./db/prisma.js";
 import defaultLogger from "./lib/logger.js";
+import { asyncHandler } from "./lib/asyncHandler.js";
 import { pingRedis } from "./lib/redis.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { createRateLimiters } from "./middleware/rateLimits.js";
@@ -71,11 +72,14 @@ export function buildApp(options: BuildAppOptions = {}): Express {
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });
   });
-  app.get("/health/ready", async (_req, res) => {
-    const [db, redis] = await Promise.all([pingDatabase(), pingRedis()]);
-    const status = db !== "ok" ? "error" : redis === "error" ? "degraded" : "ok";
-    res.status(db === "ok" ? 200 : 503).json({ status, db, redis });
-  });
+  app.get(
+    "/health/ready",
+    asyncHandler(async (_req, res) => {
+      const [db, redis] = await Promise.all([pingDatabase(), pingRedis()]);
+      const status = db !== "ok" ? "error" : redis === "error" ? "degraded" : "ok";
+      res.status(db === "ok" ? 200 : 503).json({ status, db, redis });
+    }),
+  );
 
   const rateLimitsEnabled = options.rateLimits ?? env.rateLimitsEnabled;
   const limiters = createRateLimiters(rateLimitsEnabled);

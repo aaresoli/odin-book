@@ -66,7 +66,7 @@ const parse = <S extends z.ZodType>(schema: S, input: unknown): z.infer<S> => {
   if (!result.success) {
     throw AppError.validation(result.error.issues[0]?.message || "Invalid input", result.error.flatten());
   }
-  return result.data as z.infer<S>;
+  return result.data;
 };
 
 export const login = async (req: Request, res: Response): Promise<void> => {
