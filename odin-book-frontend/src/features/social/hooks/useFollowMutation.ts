@@ -1,97 +1,67 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import type { FollowStateResponse, ProfileUser } from "@shared/types";
 import useAuth from "../../auth/context/useAuth";
-import { authenticatedFetch } from "../../../shared/api/authenticatedFetch";
+import { getErrorMessage } from "../../../shared/api/ApiError";
 import { queryKeys } from "../../../shared/api/queryKeys";
-import type { PublicUser } from "../../../shared/types";
+import { setFollowing } from "../api/usersApi";
+import {
+  cancelUserQueries,
+  patchUserEverywhere,
+  restoreSnapshot,
+  snapshotUserCaches,
+  type CacheSnapshot,
+} from "../lib/userCache";
 
-interface FollowVariables {
+export interface FollowVariables {
   userId: string;
   handler: string;
+  /** Desired state: `true` follows (`PUT`), `false` unfollows (`DELETE`). */
+  follow: boolean;
 }
 
-interface UsersListData {
-  users?: PublicUser[];
-}
-
-const useFollowMutation = () => {
+/**
+ * Follow/unfollow with an optimistic update of every cache that shows the user (profile header,
+ * every profile tab, search, suggestions, follower lists — FE-03) and of the viewer's own
+ * "Following" count. Pass `scopeUserId` to run requests for that user one at a time (mutation
+ * scope), so fast double clicks can't race; the last one wins.
+ */
+const useFollowMutation = (scopeUserId?: string) => {
   const queryClient = useQueryClient();
-  const { user } = useAuth();
+  const { user: me } = useAuth();
 
-  return useMutation({
-    mutationFn: ({ userId }: FollowVariables) =>
-      authenticatedFetch<{ following: boolean }>(`/api/user/${userId}/follow`, {
-        method: "POST",
-      }),
-    onMutate: async ({ userId }) => {
-      if (!user) return undefined;
-      await queryClient.cancelQueries({ queryKey: queryKeys.users.all });
+  const patchOwnFollowingCount = (delta: number) => {
+    if (!me) return;
+    queryClient.setQueryData<ProfileUser>(queryKeys.users.profile(me.handler), (profile) =>
+      profile
+        ? { ...profile, _count: { ...profile._count, following: Math.max(0, profile._count.following + delta) } }
+        : profile,
+    );
+  };
 
-      const updater = (data: UsersListData | PublicUser[] | undefined) => {
-        if (!data) return data;
-        const list = Array.isArray(data) ? data : data.users;
-        if (!list) return data;
-        const nextList = list.map((entry) => {
-          if (entry.id !== userId) return entry;
-          const followers = entry.followers ?? [];
-          const alreadyFollowing = followers.some(
-            (follower) => follower.followerId === user.id,
-          );
-          return {
-            ...entry,
-            followers: alreadyFollowing
-              ? followers.filter((follower) => follower.followerId !== user.id)
-              : [...followers, { followerId: user.id }],
-            _count: {
-              ...(entry._count || { followers: 0, following: 0 }),
-              followers: Math.max(
-                0,
-                (entry._count?.followers || 0) + (alreadyFollowing ? -1 : 1),
-              ),
-            },
-          } as PublicUser;
-        });
-        return Array.isArray(data) ? nextList : { ...data, users: nextList };
-      };
-
-      queryClient.setQueriesData(
-        { queryKey: queryKeys.users.all },
-        updater as never,
-      );
-      queryClient.setQueriesData(
-        { queryKey: ["suggestedUsers"] },
-        updater as never,
-      );
-      return undefined;
+  return useMutation<FollowStateResponse, Error, FollowVariables, { snapshot: CacheSnapshot }>({
+    mutationKey: ["follow"],
+    scope: scopeUserId ? { id: `follow:${scopeUserId}` } : undefined,
+    mutationFn: ({ userId, follow }) => setFollowing(userId, follow),
+    onMutate: async ({ userId, follow }) => {
+      await cancelUserQueries(queryClient);
+      const snapshot = snapshotUserCaches(queryClient);
+      patchUserEverywhere(queryClient, userId, { following: follow, followerDelta: follow ? 1 : -1 });
+      patchOwnFollowingCount(follow ? 1 : -1);
+      return { snapshot };
     },
-    onError: (error: Error) => {
-      toast.error(error.message || "Could not update follow");
+    onSuccess: (result, { userId }) => {
+      patchUserEverywhere(queryClient, userId, { following: result.following, followerCount: result.followerCount });
     },
-    onSettled: (data, _error, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.users.all });
-      queryClient.invalidateQueries({ queryKey: ["suggestedUsers"] });
-      queryClient.invalidateQueries({ queryKey: queryKeys.posts.all });
-      if (variables.handler) {
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.posts.user(variables.handler),
-        });
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.users.followers(variables.handler),
-        });
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.users.following(variables.handler),
-        });
-      }
-      if (user?.handler) {
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.posts.user(user.handler),
-        });
-      }
-      if (data?.following) {
-        toast.success(`Following @${variables.handler}`);
-      } else if (data && data.following === false) {
-        toast(`Unfollowed @${variables.handler}`);
-      }
+    onError: (error, { handler, follow }, context) => {
+      restoreSnapshot(queryClient, context?.snapshot);
+      toast.error(follow ? `Couldn't follow @${handler}` : `Couldn't unfollow @${handler}`, {
+        description: getErrorMessage(error),
+      });
+    },
+    onSettled: () => {
+      // The Following timeline depends on who you follow.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.posts.feed("following") });
     },
   });
 };

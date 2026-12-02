@@ -194,8 +194,7 @@ describe("queryKeys", () => {
   it("keeps legacy names as aliases of the new layout", () => {
     expect(queryKeys.posts.trends).toEqual(queryKeys.trends.all);
     expect(queryKeys.posts.likers("p1")).toEqual(queryKeys.users.interactors("p1", "likes"));
-    expect(queryKeys.notifications.summary("u1")).toEqual(["notifications", "summary"]);
-    expect(queryKeys.notifications.list("u1")[0]).toBe("notifications");
+    expect(queryKeys.notifications.list()).toEqual(["notifications", "list"]);
     expect(queryKeys.users.suggested(3)[0]).toBe("users");
     expect(queryKeys.messages.thread("u2")).toEqual(["messages", "thread", "u2"]);
   });

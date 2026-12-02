@@ -18,7 +18,8 @@ import {
 import AvatarIcon from "./Avatar";
 import { LogoMark } from "./ui/Logo";
 import useAuth from "../features/auth/context/useAuth";
-import useNotificationsQuery from "../features/notifications/hooks/useNotificationsQuery";
+import { useUnreadCounts } from "../features/notifications/hooks/useUnreadCounts";
+import { UnreadBadge, unreadLabel } from "../features/notifications/components/UnreadBadge";
 import { useComposer } from "../features/posts/context/ComposerContext";
 import { formatHandle } from "../utils/formatJoinDate";
 import { cn } from "../shared/lib/cn";
@@ -27,7 +28,8 @@ interface TabProps {
   Icon: LucideIcon;
   to: string;
   label: string;
-  unread?: boolean;
+  /** Unread count: badge + spoken suffix. */
+  unread?: number;
 }
 
 const Tab = ({ Icon, to, label, unread }: TabProps) => (
@@ -41,16 +43,11 @@ const Tab = ({ Icon, to, label, unread }: TabProps) => (
       <>
         <span className="relative">
           <Icon size={26} strokeWidth={isActive ? 2.6 : 1.9} aria-hidden="true" />
-          {unread && (
-            <span
-              aria-hidden="true"
-              className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-black"
-            />
-          )}
+          <UnreadBadge count={unread ?? 0} />
         </span>
         <span className="sr-only">
           {label}
-          {unread ? ", unread" : ""}
+          {unreadLabel(unread ?? 0)}
         </span>
       </>
     )}
@@ -70,7 +67,7 @@ export default function MobileNav({ onOpenShortcuts }: MobileNavProps) {
   const location = useLocation();
   const { user } = useAuth();
   const { open: openComposer } = useComposer();
-  const { data } = useNotificationsQuery(user?.id ?? "");
+  const unread = useUnreadCounts();
 
   if (!user) return null;
 
@@ -92,8 +89,8 @@ export default function MobileNav({ onOpenShortcuts }: MobileNavProps) {
       >
         <Tab Icon={Home} to="/home" label="Home" />
         <Tab Icon={Search} to="/explore" label="Explore" />
-        <Tab Icon={Bell} to="/notifications" label="Notifications" unread={data?.allRead === false} />
-        <Tab Icon={Mail} to="/messages" label="Messages" />
+        <Tab Icon={Bell} to="/notifications" label="Notifications" unread={unread.notifications} />
+        <Tab Icon={Mail} to="/messages" label="Messages" unread={unread.messages} />
         <div className="grid h-14 flex-1 place-items-center">
           <AccountDrawer onOpenShortcuts={onOpenShortcuts} />
         </div>

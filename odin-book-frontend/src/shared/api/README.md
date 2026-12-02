@@ -61,7 +61,7 @@ queryClient.invalidateQueries({ queryKey: queryKeys.users.all });
 | `realtime.presence(ids)` | `string[]` of online ids (managed by `usePresence`) |
 
 Keys hold no user id: the whole cache is cleared on logout and account switch. Names marked
-`@deprecated` (`posts.trends`, `posts.likers/reposters/bookmarkers`, `notifications.summary`) are
+`@deprecated` (`posts.trends`, `posts.likers/reposters/bookmarkers`) are
 aliases kept until wave 3 migrates its callers; remove them as you go.
 
 ## Session (`features/auth`)

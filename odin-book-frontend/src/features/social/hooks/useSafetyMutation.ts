@@ -1,51 +1,125 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRef } from "react";
+import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { authenticatedFetch } from "../../../shared/api/authenticatedFetch";
+import type { BlockStateResponse, MuteStateResponse, SuccessResponse } from "@shared/types";
+import { getErrorMessage } from "../../../shared/api/ApiError";
 import { queryKeys } from "../../../shared/api/queryKeys";
+import { reportUser, setBlocking, setMuting } from "../api/usersApi";
+import {
+  cancelUserQueries,
+  patchUserEverywhere,
+  restoreSnapshot,
+  snapshotUserCaches,
+  type CacheSnapshot,
+} from "../lib/userCache";
 
-type SafetyAction = "mute" | "block" | "report";
-
-interface SafetyVariables {
+interface TargetUser {
   userId: string;
-  reason?: string;
-  handler?: string;
+  handler: string;
 }
 
-const actionLabels: Record<SafetyAction, { success: string; error: string }> = {
-  mute: { success: "User muted", error: "Could not mute" },
-  block: { success: "User blocked", error: "Could not block" },
-  report: { success: "Report submitted", error: "Could not submit report" },
+export interface MuteVariables extends TargetUser {
+  muting: boolean;
+}
+
+export interface BlockVariables extends TargetUser {
+  blocking: boolean;
+}
+
+export interface ReportUserVariables extends TargetUser {
+  reason?: string;
+}
+
+/** Content from/about the user may have appeared or disappeared everywhere (D8). */
+const refreshAfterSafetyChange = (queryClient: QueryClient, kind: "mute" | "block") => {
+  void queryClient.invalidateQueries({ queryKey: queryKeys.posts.all });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.trends.all });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all });
+  void queryClient.invalidateQueries({ queryKey: kind === "mute" ? queryKeys.users.muted : queryKeys.users.blocked });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.users.suggestedAll });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.users.searchAll });
+  if (kind === "block") {
+    // Blocking removes follows both ways (counts) and hides DMs.
+    void queryClient.invalidateQueries({ queryKey: queryKeys.users.all, refetchType: "active" });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.messages.all });
+  }
 };
 
-const useSafetyMutation = (action: SafetyAction) => {
+/**
+ * Mute / unmute (`PUT|DELETE /api/user/:id/mute`). Optimistic; muting shows a toast with Undo
+ * instead of a confirmation (UX-16).
+ */
+export const useMuteMutation = () => {
+  const queryClient = useQueryClient();
+  const mutateRef = useRef<(variables: MuteVariables) => void>(() => undefined);
+
+  const mutation = useMutation<MuteStateResponse, Error, MuteVariables, { snapshot: CacheSnapshot }>({
+    mutationFn: ({ userId, muting }) => setMuting(userId, muting),
+    onMutate: async ({ userId, muting }) => {
+      await cancelUserQueries(queryClient);
+      const snapshot = snapshotUserCaches(queryClient);
+      patchUserEverywhere(queryClient, userId, { muting });
+      return { snapshot };
+    },
+    onSuccess: (result, variables) => {
+      patchUserEverywhere(queryClient, variables.userId, { muting: result.muting });
+      refreshAfterSafetyChange(queryClient, "mute");
+      if (result.muting) {
+        toast(`Muted @${variables.handler}`, {
+          description: "You won't see their posts or notifications.",
+          action: { label: "Undo", onClick: () => mutateRef.current({ ...variables, muting: false }) },
+        });
+      } else {
+        toast(`Unmuted @${variables.handler}`);
+      }
+    },
+    onError: (error, { handler, muting }, context) => {
+      restoreSnapshot(queryClient, context?.snapshot);
+      toast.error(muting ? `Couldn't mute @${handler}` : `Couldn't unmute @${handler}`, {
+        description: getErrorMessage(error),
+      });
+    },
+  });
+  mutateRef.current = mutation.mutate;
+  return mutation;
+};
+
+/** Block / unblock (`PUT|DELETE /api/user/:id/block`). Callers confirm blocking first. */
+export const useBlockMutation = () => {
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: ({ userId, reason }: SafetyVariables) =>
-      authenticatedFetch(`/api/user/${userId}/${action}`, {
-        method: "POST",
-        body: reason ? { reason } : undefined,
-      }),
-    onSuccess: async (_data, variables) => {
-      const label = actionLabels[action];
-      toast.success(label.success, {
-        description: variables.handler ? `@${variables.handler}` : undefined,
-      });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.users.all });
-      await queryClient.invalidateQueries({ queryKey: ["suggestedUsers"] });
-      await queryClient.invalidateQueries({ queryKey: ["userSearch"] });
-      if (variables.handler) {
-        await queryClient.invalidateQueries({
-          queryKey: queryKeys.posts.user(variables.handler),
-        });
-      }
-      await queryClient.invalidateQueries({ queryKey: queryKeys.posts.all });
+  return useMutation<BlockStateResponse, Error, BlockVariables, { snapshot: CacheSnapshot }>({
+    mutationFn: ({ userId, blocking }) => setBlocking(userId, blocking),
+    onMutate: async ({ userId, blocking }) => {
+      await cancelUserQueries(queryClient);
+      const snapshot = snapshotUserCaches(queryClient);
+      patchUserEverywhere(queryClient, userId, { blocking, clearFollows: blocking });
+      return { snapshot };
     },
-    onError: (error: Error) => {
-      const label = actionLabels[action];
-      toast.error(error.message || label.error);
+    onSuccess: (result, { userId, handler }) => {
+      patchUserEverywhere(queryClient, userId, { blocking: result.blocking });
+      refreshAfterSafetyChange(queryClient, "block");
+      toast(result.blocking ? `Blocked @${handler}` : `Unblocked @${handler}`);
+    },
+    onError: (error, { handler, blocking }, context) => {
+      restoreSnapshot(queryClient, context?.snapshot);
+      toast.error(blocking ? `Couldn't block @${handler}` : `Couldn't unblock @${handler}`, {
+        description: getErrorMessage(error),
+      });
     },
   });
 };
 
-export default useSafetyMutation;
+/** `POST /api/user/:id/report` (idempotent). */
+export const useReportUserMutation = () =>
+  useMutation<SuccessResponse, Error, ReportUserVariables>({
+    mutationFn: ({ userId, reason }) => reportUser(userId, reason),
+    onSuccess: (_result, { handler }) => {
+      toast.success(`Thanks for reporting @${handler}`, {
+        description: "We'll review the account. You can also mute or block it.",
+      });
+    },
+    onError: (error) => {
+      toast.error("Couldn't send the report", { description: getErrorMessage(error) });
+    },
+  });

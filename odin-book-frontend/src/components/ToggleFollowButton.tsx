@@ -1,48 +1,59 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
+import useAuth from "../features/auth/context/useAuth";
 import useFollowMutation from "../features/social/hooks/useFollowMutation";
-import type { PublicUser } from "../shared/types";
+import { Button, type ButtonSize } from "./ui/Button";
+import { cn } from "../shared/lib/cn";
 
 interface ToggleFollowButtonProps {
-  isFollowing: boolean;
-  user: PublicUser;
+  user: { id: string; handler: string };
+  /** Current state from the API (`relationship.following`). */
+  following: boolean;
+  size?: ButtonSize;
+  className?: string;
 }
 
-const ToggleFollowButton = ({ isFollowing, user }: ToggleFollowButtonProps) => {
-  const [hovering, setHovering] = useState(false);
-  const followMutation = useFollowMutation();
+/**
+ * Follow / Following toggle. "Following" turns into a red "Unfollow" on hover or focus. The
+ * accessible name always contains the visible text plus the handle (WCAG 2.5.3) and the button
+ * exposes its state with `aria-pressed`. Hidden for the signed-in user.
+ */
+const ToggleFollowButton = ({ user, following, size = "sm", className }: ToggleFollowButtonProps) => {
+  const { user: me } = useAuth();
+  const [armed, setArmed] = useState(false);
+  const followMutation = useFollowMutation(user.id);
 
-  const handleClick = (event: React.MouseEvent) => {
+  if (me?.id === user.id) return null;
+
+  const handleClick = (event: MouseEvent) => {
+    // Rows that are links (user lists) must not navigate.
     event.preventDefault();
     event.stopPropagation();
-    followMutation.mutate({ userId: user.id, handler: user.handler });
+    setArmed(false);
+    followMutation.mutate({ userId: user.id, handler: user.handler, follow: !following });
   };
 
-  if (!isFollowing) {
-    return (
-      <button
-        type="button"
-        onClick={handleClick}
-        className="rounded-full bg-white px-4 py-1.5 text-sm font-bold text-black transition-colors hover:bg-white/90"
-      >
-        Follow
-      </button>
-    );
-  }
+  const label = following ? (armed ? "Unfollow" : "Following") : "Follow";
 
   return (
-    <button
-      type="button"
+    <Button
+      variant={following ? "secondary" : "contrast"}
+      size={size}
+      aria-pressed={following}
+      aria-label={`${label} @${user.handler}`}
       onClick={handleClick}
-      onMouseEnter={() => setHovering(true)}
-      onMouseLeave={() => setHovering(false)}
-      className={`w-24 rounded-full border px-4 py-1.5 text-sm font-bold transition-colors ${
-        hovering
-          ? "border-red-700 bg-red-950/20 text-red-500"
-          : "border-muted bg-black text-white"
-      }`}
+      onMouseEnter={() => setArmed(true)}
+      onMouseLeave={() => setArmed(false)}
+      onFocus={() => setArmed(true)}
+      onBlur={() => setArmed(false)}
+      className={cn(
+        "shrink-0",
+        following && "min-w-[6.5rem]",
+        following && armed && "border-danger/60 bg-danger-soft text-danger hover:bg-danger-soft",
+        className,
+      )}
     >
-      {hovering ? "Unfollow" : "Following"}
-    </button>
+      {label}
+    </Button>
   );
 };
 

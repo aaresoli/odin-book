@@ -1,282 +1,362 @@
-import { useCallback, useMemo, useState } from "react";
-import { useNavigate, useParams, Link } from "react-router-dom";
-import { ArrowLeft, CalendarDays } from "lucide-react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
+import * as Tabs from "@radix-ui/react-tabs";
+import { ArrowLeft, Ban, CalendarDays, Heart, Image as ImageIcon, Mail, MessageCircle, Search, UserX, VolumeX } from "lucide-react";
+import type { ProfileUser } from "@shared/types";
 import useTitle from "../hooks/useTitle";
 import { useUserPosts } from "../features/posts/hooks/usePosts";
 import Post from "../components/Post";
-import AvatarIcon from "../components/Avatar";
-import { formatHandle, formatJoinDate } from "../utils/formatJoinDate";
-import useAuth from "../features/auth/context/useAuth";
-import ToggleFollowButton from "../components/ToggleFollowButton";
-import { ProfileSkeletonLoader } from "../components/LoadingSkeleton";
-import useSafetyMutation from "../features/social/hooks/useSafetyMutation";
 import VirtualizedPostList from "../components/VirtualizedPostList";
-import { Modal } from "../components/ui/Modal";
+import ToggleFollowButton from "../components/ToggleFollowButton";
 import EditProfileForm from "../components/EditProfileForm";
-import type { Post as PostType, PublicUser } from "../shared/types";
+import { FollowsYouBadge } from "../components/UserList";
+import { PostSkeletonLoader, ProfileSkeletonLoader } from "../components/LoadingSkeleton";
+import { Button, buttonClasses } from "../components/ui/Button";
+import { IconButton } from "../components/ui/IconButton";
+import { EmptyState } from "../components/ui/EmptyState";
+import { ErrorState } from "../components/ui/ErrorState";
+import AvatarIcon from "../components/Avatar";
+import useAuth from "../features/auth/context/useAuth";
+import { useProfileQuery } from "../features/social/hooks/useUsersQuery";
+import { useBlockMutation, useMuteMutation } from "../features/social/hooks/useSafetyMutation";
+import ProfileActionsMenu from "../features/social/components/ProfileActionsMenu";
+import { isApiError } from "../shared/api/ApiError";
+import { formatHandle, formatJoinDate } from "../utils/formatJoinDate";
+import type { Post as PostType } from "../shared/types";
 
-type ProfileTab = "posts" | "replies" | "media" | "likes";
+export type ProfileTab = "posts" | "replies" | "media" | "likes";
 
-interface ExtendedProfile extends PublicUser {
-  followers: { followerId: string }[];
-  following: { followingId: string }[];
-  _count: { followers: number; following: number; posts?: number };
-}
+const TABS: { id: ProfileTab; label: string }[] = [
+  { id: "posts", label: "Posts" },
+  { id: "replies", label: "Replies" },
+  { id: "media", label: "Media" },
+  { id: "likes", label: "Likes" },
+];
+
+const tabPath = (handle: string, tab: ProfileTab) => (tab === "posts" ? `/${handle}` : `/${handle}/${tab}`);
+
+const tabFromPath = (pathname: string): ProfileTab => {
+  const last = pathname.replace(/\/+$/, "").split("/").pop();
+  return last === "replies" || last === "media" || last === "likes" ? last : "posts";
+};
+
+const compactNumber = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
+
+/** `/profile` (legacy link) → your own profile (FE-08). */
+export const OwnProfileRedirect = () => {
+  const { user } = useAuth();
+  return user ? <Navigate to={`/${user.handler}`} replace /> : null;
+};
+
+const TopBar = ({ title, subtitle }: { title: string; subtitle?: string }) => {
+  const navigate = useNavigate();
+  return (
+    <div className="sticky top-0 z-10 flex h-[53px] items-center gap-6 border-b border-border bg-black/80 px-2 backdrop-blur-md">
+      <IconButton
+        label="Back"
+        icon={<ArrowLeft size={20} />}
+        onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/home"))}
+      />
+      <div className="min-w-0">
+        <h1 className="truncate text-[19px] font-bold leading-6 text-fg">{title}</h1>
+        {subtitle && <p className="truncate text-[13px] leading-4 text-muted">{subtitle}</p>}
+      </div>
+    </div>
+  );
+};
+
+const Notice = ({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) => (
+  <div className="mx-4 my-4 flex items-start gap-3 rounded-2xl border border-border bg-surface px-4 py-3.5">
+    <span aria-hidden="true" className="mt-0.5 text-muted">
+      {icon}
+    </span>
+    <div className="min-w-0 flex-1">
+      <p className="font-bold text-fg">{title}</p>
+      {children && <div className="mt-1 text-[15px] text-muted">{children}</div>}
+    </div>
+  </div>
+);
 
 export default function Profile() {
-  const { handler } = useParams<{ handler: string }>();
-  const [tab, setTab] = useState<ProfileTab>("posts");
-  const [editing, setEditing] = useState(false);
-  const { user } = useAuth();
-  const navigate = useNavigate();
-  const muteMutation = useSafetyMutation("mute");
-  const blockMutation = useSafetyMutation("block");
-  const reportMutation = useSafetyMutation("report");
+  const { handler = "" } = useParams<{ handler: string }>();
+  const location = useLocation();
+  const tab = tabFromPath(location.pathname);
+  const profileQuery = useProfileQuery(handler);
+  const profile = profileQuery.data;
 
-  useTitle(handler ? `${handler}'s profile` : "Profile / Odin Book");
-
-  const {
-    status,
-    fetchNextPage,
-    hasNextPage,
-    data,
-    isFetchingNextPage,
-    error,
-  } = useUserPosts(handler ?? "", tab);
-
-  const profile = (data?.pages[0] as { user?: ExtendedProfile } | undefined)
-    ?.user;
-  const posts = useMemo(
-    () => data?.pages.flatMap((page) => page.posts) ?? [],
-    [data],
+  useTitle(
+    profile
+      ? `${profile.username} (@${profile.handler})`
+      : profileQuery.isError && isApiError(profileQuery.error) && profileQuery.error.status === 404
+        ? "Profile not found"
+        : "Profile",
   );
-  const currentUser = profile?.id === user?.id;
+
+  if (profileQuery.isError) {
+    const notFound = isApiError(profileQuery.error) && profileQuery.error.status === 404;
+    return (
+      <div>
+        <TopBar title="Profile" />
+        {notFound ? (
+          <EmptyState
+            icon={<UserX size={26} />}
+            title="This account doesn't exist"
+            description={`There's no one with the handle @${handler}. Check the spelling or try searching.`}
+            action={
+              <Link to="/explore" className={buttonClasses({ variant: "contrast" })}>
+                <Search size={16} aria-hidden="true" /> Search Odin Book
+              </Link>
+            }
+          />
+        ) : (
+          <ErrorState
+            title="Couldn't load this profile."
+            onRetry={() => void profileQuery.refetch()}
+            retrying={profileQuery.isRefetching}
+          />
+        )}
+      </div>
+    );
+  }
+
+  if (!profile) return <ProfileSkeletonLoader />;
+
+  if (tab === "likes" && !profile.relationship.isSelf) {
+    // Likes are private (D9): only the owner sees the tab.
+    return <Navigate to={`/${profile.handler}`} replace />;
+  }
+
+  return <ProfileView profile={profile} tab={tab} />;
+}
+
+const ProfileView = ({ profile, tab }: { profile: ProfileUser; tab: ProfileTab }) => {
+  const navigate = useNavigate();
+  const [editing, setEditing] = useState(false);
+  const { isSelf, blocking, blockedBy, muting } = profile.relationship;
+  const hidden = blocking || blockedBy;
+  const tabs = isSelf ? TABS : TABS.filter((t) => t.id !== "likes");
+  const muteMutation = useMuteMutation();
+  const blockMutation = useBlockMutation();
+
+  return (
+    <div>
+      <TopBar
+        title={profile.username}
+        subtitle={hidden ? formatHandle(profile.handler) : `${compactNumber.format(profile._count.posts)} posts`}
+      />
+      <ProfileHeader profile={profile} onEdit={() => setEditing(true)} />
+      {isSelf && <EditProfileForm open={editing} onOpenChange={setEditing} />}
+
+      {blockedBy ? (
+        <Notice icon={<Ban size={20} />} title={`@${profile.handler} blocked you`}>
+          You can&apos;t follow or message @{profile.handler}, or see their posts.
+        </Notice>
+      ) : blocking ? (
+        <Notice icon={<Ban size={20} />} title={`You blocked @${profile.handler}`}>
+          <p>They can&apos;t follow or message you, and you won&apos;t see their posts.</p>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="mt-3"
+            loading={blockMutation.isPending}
+            onClick={() => blockMutation.mutate({ userId: profile.id, handler: profile.handler, blocking: false })}
+          >
+            Unblock @{profile.handler}
+          </Button>
+        </Notice>
+      ) : (
+        <>
+          {muting && (
+            <Notice icon={<VolumeX size={20} />} title={`You muted @${profile.handler}`}>
+              <p>Their posts and notifications won&apos;t show up in your timelines.</p>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="mt-3"
+                loading={muteMutation.isPending}
+                onClick={() => muteMutation.mutate({ userId: profile.id, handler: profile.handler, muting: false })}
+              >
+                Unmute
+              </Button>
+            </Notice>
+          )}
+          <Tabs.Root
+            value={tab}
+            onValueChange={(value) => navigate(tabPath(profile.handler, value as ProfileTab))}
+            activationMode="manual"
+          >
+            <Tabs.List
+              aria-label={`${profile.username}'s posts`}
+              className="sticky top-[53px] z-[5] flex border-b border-border bg-black/80 backdrop-blur-md"
+            >
+              {tabs.map(({ id, label }) => (
+                <Tabs.Trigger
+                  key={id}
+                  value={id}
+                  className="group relative flex h-[53px] flex-1 items-center justify-center px-2 text-[15px] font-medium text-muted transition-colors hover:bg-surface data-[state=active]:font-bold data-[state=active]:text-fg"
+                >
+                  {label}
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-0 h-1 w-14 rounded-full bg-accent opacity-0 group-data-[state=active]:opacity-100"
+                  />
+                </Tabs.Trigger>
+              ))}
+            </Tabs.List>
+            <Tabs.Content value={tab} className="outline-none" tabIndex={-1}>
+              <ProfilePosts profile={profile} tab={tab} />
+            </Tabs.Content>
+          </Tabs.Root>
+        </>
+      )}
+    </div>
+  );
+};
+
+const ProfileHeader = ({ profile, onEdit }: { profile: ProfileUser; onEdit: () => void }) => {
+  const { isSelf, following, followedBy, blocking, blockedBy } = profile.relationship;
+  const hidden = blocking || blockedBy;
+
+  return (
+    <section aria-label="Profile" className="border-b border-border pb-4">
+      <div className="aspect-[3/1] bg-surface-raised">
+        {profile.banner && !hidden && (
+          <img src={profile.banner} alt="" decoding="async" className="h-full w-full object-cover" />
+        )}
+      </div>
+      <div className="px-4">
+        <div className="flex items-start justify-between gap-2">
+          <div className="-mt-[12%] h-20 w-20 shrink-0 overflow-hidden rounded-full border-4 border-black bg-black min-[420px]:h-28 min-[420px]:w-28 sm:h-[134px] sm:w-[134px]">
+            {profile.avatar && !hidden ? (
+              <img
+                src={profile.avatar}
+                alt={`${profile.username}'s profile photo`}
+                decoding="async"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span className="block h-full w-full [&>svg]:h-full [&>svg]:w-full">
+                <AvatarIcon size={134} />
+              </span>
+            )}
+          </div>
+          <div className="flex min-h-[60px] flex-wrap items-center justify-end gap-2 pt-3">
+            {isSelf ? (
+              <Button variant="secondary" size="md" onClick={onEdit}>
+                Edit profile
+              </Button>
+            ) : (
+              <>
+                <ProfileActionsMenu profile={profile} />
+                {!hidden && (
+                  <Link
+                    to={`/messages/${profile.handler}`}
+                    aria-label={`Message @${profile.handler}`}
+                    title="Message"
+                    className="inline-grid h-9 w-9 place-items-center rounded-full border border-border-strong text-fg transition-colors hover:bg-white/[0.08]"
+                  >
+                    <Mail size={18} aria-hidden="true" />
+                  </Link>
+                )}
+                {!hidden && <ToggleFollowButton user={profile} following={following} size="md" />}
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-2 min-w-0">
+          <h2 className="break-words text-xl font-extrabold leading-6 text-fg">{profile.username}</h2>
+          <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-[15px] text-muted">{formatHandle(profile.handler)}</span>
+            {!isSelf && followedBy && !hidden && <FollowsYouBadge />}
+          </div>
+        </div>
+
+        {profile.about && !hidden && (
+          <p className="mt-3 whitespace-pre-line break-words text-[15px] text-fg">{profile.about}</p>
+        )}
+
+        <p className="mt-3 flex items-center gap-1 text-[15px] text-muted">
+          <CalendarDays size={18} aria-hidden="true" />
+          {formatJoinDate(profile.createdAt)}
+        </p>
+
+        {!hidden && (
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
+            <Link to={`/${profile.handler}/following`} className="hover:underline">
+              <span className="font-bold text-fg">{compactNumber.format(profile._count.following)}</span>{" "}
+              <span className="text-muted">Following</span>
+            </Link>
+            <Link to={`/${profile.handler}/followers`} className="hover:underline">
+              <span className="font-bold text-fg">{compactNumber.format(profile._count.followers)}</span>{" "}
+              <span className="text-muted">{profile._count.followers === 1 ? "Follower" : "Followers"}</span>
+            </Link>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};
+
+const emptyCopy = (tab: ProfileTab, self: boolean, handle: string) => {
+  const who = self ? "You haven't" : `@${handle} hasn't`;
+  switch (tab) {
+    case "replies":
+      return { icon: <MessageCircle size={26} />, title: `${who} replied to anyone yet`, description: "Replies will show up here." };
+    case "media":
+      return { icon: <ImageIcon size={26} />, title: `${who} posted photos or videos yet`, description: "Posts with images, GIFs or videos will show up here." };
+    case "likes":
+      return { icon: <Heart size={26} />, title: "You don't have any likes yet", description: "Tap the heart on any post to show it some love. Only you can see your likes." };
+    default:
+      return {
+        icon: <MessageCircle size={26} />,
+        title: self ? "You haven't posted yet" : `@${handle} hasn't posted yet`,
+        description: self ? "When you post, it'll show up here." : "When they do, their posts will show up here.",
+      };
+  }
+};
+
+const ProfilePosts = ({ profile, tab }: { profile: ProfileUser; tab: ProfileTab }) => {
+  const query = useUserPosts(profile.handler, tab);
+  const posts = useMemo(() => query.data?.pages.flatMap((page) => page.posts) ?? [], [query.data]);
 
   const renderPost = useCallback(
     (post: PostType) => (
       <Post
         post={post}
-        key={post.id}
-        handler={profile?.handler}
-        profile={profile ?? null}
+        key={(post as PostType & { feedItemId?: string }).feedItemId ?? post.id}
+        handler={profile.handler}
+        profile={profile}
       />
     ),
     [profile],
   );
 
-  if (status === "error") {
+  if (query.isError) {
+    const isPrivate = isApiError(query.error) && query.error.code === "likes_private";
     return (
-      <div className="flex justify-center pt-20 text-white">
-        Error fetching posts: {error?.message || "Unknown error"}
-      </div>
+      <ErrorState
+        title={isPrivate ? "Likes are private" : "Couldn't load posts."}
+        description={isPrivate ? "Only the account owner can see their likes." : undefined}
+        onRetry={isPrivate ? undefined : () => void query.refetch()}
+        retrying={query.isRefetching}
+      />
     );
   }
-  if (status === "pending" || !profile) {
-    return <ProfileSkeletonLoader />;
+  if (query.isPending) return <PostSkeletonLoader />;
+  if (posts.length === 0) {
+    const copy = emptyCopy(tab, profile.relationship.isSelf, profile.handler);
+    return <EmptyState icon={copy.icon} title={copy.title} description={copy.description} />;
   }
 
-  const tabs: { id: ProfileTab; label: string }[] = [
-    { id: "posts", label: "Posts" },
-    { id: "replies", label: "Replies" },
-    { id: "media", label: "Media" },
-    { id: "likes", label: "Likes" },
-  ];
-
   return (
-    <>
-      <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b border-white/10 bg-black/80 px-2 backdrop-blur">
-        <button
-          type="button"
-          aria-label="Go back"
-          className="rounded-full p-2 transition hover:bg-white/10"
-          onClick={() => navigate(-1)}
-        >
-          <ArrowLeft color="white" size={20} />
-        </button>
-        <div className="flex flex-col">
-          <h1 className="text-[21px] font-bold leading-tight text-white">
-            {profile.username}
-          </h1>
-          <span className="text-[13px] leading-tight text-muted">
-            {profile._count.posts ?? 0} posts
-          </span>
-        </div>
-      </header>
-
-      <Modal
-        open={editing}
-        onOpenChange={setEditing}
-        title="Edit profile"
-        maxWidth="max-w-xl"
-        hideCloseButton
-      >
-        <div className="mt-2">
-          <EditProfileForm onClose={() => setEditing(false)} />
-        </div>
-      </Modal>
-
-      <div>
-        <section className="relative">
-          <div className="h-56 bg-zinc-800">
-            {profile.banner && (
-              <img
-                src={profile.banner}
-                alt=""
-                className="h-56 w-full object-cover"
-              />
-            )}
-          </div>
-          <div className="absolute left-4 top-[155px] rounded-full border-4 border-black bg-black">
-            {profile.avatar ? (
-              <img
-                src={profile.avatar}
-                alt={`${profile.username}'s avatar`}
-                loading="lazy"
-                decoding="async"
-                className="h-[125px] w-[125px] rounded-full object-cover"
-              />
-            ) : (
-              <AvatarIcon size={120} />
-            )}
-          </div>
-        </section>
-
-        <section className="flex flex-col gap-3 p-4 pt-2">
-          <div className="flex justify-end gap-2">
-            {currentUser ? (
-              <button
-                type="button"
-                onClick={() => setEditing(true)}
-                className="btn-secondary"
-              >
-                Edit profile
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() =>
-                    muteMutation.mutate({
-                      userId: profile.id,
-                      handler: profile.handler,
-                    })
-                  }
-                >
-                  Mute
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() =>
-                    blockMutation.mutate({
-                      userId: profile.id,
-                      handler: profile.handler,
-                    })
-                  }
-                >
-                  Block
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() =>
-                    reportMutation.mutate({
-                      userId: profile.id,
-                      reason: "Profile report",
-                      handler: profile.handler,
-                    })
-                  }
-                >
-                  Report
-                </button>
-                <ToggleFollowButton
-                  isFollowing={profile.followers.length > 0}
-                  user={profile}
-                />
-              </>
-            )}
-          </div>
-
-          <div className="leading-tight">
-            <h2 className="text-[22px] font-bold">{profile.username}</h2>
-            <div className="flex items-center gap-2 text-[15px] text-muted">
-              <span>{formatHandle(profile.handler)}</span>
-              {!currentUser && profile.following.length > 0 && (
-                <span className="rounded-sm bg-surface-raised p-0.5 text-[11.5px] text-muted">
-                  Follows you
-                </span>
-              )}
-            </div>
-          </div>
-
-          {profile.about && (
-            <p className="break-words text-[15px]">{profile.about}</p>
-          )}
-
-          {profile.createdAt && (
-            <div className="flex items-center gap-1 text-sm text-muted">
-              <CalendarDays size={16} />
-              <span>{formatJoinDate(profile.createdAt)}</span>
-            </div>
-          )}
-
-          <div className="flex gap-4 text-sm">
-            <Link
-              to={`/${profile.handler}/following`}
-              className="hover:underline"
-            >
-              <span className="font-bold text-white">
-                {profile._count.following}
-              </span>{" "}
-              <span className="text-muted">Following</span>
-            </Link>
-            <Link
-              to={`/${profile.handler}/followers`}
-              className="hover:underline"
-            >
-              <span className="font-bold text-white">
-                {profile._count.followers}
-              </span>{" "}
-              <span className="text-muted">Followers</span>
-            </Link>
-          </div>
-        </section>
-
-        <nav
-          role="tablist"
-          aria-label="Profile sections"
-          className="grid grid-cols-4 border-b border-white/10 bg-black text-[15px]"
-        >
-          {tabs.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => setTab(id)}
-              className={`relative h-12 transition hover:bg-white/5 ${
-                tab === id ? "font-bold text-white" : "text-muted"
-              }`}
-            >
-              {label}
-              {tab === id && (
-                <span className="absolute inset-x-1/4 bottom-0 h-1 rounded-full bg-accent" />
-              )}
-            </button>
-          ))}
-        </nav>
-
-        <VirtualizedPostList
-          items={posts}
-          renderItem={renderPost}
-          hasNextPage={hasNextPage}
-          isFetchingNextPage={isFetchingNextPage}
-          fetchNextPage={fetchNextPage}
-          endText={`No more ${tab}`}
-          emptyText={`@${profile.handler} hasn't posted ${tab} yet`}
-        />
-      </div>
-    </>
+    <VirtualizedPostList
+      items={posts}
+      renderItem={renderPost}
+      hasNextPage={query.hasNextPage}
+      isFetchingNextPage={query.isFetchingNextPage}
+      fetchNextPage={() => void query.fetchNextPage()}
+      endText=""
+    />
   );
-}
+};

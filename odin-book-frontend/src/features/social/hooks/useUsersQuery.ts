@@ -1,76 +1,68 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { authenticatedFetch } from "../../../shared/api/authenticatedFetch";
-import { queryKeys } from "../../../shared/api/queryKeys";
-import type { PaginatedUsers, PublicUser } from "../../../shared/types";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import type { ProfileUser, UserListResponse, UsersResponse } from "@shared/types";
+import { MIN_SEARCH_QUERY_LENGTH } from "@shared/schemas/common";
+import { queryKeys, type InteractorKind } from "../../../shared/api/queryKeys";
+import * as usersApi from "../api/usersApi";
 
-const useUsersQuery = () =>
-  useQuery<PublicUser[]>({
-    queryKey: queryKeys.users.all,
-    queryFn: () => authenticatedFetch<PublicUser[]>("/api/user"),
-    staleTime: 1000 * 60,
+const nextCursor = (last: UserListResponse) => last.nextCursor ?? undefined;
+
+/** `ProfileUser` for a handle (header, relationship, counts), separate from the tab posts (FE-19). */
+export const useProfileQuery = (handle: string) =>
+  useQuery<ProfileUser>({
+    queryKey: queryKeys.users.profile(handle),
+    queryFn: ({ signal }) => usersApi.fetchProfile(handle, signal),
+    enabled: Boolean(handle),
   });
 
-export const useUserSearchQuery = (query = "") =>
-  useQuery<PaginatedUsers>({
-    queryKey: queryKeys.users.search(query),
-    queryFn: () =>
-      authenticatedFetch<PaginatedUsers>(
-        `/api/user/search?query=${encodeURIComponent(query)}`,
-      ),
-    enabled: query.trim().length >= 2,
-    staleTime: 1000 * 30,
+export const useUserSearchQuery = (query = "", limit = 10) => {
+  const trimmed = query.trim();
+  return useQuery<UsersResponse>({
+    queryKey: queryKeys.users.search(trimmed),
+    queryFn: ({ signal }) => usersApi.searchUsers(trimmed, limit, signal),
+    enabled: trimmed.length >= MIN_SEARCH_QUERY_LENGTH,
+    placeholderData: keepPreviousData,
   });
+};
 
 export const useSuggestedUsersQuery = (limit = 5) =>
-  useQuery<PaginatedUsers>({
+  useQuery<UsersResponse>({
     queryKey: queryKeys.users.suggested(limit),
-    queryFn: () => authenticatedFetch<PaginatedUsers>(`/api/user/suggested?limit=${limit}`),
+    queryFn: ({ signal }) => usersApi.fetchSuggestedUsers(limit, signal),
     staleTime: 1000 * 60 * 5,
   });
 
-export const useFollowersQuery = (handler: string) =>
-  useInfiniteQuery<PaginatedUsers>({
-    queryKey: queryKeys.users.followers(handler),
-    queryFn: ({ pageParam }) =>
-      authenticatedFetch<PaginatedUsers>(
-        `/api/user/${handler}/followers${pageParam ? `?cursor=${pageParam}` : ""}`,
-      ),
-    getNextPageParam: (last) => last.nextCursor || undefined,
-    initialPageParam: null,
-    enabled: Boolean(handler),
+export const useFollowListQuery = (handle: string, kind: usersApi.FollowListKind) =>
+  useInfiniteQuery({
+    queryKey: kind === "followers" ? queryKeys.users.followers(handle) : queryKeys.users.following(handle),
+    queryFn: ({ pageParam, signal }) => usersApi.fetchFollowList(handle, kind, pageParam, signal),
+    getNextPageParam: nextCursor,
+    initialPageParam: null as string | null,
+    enabled: Boolean(handle),
   });
 
-export const useFollowingQuery = (handler: string) =>
-  useInfiniteQuery<PaginatedUsers>({
-    queryKey: queryKeys.users.following(handler),
-    queryFn: ({ pageParam }) =>
-      authenticatedFetch<PaginatedUsers>(
-        `/api/user/${handler}/following${pageParam ? `?cursor=${pageParam}` : ""}`,
-      ),
-    getNextPageParam: (last) => last.nextCursor || undefined,
-    initialPageParam: null,
-    enabled: Boolean(handler),
+/** @deprecated kept for callers of the old names; use `useFollowListQuery`. */
+export const useFollowersQuery = (handle: string) => useFollowListQuery(handle, "followers");
+/** @deprecated kept for callers of the old names; use `useFollowListQuery`. */
+export const useFollowingQuery = (handle: string) => useFollowListQuery(handle, "following");
+
+/** Settings → muted / blocked accounts. */
+export const useSafetyListQuery = (kind: usersApi.SafetyListKind) =>
+  useInfiniteQuery({
+    queryKey: kind === "muted" ? queryKeys.users.muted : queryKeys.users.blocked,
+    queryFn: ({ pageParam, signal }) => usersApi.fetchSafetyList(kind, pageParam, signal),
+    getNextPageParam: nextCursor,
+    initialPageParam: null as string | null,
   });
 
-export const usePostInteractorsQuery = (
-  postId: string,
-  type: "likes" | "reposts" | "bookmarks",
-  enabled = true,
-) =>
-  useInfiniteQuery<PaginatedUsers>({
-    queryKey:
-      type === "likes"
-        ? queryKeys.posts.likers(postId)
-        : type === "reposts"
-          ? queryKeys.posts.reposters(postId)
-          : queryKeys.posts.bookmarkers(postId),
-    queryFn: ({ pageParam }) =>
-      authenticatedFetch<PaginatedUsers>(
-        `/api/post/${postId}/${type}/users${pageParam ? `?cursor=${pageParam}` : ""}`,
-      ),
-    getNextPageParam: (last) => last.nextCursor || undefined,
-    initialPageParam: null,
+/** Who liked / reposted a post. The "who bookmarked" list no longer exists (D9). */
+export const usePostInteractorsQuery = (postId: string, type: InteractorKind, enabled = true) =>
+  useInfiniteQuery({
+    queryKey: queryKeys.users.interactors(postId, type),
+    queryFn: ({ pageParam, signal }) =>
+      type === "bookmarks"
+        ? Promise.resolve<UserListResponse>({ users: [], nextCursor: null })
+        : usersApi.fetchPostInteractors(postId, type, pageParam, signal),
+    getNextPageParam: nextCursor,
+    initialPageParam: null as string | null,
     enabled: enabled && Boolean(postId),
   });
-
-export default useUsersQuery;

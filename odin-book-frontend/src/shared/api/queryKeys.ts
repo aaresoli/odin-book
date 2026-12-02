@@ -19,7 +19,8 @@
  * Keys carry no user id: the whole cache is cleared on logout and account switch (FE-01).
  *
  * Legacy names (marked `@deprecated`) are kept until wave 3 migrates callers; they resolve to the
- * new layout, so old and new callers share the same cache entries.
+ * new layout, so old and new callers share the same cache entries. The users, notifications and
+ * messages sections have no legacy names left.
  */
 
 /** Hashtag keys use the API's canonical form: lowercase, without `#`. */
@@ -56,7 +57,7 @@ const trendKeys = {
 };
 
 const userKeys = {
-  /** Root of every user query; also the (legacy) "all users" list query key. */
+  /** Root of every user query: patch/invalidate profiles and every user list through it. */
   all: ["users"] as const,
   /** `ProfileUser` for a handle (`GET /api/user/:handle`). */
   profile: (handle: string) => ["users", "profile", handle] as const,
@@ -74,10 +75,8 @@ const userKeys = {
 
 const notificationKeys = {
   all: ["notifications"] as const,
-  list: (_legacyUserId?: string) => ["notifications", "list"] as const,
+  list: () => ["notifications", "list"] as const,
   unreadCount: ["notifications", "unread-count"] as const,
-  /** @deprecated first-page summary used by the legacy badge; use `unreadCount`. */
-  summary: (_legacyUserId?: string) => ["notifications", "summary"] as const,
 };
 
 const messageKeys = {
