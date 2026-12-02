@@ -145,6 +145,7 @@ const Stat = ({ icon, label, value, onClick }: StatProps) => {
         {label}
       </span>
       <span className="mt-1 block text-xl font-bold tabular-nums text-fg">{formatCount(value)}</span>
+      {onClick && <span className="sr-only">, show who</span>}
     </>
   );
   const classes = "rounded-2xl border border-border px-3 py-2.5 text-left";
@@ -153,7 +154,6 @@ const Stat = ({ icon, label, value, onClick }: StatProps) => {
       type="button"
       onClick={onClick}
       className={`${classes} transition-colors hover:bg-surface-hover`}
-      aria-label={`${label}: ${value}. Show who`}
     >
       {content}
     </button>

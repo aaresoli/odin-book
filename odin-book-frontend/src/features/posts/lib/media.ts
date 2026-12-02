@@ -29,4 +29,4 @@ export const formatCount = (value: number): string => compactFormatter.format(va
 
 /** "1 like" / "3 likes". */
 export const pluralize = (count: number, singular: string, plural = `${singular}s`): string =>
-  `${count} ${count === 1 ? singular : plural}`;
+  `${formatCount(count)} ${count === 1 ? singular : plural}`;

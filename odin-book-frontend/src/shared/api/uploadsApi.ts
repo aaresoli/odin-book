@@ -149,3 +149,14 @@ export const uploadFile = async (file: File, { purpose, signal, onProgress }: Up
     height: positiveInt(result.height),
   };
 };
+
+/**
+ * Reusable entry point for every upload purpose (post media, avatar, banner):
+ * `uploadToCloudinary(file, "avatar", { signal, onProgress })` → `{ publicId, width, height, … }`.
+ * Validate first with `validateUploadFile(file, { allowVideo: purpose === "post" })`.
+ */
+export const uploadToCloudinary = (
+  file: File,
+  purpose: UploadPurpose,
+  options: Omit<UploadOptions, "purpose"> = {},
+): Promise<UploadedAsset> => uploadFile(file, { ...options, purpose });

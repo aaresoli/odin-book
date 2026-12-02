@@ -94,7 +94,7 @@ const PostActions = ({ post, size = "md" }: PostActionsProps) => {
           <ActionButton
             label={`${reposted ? "Reposted" : "Repost"}, ${pluralize(counts.reposts, "repost")}`}
             icon={<Repeat2 size={iconSize + 1} />}
-            count={counts.reposts + (counts.quotes ?? 0)}
+            count={counts.reposts}
             tone="repost"
             active={reposted}
           />

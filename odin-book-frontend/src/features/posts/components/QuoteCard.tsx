@@ -58,7 +58,7 @@ const QuoteCard = ({ post, static: isStatic = false }: QuoteCardProps) => {
           {isStatic ? (
             <Time value={post.createdAt} className="shrink-0 text-muted" />
           ) : (
-            <Link to={link} className="shrink-0 text-muted hover:underline" aria-label={`Quoted post by ${post.author.username}`}>
+            <Link to={link} className="shrink-0 text-muted hover:underline">
               <Time value={post.createdAt} />
             </Link>
           )}

@@ -12,11 +12,13 @@ interface PostMediaProps {
   compact?: boolean;
 }
 
-const MIN_RATIO = 3 / 4;
+/** Portrait images are cropped to a square in the feed (the lightbox shows them whole). */
+const MIN_RATIO = 1;
 const MAX_RATIO = 2;
 
 /** Single items keep their own (clamped) aspect ratio; reserves space before load (no CLS). */
-const singleRatio = (item: Media): number => {
+const singleRatio = (item: Media, compact: boolean): number => {
+  if (compact) return 16 / 9;
   if (item.width && item.height) return Math.min(MAX_RATIO, Math.max(MIN_RATIO, item.width / item.height));
   return 16 / 9;
 };
@@ -43,7 +45,7 @@ const PostMedia = ({ media, interactive = true, compact = false }: PostMediaProp
   const single = count === 1;
 
   const containerStyle: CSSProperties = single
-    ? { aspectRatio: String(singleRatio(items[0])) }
+    ? { aspectRatio: String(singleRatio(items[0], compact)) }
     : { aspectRatio: "16 / 9" };
 
   return (
@@ -52,7 +54,6 @@ const PostMedia = ({ media, interactive = true, compact = false }: PostMediaProp
         className={cn(
           "mt-3 overflow-hidden rounded-2xl border border-border bg-surface",
           !single && `grid gap-0.5 ${gridClasses[count]}`,
-          single && (compact ? "max-h-[280px]" : "max-h-[510px]"),
         )}
         style={containerStyle}
       >
