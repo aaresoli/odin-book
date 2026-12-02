@@ -76,6 +76,10 @@ export class RealtimeClient {
   private status: RealtimeStatus = "idle";
 
   constructor(options: RealtimeClientOptions) {
+    // Explicit `undefined`s (e.g. optional provider props) must not override the defaults.
+    const provided = Object.fromEntries(
+      Object.entries(options).filter(([, value]) => value !== undefined),
+    ) as RealtimeClientOptions;
     this.options = {
       getTicket: defaultGetTicket,
       createEventSource: (url) => new EventSource(url) as unknown as EventSourceLike,
@@ -83,7 +87,7 @@ export class RealtimeClient {
       baseDelayMs: 1000,
       maxDelayMs: 30_000,
       random: Math.random,
-      ...options,
+      ...provided,
     };
   }
 

@@ -19,7 +19,9 @@ afterEach(() => {
 afterAll(() => server.close());
 
 if (typeof window !== "undefined") {
-  Object.defineProperty(window, "EventSource", { value: FakeEventSource, writable: true, configurable: true });
+  for (const target of [window, globalThis]) {
+    Object.defineProperty(target, "EventSource", { value: FakeEventSource, writable: true, configurable: true });
+  }
   if (!window.crypto?.randomUUID) {
     // Some DOM environments lack randomUUID; polyfill with a simple stub.
     Object.defineProperty(window.crypto, "randomUUID", {
