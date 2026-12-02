@@ -198,7 +198,7 @@ export class AppNav {
 
   async expectUnread(name: NavItem, count: number) {
     await expect(this.link(name)).toHaveAccessibleName(
-      count > 0 ? new RegExp(`^${name}\\s*,\\s*${count} unread$`) : new RegExp(`^${name}$`),
+      count > 0 ? new RegExp(`^${name}\\s*\\(${count} unread\\)$`) : new RegExp(`^${name}$`),
     );
   }
 
