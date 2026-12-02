@@ -74,18 +74,6 @@ const patchValue = (value: unknown, userId: string, patch: UserPatch): unknown =
 
 const profileTabsFilter = { queryKey: [...queryKeys.posts.all, "user"] as const };
 
-export type CacheSnapshot = [QueryKey, unknown][];
-
-/** Snapshot of every cache `patchUserEverywhere` may touch (for rollback). */
-export const snapshotUserCaches = (queryClient: QueryClient): CacheSnapshot => [
-  ...queryClient.getQueriesData({ queryKey: queryKeys.users.all }),
-  ...queryClient.getQueriesData(profileTabsFilter),
-];
-
-export const restoreSnapshot = (queryClient: QueryClient, snapshot: CacheSnapshot | undefined): void => {
-  for (const [key, data] of snapshot ?? []) queryClient.setQueryData(key, data);
-};
-
 /** Cancels in-flight user/profile reads so they can't overwrite an optimistic patch. */
 export const cancelUserQueries = async (queryClient: QueryClient): Promise<void> => {
   await Promise.all([

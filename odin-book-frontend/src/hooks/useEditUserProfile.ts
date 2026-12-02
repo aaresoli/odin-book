@@ -1,4 +1,5 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
+import { useSessionMutation } from "../shared/api/useSessionMutation";
 import type { AuthUser, ProfileUser, UpdateProfileInput } from "@shared/types";
 import useAuth from "../features/auth/context/useAuth";
 import { queryKeys } from "../shared/api/queryKeys";
@@ -33,7 +34,7 @@ const useEditUserProfile = () => {
   const queryClient = useQueryClient();
   const { user, setUser } = useAuth();
 
-  return useMutation<AuthUser, Error, EditProfileVariables>({
+  return useSessionMutation<AuthUser, Error, EditProfileVariables>({
     mutationFn: async ({ username, about, avatar, banner, onStage }) => {
       const input: UpdateProfileInput = {};
       if (username !== undefined) input.username = username;

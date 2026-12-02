@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type FormEvent } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
+import { useSessionMutation } from "../shared/api/useSessionMutation";
 import { toast } from "sonner";
 import { Ban, Info, KeyRound, LogOut, VolumeX } from "lucide-react";
 import { changePasswordSchema, PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from "@shared/schemas/auth";
@@ -52,7 +53,7 @@ const ChangePasswordSection = ({ disabled }: { disabled: boolean }) => {
     confirmPassword: useRef<HTMLInputElement>(null),
   };
 
-  const mutation = useMutation({
+  const mutation = useSessionMutation({
     mutationFn: changePasswordRequest,
     onSuccess: ({ token }) => {
       replaceToken(token);
@@ -190,7 +191,7 @@ const ChangePasswordSection = ({ disabled }: { disabled: boolean }) => {
 const SessionsSection = ({ disabled }: { disabled: boolean }) => {
   const { logout } = useAuth();
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const mutation = useMutation({
+  const mutation = useSessionMutation({
     mutationFn: logoutAllRequest,
     onSuccess: () => {
       setConfirmOpen(false);

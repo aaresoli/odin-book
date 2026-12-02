@@ -1,4 +1,5 @@
-import { useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import { useSessionMutation } from "../../../shared/api/useSessionMutation";
 import type { CountResponse, NotificationsResponse, SuccessResponse } from "@shared/types";
 import { queryKeys } from "../../../shared/api/queryKeys";
 import { markAllNotificationsRead } from "../api/notificationsApi";
@@ -14,7 +15,7 @@ interface Context {
 const useMarkNotificationsRead = () => {
   const queryClient = useQueryClient();
 
-  return useMutation<SuccessResponse, Error, void, Context>({
+  return useSessionMutation<SuccessResponse, Error, void, Context>({
     mutationFn: markAllNotificationsRead,
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey: queryKeys.notifications.unreadCount });

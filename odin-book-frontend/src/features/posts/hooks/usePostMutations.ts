@@ -1,5 +1,6 @@
 import { useCallback } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
+import { useSessionMutation } from "../../../shared/api/useSessionMutation";
 import { toast } from "sonner";
 import type { Post } from "@shared/types";
 import { extractHashtags } from "@shared/schemas/common";
@@ -12,10 +13,7 @@ import {
   removeFeedItems,
   removePostEverywhere,
   replacePostEverywhere,
-  restorePosts,
-  snapshotPosts,
   updatePostEverywhere,
-  type PostsSnapshot,
 } from "../../../shared/lib/postCache";
 
 const FLAG = { like: "liked", repost: "reposted", bookmark: "bookmarked" } as const;
@@ -46,6 +44,8 @@ interface InteractionVariables {
   postId: string;
   kind: InteractionKind;
   active: boolean;
+  /** What the viewer saw before the click; restored for this post only on failure (R2-01). */
+  previous: { active: boolean; count: number };
 }
 
 const INTERACTION_KEY = ["posts", "interaction"] as const;
@@ -54,7 +54,8 @@ const INTERACTION_KEY = ["posts", "interaction"] as const;
  * Like / repost / bookmark with optimistic updates across every cached copy of the post (FE-02).
  *
  * - Idempotent `PUT`/`DELETE`; the server's resulting state and count are written back everywhere.
- * - Full snapshot of `["posts"]` restored on error.
+ * - On error only this post's flag and count are rolled back, so overlapping interactions on other
+ *   posts keep their confirmed state (R2-01).
  * - `toggle` ignores clicks while the same post+kind request is in flight (double-click guard),
  *   across every card showing that post.
  */
@@ -62,14 +63,12 @@ export const usePostInteraction = () => {
   const queryClient = useQueryClient();
   const { user } = useAuth();
 
-  const mutation = useMutation<InteractionState, Error, InteractionVariables, { snapshot: PostsSnapshot }>({
+  const mutation = useSessionMutation<InteractionState, Error, InteractionVariables>({
     mutationKey: INTERACTION_KEY,
     mutationFn: ({ postId, kind, active }) => postsApi.setInteraction(postId, kind, active),
     onMutate: async ({ postId, kind, active }) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.posts.all });
-      const snapshot = snapshotPosts(queryClient);
       updatePostEverywhere(queryClient, postId, (post) => applyInteraction(post, kind, active));
-      return { snapshot };
     },
     onSuccess: (state, { postId, kind }) => {
       updatePostEverywhere(queryClient, postId, (post) => applyInteraction(post, kind, state.active, state.count));
@@ -93,8 +92,10 @@ export const usePostInteraction = () => {
         }
       }
     },
-    onError: (error, _variables, context) => {
-      restorePosts(queryClient, context?.snapshot);
+    onError: (error, { postId, kind, previous }) => {
+      updatePostEverywhere(queryClient, postId, (post) =>
+        applyInteraction(post, kind, previous.active, previous.count),
+      );
       toast.error(getErrorMessage(error, "Couldn't update the post. Please try again."));
     },
   });
@@ -110,7 +111,8 @@ export const usePostInteraction = () => {
         },
       });
       if (inFlight > 0) return;
-      mutate({ postId: post.id, kind, active: !post.viewer[FLAG[kind]] });
+      const active = post.viewer[FLAG[kind]];
+      mutate({ postId: post.id, kind, active: !active, previous: { active, count: post._count[COUNT[kind]] ?? 0 } });
     },
     [mutate, queryClient],
   );
@@ -126,7 +128,7 @@ export const useDeletePost = () => {
   const queryClient = useQueryClient();
   const { user } = useAuth();
 
-  return useMutation<null, Error, Post>({
+  return useSessionMutation<null, Error, Post>({
     mutationFn: (post) => postsApi.deletePost(post.id),
     onSuccess: (_data, post) => {
       void queryClient.cancelQueries({ queryKey: queryKeys.posts.all });
@@ -148,13 +150,11 @@ export const useDeletePost = () => {
 export const useEditPost = () => {
   const queryClient = useQueryClient();
 
-  return useMutation<Post, Error, { post: Post; content: string }, { snapshot: PostsSnapshot }>({
+  return useSessionMutation<Post, Error, { post: Post; content: string }>({
     mutationFn: ({ post, content }) => postsApi.editPost(post.id, content),
     onMutate: async ({ post, content }) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.posts.all });
-      const snapshot = snapshotPosts(queryClient);
       updatePostEverywhere(queryClient, post.id, (current) => ({ ...current, content }));
-      return { snapshot };
     },
     onSuccess: (fresh, { post }) => {
       replacePostEverywhere(queryClient, fresh);
@@ -165,12 +165,18 @@ export const useEditPost = () => {
       );
       void queryClient.invalidateQueries({ queryKey: queryKeys.posts.searchAll, refetchType: "none" });
     },
-    onError: (_error, _vars, context) => restorePosts(queryClient, context?.snapshot),
+    // Only this post's text goes back (R2-01).
+    onError: (_error, { post }) =>
+      updatePostEverywhere(queryClient, post.id, (current) => ({
+        ...current,
+        content: post.content,
+        editedAt: post.editedAt,
+      })),
   });
 };
 
 export const useReportPost = () =>
-  useMutation<unknown, Error, { postId: string; reason?: string }>({
+  useSessionMutation<unknown, Error, { postId: string; reason?: string }>({
     mutationFn: ({ postId, reason }) => postsApi.reportPost(postId, reason),
     onSuccess: () => toast.success("Thanks — we'll take a look at this post."),
     onError: (error) => toast.error(getErrorMessage(error, "Couldn't send the report.")),

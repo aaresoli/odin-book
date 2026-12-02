@@ -1,17 +1,12 @@
 import { useRef } from "react";
-import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useSessionMutation } from "../../../shared/api/useSessionMutation";
 import { toast } from "sonner";
 import type { BlockStateResponse, MuteStateResponse, SuccessResponse } from "@shared/types";
 import { getErrorMessage } from "../../../shared/api/ApiError";
 import { queryKeys } from "../../../shared/api/queryKeys";
 import { reportUser, setBlocking, setMuting } from "../api/usersApi";
-import {
-  cancelUserQueries,
-  patchUserEverywhere,
-  restoreSnapshot,
-  snapshotUserCaches,
-  type CacheSnapshot,
-} from "../lib/userCache";
+import { cancelUserQueries, patchUserEverywhere } from "../lib/userCache";
 
 interface TargetUser {
   userId: string;
@@ -53,13 +48,11 @@ export const useMuteMutation = () => {
   const queryClient = useQueryClient();
   const mutateRef = useRef<(variables: MuteVariables) => void>(() => undefined);
 
-  const mutation = useMutation<MuteStateResponse, Error, MuteVariables, { snapshot: CacheSnapshot }>({
+  const mutation = useSessionMutation<MuteStateResponse, Error, MuteVariables>({
     mutationFn: ({ userId, muting }) => setMuting(userId, muting),
     onMutate: async ({ userId, muting }) => {
       await cancelUserQueries(queryClient);
-      const snapshot = snapshotUserCaches(queryClient);
       patchUserEverywhere(queryClient, userId, { muting });
-      return { snapshot };
     },
     onSuccess: (result, variables) => {
       patchUserEverywhere(queryClient, variables.userId, { muting: result.muting });
@@ -73,8 +66,8 @@ export const useMuteMutation = () => {
         toast(`Unmuted @${variables.handler}`);
       }
     },
-    onError: (error, { handler, muting }, context) => {
-      restoreSnapshot(queryClient, context?.snapshot);
+    onError: (error, { userId, handler, muting }) => {
+      patchUserEverywhere(queryClient, userId, { muting: !muting });
       toast.error(muting ? `Couldn't mute @${handler}` : `Couldn't unmute @${handler}`, {
         description: getErrorMessage(error),
       });
@@ -88,21 +81,22 @@ export const useMuteMutation = () => {
 export const useBlockMutation = () => {
   const queryClient = useQueryClient();
 
-  return useMutation<BlockStateResponse, Error, BlockVariables, { snapshot: CacheSnapshot }>({
+  return useSessionMutation<BlockStateResponse, Error, BlockVariables>({
     mutationFn: ({ userId, blocking }) => setBlocking(userId, blocking),
     onMutate: async ({ userId, blocking }) => {
       await cancelUserQueries(queryClient);
-      const snapshot = snapshotUserCaches(queryClient);
       patchUserEverywhere(queryClient, userId, { blocking, clearFollows: blocking });
-      return { snapshot };
     },
     onSuccess: (result, { userId, handler }) => {
       patchUserEverywhere(queryClient, userId, { blocking: result.blocking });
       refreshAfterSafetyChange(queryClient, "block");
       toast(result.blocking ? `Blocked @${handler}` : `Unblocked @${handler}`);
     },
-    onError: (error, { handler, blocking }, context) => {
-      restoreSnapshot(queryClient, context?.snapshot);
+    onError: (error, { userId, handler, blocking }) => {
+      // Blocking also cleared follows optimistically; flip the flag back and reload user data from
+      // the server rather than restoring a whole-cache snapshot (R2-01).
+      patchUserEverywhere(queryClient, userId, { blocking: !blocking });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.users.all });
       toast.error(blocking ? `Couldn't block @${handler}` : `Couldn't unblock @${handler}`, {
         description: getErrorMessage(error),
       });
@@ -112,7 +106,7 @@ export const useBlockMutation = () => {
 
 /** `POST /api/user/:id/report` (idempotent). */
 export const useReportUserMutation = () =>
-  useMutation<SuccessResponse, Error, ReportUserVariables>({
+  useSessionMutation<SuccessResponse, Error, ReportUserVariables>({
     mutationFn: ({ userId, reason }) => reportUser(userId, reason),
     onSuccess: (_result, { handler }) => {
       toast.success(`Thanks for reporting @${handler}`, {

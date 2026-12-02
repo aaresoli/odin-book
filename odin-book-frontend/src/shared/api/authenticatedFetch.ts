@@ -1,6 +1,7 @@
 import { ApiError, codeForStatus, type ErrorCode } from "./ApiError";
 import { emitUnauthorized } from "./authEvents";
 import { apiUrl } from "./config";
+import { combineSignals, currentSessionSignal } from "./session";
 import { parseJsonResponse } from "./parseJsonResponse";
 import { getToken } from "./tokenStorage";
 
@@ -92,11 +93,13 @@ export const apiFetch = async <T = unknown>(path: string, options: FetchOptions 
     }
   }
 
+  // Requests end with the session that started them (logout/account switch aborts them, R2-02).
+  const signal = combineSignals(init.signal, currentSessionSignal());
   let response: Response;
   try {
-    response = await fetch(apiUrl(withQuery(path, query)), { ...init, headers, body: requestBody });
+    response = await fetch(apiUrl(withQuery(path, query)), { ...init, signal, headers, body: requestBody });
   } catch (error) {
-    if (init.signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) {
+    if (signal.aborted || (error instanceof DOMException && error.name === "AbortError")) {
       throw new ApiError({ status: 0, code: "aborted", message: "The request was cancelled." });
     }
     throw new ApiError({

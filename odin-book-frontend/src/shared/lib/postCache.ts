@@ -150,16 +150,6 @@ export const toFeedItem = (post: Post): FeedItem => ({
   repostedBy: null,
 });
 
-export type PostsSnapshot = Array<[QueryKey, unknown]>;
-
-/** Every cache under `["posts"]`, for a full rollback after a failed optimistic update. */
-export const snapshotPosts = (queryClient: QueryClient): PostsSnapshot =>
-  queryClient.getQueriesData({ queryKey: queryKeys.posts.all });
-
-export const restorePosts = (queryClient: QueryClient, snapshot: PostsSnapshot | undefined): void => {
-  snapshot?.forEach(([queryKey, data]) => queryClient.setQueryData<unknown>(queryKey, data));
-};
-
 /** Finds any cached copy of a post (detail first, then lists and quoted copies). */
 export const findCachedPost = (queryClient: QueryClient, postId: string): Post | undefined => {
   const detail = queryClient.getQueryData<Post>(queryKeys.posts.detail(postId));

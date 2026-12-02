@@ -12,6 +12,7 @@ import AuthContext, {
 } from "./AuthContext";
 import { fetchMe, loginRequest, registerRequest } from "../api/authApi";
 import { onUnauthorized } from "../../../shared/api/authEvents";
+import { startNewSessionEpoch } from "../../../shared/api/session";
 import {
   ApiError,
   getErrorMessage,
@@ -69,6 +70,10 @@ export const AuthProvider = ({ children, sessionRetryDelayMs }: AuthProviderProp
   }, []);
 
   const resetCache = useCallback(() => {
+    // New epoch first: in-flight requests abort and late mutation callbacks from the previous
+    // session become no-ops instead of writing into the next user's cache (R2-02).
+    startNewSessionEpoch();
+    queryClient.getMutationCache().clear();
     void queryClient.cancelQueries();
     queryClient.clear();
   }, [queryClient]);

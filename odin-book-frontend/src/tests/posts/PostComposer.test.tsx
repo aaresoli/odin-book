@@ -137,10 +137,10 @@ describe("PostComposer", () => {
     await user.click(screen.getByRole("button", { name: "Post" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/uploads are unavailable/i);
     expect(screen.getByLabelText("Post content")).toHaveValue("with a photo");
-    expect(screen.getByRole("button", { name: "Photo and video uploads are unavailable right now." })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
+    // Short name; the reason is the accessible description (WCAG 2.5.3, review R2-03).
+    const media = screen.getByRole("button", { name: "Add photos or video" });
+    expect(media).toHaveAttribute("aria-disabled", "true");
+    expect(media).toHaveAccessibleDescription("Photo and video uploads are unavailable right now.");
   });
 
   it("rejects unsupported files before uploading", async () => {
@@ -157,8 +157,10 @@ describe("PostComposer", () => {
     const user = userEvent.setup();
     const { toast } = await import("sonner");
     renderPosts(<CreatePost />);
-    const button = screen.getByRole("button", { name: /no Giphy API key configured/ });
+    // The name keeps the visible "GIF" text; the reason is the description (review R2-03).
+    const button = screen.getByRole("button", { name: "Add a GIF" });
     expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAccessibleDescription(/no Giphy API key configured/);
     await user.click(button);
     expect(toast).toHaveBeenCalledWith(expect.stringMatching(/GIFs aren't available/));
     expect(screen.queryByRole("dialog", { name: "Choose a GIF" })).not.toBeInTheDocument();

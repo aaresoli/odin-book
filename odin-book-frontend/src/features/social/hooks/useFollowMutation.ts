@@ -1,17 +1,12 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
+import { useSessionMutation } from "../../../shared/api/useSessionMutation";
 import { toast } from "sonner";
 import type { FollowStateResponse, ProfileUser } from "@shared/types";
 import useAuth from "../../auth/context/useAuth";
 import { getErrorMessage } from "../../../shared/api/ApiError";
 import { queryKeys } from "../../../shared/api/queryKeys";
 import { setFollowing } from "../api/usersApi";
-import {
-  cancelUserQueries,
-  patchUserEverywhere,
-  restoreSnapshot,
-  snapshotUserCaches,
-  type CacheSnapshot,
-} from "../lib/userCache";
+import { cancelUserQueries, patchUserEverywhere } from "../lib/userCache";
 
 export interface FollowVariables {
   userId: string;
@@ -39,22 +34,23 @@ const useFollowMutation = (scopeUserId?: string) => {
     );
   };
 
-  return useMutation<FollowStateResponse, Error, FollowVariables, { snapshot: CacheSnapshot }>({
+  return useSessionMutation<FollowStateResponse, Error, FollowVariables>({
     mutationKey: ["follow"],
     scope: scopeUserId ? { id: `follow:${scopeUserId}` } : undefined,
     mutationFn: ({ userId, follow }) => setFollowing(userId, follow),
     onMutate: async ({ userId, follow }) => {
       await cancelUserQueries(queryClient);
-      const snapshot = snapshotUserCaches(queryClient);
       patchUserEverywhere(queryClient, userId, { following: follow, followerDelta: follow ? 1 : -1 });
       patchOwnFollowingCount(follow ? 1 : -1);
-      return { snapshot };
     },
     onSuccess: (result, { userId }) => {
       patchUserEverywhere(queryClient, userId, { following: result.following, followerCount: result.followerCount });
     },
-    onError: (error, { handler, follow }, context) => {
-      restoreSnapshot(queryClient, context?.snapshot);
+    onError: (error, { userId, handler, follow }) => {
+      // Undo only this user's optimistic change (requests per user run one at a time), so other
+      // follows that succeeded meanwhile keep their state (R2-01).
+      patchUserEverywhere(queryClient, userId, { following: !follow, followerDelta: follow ? -1 : 1 });
+      patchOwnFollowingCount(follow ? -1 : 1);
       toast.error(follow ? `Couldn't follow @${handler}` : `Couldn't unfollow @${handler}`, {
         description: getErrorMessage(error),
       });

@@ -130,6 +130,50 @@ describe("PostCard", () => {
     expect(list?.pages[0].posts[0].viewer.bookmarked).toBe(true);
   });
 
+  it("a failed interaction rolls back only its own post (overlapping requests, review R2-01)", async () => {
+    const user = userEvent.setup();
+    const counts = { likes: 0, replies: 0, reposts: 0, bookmarks: 0, quotes: 0 };
+    const slow = makePost({ content: "slow one", _count: counts });
+    const fast = makePost({ content: "fast one", _count: counts });
+    server.use(
+      http.put(apiPath("/api/post/:id/like"), async ({ params }) => {
+        if (params.id === slow.id) {
+          await delay(150);
+          return HttpResponse.json({ code: "internal_error", message: "boom" }, { status: 500 });
+        }
+        return HttpResponse.json<LikeStateResponse>({ liked: true, likeCount: 1 });
+      }),
+    );
+    const { queryClient } = renderPosts(
+      <>
+        <div data-testid="slow">
+          <CachedCard id={slow.id} />
+        </div>
+        <div data-testid="fast">
+          <CachedCard id={fast.id} />
+        </div>
+      </>,
+    );
+    act(() => {
+      queryClient.setQueryData(queryKeys.posts.detail(slow.id), slow);
+      queryClient.setQueryData(queryKeys.posts.detail(fast.id), fast);
+    });
+    const likeIn = (testId: string) => within(screen.getByTestId(testId)).getByRole("button", { name: /^Like/ });
+
+    await user.click(await waitFor(() => likeIn("slow")));
+    await user.click(likeIn("fast"));
+    await waitFor(() => expect(toastError).toHaveBeenCalled());
+
+    expect(queryClient.getQueryData<Post>(queryKeys.posts.detail(fast.id))).toMatchObject({
+      viewer: { liked: true },
+      _count: { likes: 1 },
+    });
+    expect(queryClient.getQueryData<Post>(queryKeys.posts.detail(slow.id))).toMatchObject({
+      viewer: { liked: false },
+      _count: { likes: 0 },
+    });
+  });
+
   it("offers Report (with a reason) on others' posts and Edit/Delete on own posts", async () => {
     const user = userEvent.setup();
     let reported: unknown = null;

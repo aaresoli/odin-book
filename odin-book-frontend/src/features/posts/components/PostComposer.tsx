@@ -129,6 +129,8 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
     const formId = formIdProp ?? generatedFormId;
     const counterId = useId();
     const errorId = useId();
+    const mediaReasonId = useId();
+    const gifReasonId = useId();
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const popoverRef = useRef<HTMLDivElement>(null);
@@ -479,8 +481,15 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
 
           <div className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2">
             <div ref={toolbarRef} className="-ml-2 flex items-center">
+              {mediaDisabledReason && (
+                <span id={mediaReasonId} className="sr-only">
+                  {mediaDisabledReason}
+                </span>
+              )}
               <IconButton
-                label={mediaDisabledReason ?? "Add photos or video"}
+                label="Add photos or video"
+                title={mediaDisabledReason ?? undefined}
+                aria-describedby={mediaDisabledReason ? mediaReasonId : undefined}
                 icon={<ImageIcon size={20} />}
                 tone="accent"
                 aria-disabled={mediaDisabledReason ? true : undefined}
@@ -504,8 +513,16 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
                 tabIndex={-1}
                 aria-hidden="true"
               />
+              {gifDisabledReason && (
+                <span id={gifReasonId} className="sr-only">
+                  {gifDisabledReason}
+                </span>
+              )}
+              {/* The name keeps the visible "GIF" text (WCAG 2.5.3); the reason is the description (R2-03). */}
               <IconButton
-                label={gifDisabledReason ?? "Add a GIF"}
+                label="Add a GIF"
+                title={gifDisabledReason ?? undefined}
+                aria-describedby={gifDisabledReason ? gifReasonId : undefined}
                 icon={<GifIcon size={20} />}
                 tone="accent"
                 aria-expanded={gifDisabledReason ? undefined : popover === "gif"}

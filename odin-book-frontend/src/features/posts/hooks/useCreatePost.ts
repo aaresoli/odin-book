@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
+import { useSessionMutation } from "../../../shared/api/useSessionMutation";
 import type { CreatePostInput, Post } from "@shared/types";
 import { createPostSchema } from "@shared/schemas/posts";
 import { extractHashtags } from "@shared/schemas/common";
@@ -63,7 +64,7 @@ export const useCreatePost = ({ onProgress }: Options = {}) => {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const mutation = useMutation<Post, Error, ComposerSubmission>({
+  const mutation = useSessionMutation<Post, Error, ComposerSubmission>({
     mutationFn: async ({ content, parentId, quotedPostId, media, gif }) => {
       abortRef.current?.abort();
       const controller = new AbortController();

@@ -2,14 +2,7 @@ import { describe, expect, it } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import type { Post } from "@shared/types";
 import { queryKeys } from "../../shared/api/queryKeys";
-import {
-  findCachedPost,
-  prependToList,
-  removePostEverywhere,
-  restorePosts,
-  snapshotPosts,
-  updatePostEverywhere,
-} from "../../shared/lib/postCache";
+import { prependToList, removePostEverywhere, updatePostEverywhere } from "../../shared/lib/postCache";
 import { asFeedItem, infinite, makePost, viewer } from "../mocks/posts";
 
 const like = (post: Post): Post => ({
@@ -71,17 +64,6 @@ describe("postCache", () => {
     expect(feed[0].quoteUnavailable).toBe(true);
     expect(qc.getQueryData(queryKeys.posts.detail(target.id))).toBeUndefined();
     expect(qc.getQueryData<Page>(queryKeys.posts.tag("world"))!.pages[0].posts).toHaveLength(0);
-  });
-
-  it("restores a full snapshot", () => {
-    const { qc, target } = setup();
-    const snapshot = snapshotPosts(qc);
-    updatePostEverywhere(qc, target.id, like);
-    restorePosts(qc, snapshot);
-    expect(findCachedPost(qc, target.id)!.viewer.liked).toBe(false);
-    expect(qc.getQueryData<Page>(queryKeys.posts.feed("for-you"))!.pages[0].posts[2].quotedPost!.viewer.liked).toBe(
-      false,
-    );
   });
 
   it("prepends without duplicating timeline entries", () => {

@@ -1,4 +1,5 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSessionMutation } from "../../../shared/api/useSessionMutation";
 import type { CountResponse, MarkReadResponse, Message } from "@shared/types";
 import { queryKeys } from "../../../shared/api/queryKeys";
 import * as messagesApi from "../api/messagesApi";
@@ -48,7 +49,7 @@ export interface SendVariables {
  */
 export const useSendMessageMutation = (userId: string) => {
   const queryClient = useQueryClient();
-  return useMutation<Message, Error, SendVariables>({
+  return useSessionMutation<Message, Error, SendVariables>({
     mutationFn: ({ content }) => messagesApi.sendMessage(userId, content),
     onSuccess: (message) => {
       appendMessage(queryClient, userId, message);
@@ -63,7 +64,7 @@ export const useSendMessageMutation = (userId: string) => {
  */
 export const useMarkThreadReadMutation = (userId: string) => {
   const queryClient = useQueryClient();
-  return useMutation<MarkReadResponse, Error, void>({
+  return useSessionMutation<MarkReadResponse, Error, void>({
     mutationFn: () => messagesApi.markThreadRead(userId),
     onMutate: () => {
       markThreadMessagesRead(queryClient, userId, userId);
