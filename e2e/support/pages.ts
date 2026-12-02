@@ -97,20 +97,24 @@ export class PostPage {
 export class MessagesPage {
   constructor(private readonly page: Page) {}
 
+  /** The inbox (`/messages`); a conversation opens at `/messages/:handle`. */
   async goto() {
     await this.page.goto("/messages");
-    await expect(
-      this.page.locator("header").filter({ hasText: /^Messages$/ }),
-    ).toBeVisible();
+    await expect(this.page.getByRole("heading", { level: 1, name: "Messages" })).toBeVisible();
   }
 
   get input() {
     return this.page.getByLabel("Message text");
   }
 
-  /** Entry in the conversation list (its accessible name includes the partner's name). */
+  /** Entry in the conversation list (a link whose name includes the partner's name). */
   conversationWith(name: string) {
-    return this.page.getByRole("button", { name: new RegExp(`conversation with ${name}`, "i") });
+    return this.page.locator('a[href^="/messages/"]').filter({ hasText: name });
+  }
+
+  async open(name: string) {
+    await this.conversationWith(name).click();
+    await this.page.waitForURL(/\/messages\/[^/]+$/);
   }
 
   /** A message text; it can appear both in the thread and as the list preview. */
