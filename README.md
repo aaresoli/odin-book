@@ -71,7 +71,7 @@ Details: [API reference](docs/api.md) · [architecture decisions](docs/decisions
 - **Browser**: a strict CSP (`script-src 'self'`, explicit `connect-src`, `frame-ancestors 'none'`), HSTS, `nosniff`, a referrer policy, and no raw HTML rendering.
 - **Platform**: per-user and per-IP rate limits that fail open on Redis errors, env validation (production refuses weak secrets), a uniform error envelope without stack traces, redacted logs, and non-root containers.
 
-> **Giphy key:** an older revision of the frontend contained a hard-coded Giphy API key. Treat that key as public: **rotate it** in the Giphy dashboard and supply the new one only through `VITE_GIPHY_API_KEY`. Without a key the GIF button is hidden.
+> **Giphy key:** an older revision of the frontend contained a hard-coded Giphy API key. Treat that key as public: **rotate it** in the Giphy dashboard and supply the new one only through `VITE_GIPHY_API_KEY`. Without a key the GIF button is disabled and explains why.
 
 ## Quick start
 

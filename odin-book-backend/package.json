@@ -10,6 +10,7 @@
     "typecheck": "tsc -p . --noEmit && tsc -p tests --noEmit",
     "lint": "eslint .",
     "migrate": "prisma migrate deploy",
+    "db:generate": "prisma generate",
     "db:check-drift": "prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url \"$SHADOW_DATABASE_URL\" --exit-code",
     "db:seed": "tsx scripts/seed.ts",
     "db:ensure-demo": "tsx scripts/ensure-demo-user.ts",

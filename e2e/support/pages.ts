@@ -195,9 +195,9 @@ export class AppNav {
     return this.page.getByRole("navigation", { name: "Primary" });
   }
 
-  /** Links carry the unread count in their accessible name: "Notifications, 2 unread". */
+  /** Links carry the unread count in their accessible name: "Notifications (2 unread)". */
   link(name: NavItem) {
-    return this.primary.getByRole("link", { name: new RegExp(`^${name}\\s*(,\\s*\\d+ unread)?$`) });
+    return this.primary.getByRole("link", { name: new RegExp(`^${name}(\\s*\\(\\d+ unread\\))?$`) });
   }
 
   async expectUnread(name: NavItem, count: number) {

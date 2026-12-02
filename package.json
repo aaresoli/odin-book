@@ -5,7 +5,7 @@
   "description": "Odin Book monorepo root: fan-out scripts for the backend, frontend and e2e packages",
   "license": "ISC",
   "scripts": {
-    "setup": "npm ci && npm ci --prefix odin-book-backend && npm ci --prefix odin-book-frontend && npm ci --prefix e2e && npm --prefix odin-book-backend exec prisma generate",
+    "setup": "npm ci && npm ci --prefix odin-book-backend && npm ci --prefix odin-book-frontend && npm ci --prefix e2e && npm --prefix odin-book-backend run db:generate",
     "db:up": "docker compose -f compose.local.yml up -d",
     "dev": "npm run dev:backend & npm run dev:frontend & wait",
     "dev:backend": "npm --prefix odin-book-backend run dev",

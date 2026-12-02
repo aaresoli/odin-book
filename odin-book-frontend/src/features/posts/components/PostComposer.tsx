@@ -192,6 +192,12 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
       return () => document.removeEventListener("pointerdown", onPointerDown);
     }, [popover]);
 
+    // In the dialog the picker sits in the scrollable body (an absolutely positioned popover would be
+    // clipped by the dialog's overflow); bring it into view when it opens.
+    useEffect(() => {
+      if (popover && variant === "modal") popoverRef.current?.scrollIntoView({ block: "nearest" });
+    }, [popover, variant]);
+
     const saveDraftNow = useCallback(
       (): boolean => Boolean(user && content.trim() && addDraft(user.id, content)),
       [content, user],
@@ -536,7 +542,10 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
               role="dialog"
               aria-label={popover === "gif" ? "Choose a GIF" : "Choose an emoji"}
               className={cn(
-                "absolute left-0 top-full z-30 mt-1 rounded-2xl border border-border bg-black shadow-elevated",
+                "rounded-2xl border border-border bg-black",
+                variant === "modal"
+                  ? "relative mt-2 w-fit max-w-full"
+                  : "absolute left-0 top-full z-30 mt-1 shadow-elevated",
                 popover === "gif" && "w-[min(360px,calc(100vw-2rem))] p-3",
               )}
               onKeyDown={(event) => {
