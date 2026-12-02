@@ -1,12 +1,10 @@
 import type { Request, Response } from "express";
 import { Prisma } from "@prisma/client";
-import cloudinary from "../../config/cloudinary.js";
 import prisma from "../../db/prisma.js";
 import { AppError } from "../../lib/AppError.js";
 import logger from "../../lib/logger.js";
 import { param } from "../../lib/params.js";
 import { publishRealtimeEvent } from "../../lib/realtime.js";
-import { uploadMediaFromBuffer } from "../../lib/upload.js";
 
 const publicUserSelect = (viewerId: string) =>
   ({
@@ -35,58 +33,6 @@ const normalizeSearchQuery = (query: string) =>
   query.trim().replace(/\s+/g, " ").replace(/^@+/, "");
 
 const cleanHandlerForStorage = (raw: string) => raw.replace(/^@+/, "");
-
-export const editProfile = async (req: Request, res: Response): Promise<void> => {
-  const username = typeof req.body.username === "string" ? req.body.username : undefined;
-  const about = typeof req.body.about === "string" ? req.body.about : undefined;
-
-  const files = req.files as
-    | { avatar?: Express.Multer.File[]; banner?: Express.Multer.File[] }
-    | undefined;
-
-  let avatarUrl: string | undefined;
-  let avatarPublicId: string | undefined;
-  let bannerUrl: string | undefined;
-  let bannerPublicId: string | undefined;
-
-  if (files?.avatar?.[0]) {
-    const result = await uploadMediaFromBuffer(files.avatar[0], "social_media_profile");
-    if (req.user.avatarPublicId) {
-      try {
-        await cloudinary.uploader.destroy(req.user.avatarPublicId);
-      } catch (error) {
-        logger.warn({ err: error }, "Failed to remove old avatar");
-      }
-    }
-    avatarUrl = result.secure_url;
-    avatarPublicId = result.public_id;
-  }
-
-  if (files?.banner?.[0]) {
-    const result = await uploadMediaFromBuffer(files.banner[0], "social_media_profile");
-    if (req.user.bannerPublicId) {
-      try {
-        await cloudinary.uploader.destroy(req.user.bannerPublicId);
-      } catch (error) {
-        logger.warn({ err: error }, "Failed to remove old banner");
-      }
-    }
-    bannerUrl = result.secure_url;
-    bannerPublicId = result.public_id;
-  }
-
-  const updated = await prisma.user.update({
-    where: { id: req.user.id },
-    data: {
-      ...(username && username !== req.user.username ? { username } : {}),
-      ...(about !== undefined && about !== req.user.about ? { about } : {}),
-      ...(avatarUrl ? { avatar: avatarUrl, avatarPublicId } : {}),
-      ...(bannerUrl ? { banner: bannerUrl, bannerPublicId } : {}),
-    },
-  });
-
-  res.json(updated);
-};
 
 export const getAllUsers = async (req: Request, res: Response): Promise<void> => {
   const users = await prisma.user.findMany({

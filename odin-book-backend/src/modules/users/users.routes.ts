@@ -1,10 +1,7 @@
 import express from "express";
 import verifyToken from "../../middleware/auth.js";
-import fileSizeLimit from "../../middleware/fileSizeLimit.js";
 import asyncHandler from "../../lib/asyncHandler.js";
-import { profileMediaUpload } from "../../lib/upload.js";
 import {
-  editProfile,
   getAllUsers,
   getFollowers,
   getFollowing,
@@ -33,6 +30,5 @@ router.post("/:userId/follow", asyncHandler(toggleFollow));
 router.post("/:userId/mute", asyncHandler(toggleMute));
 router.post("/:userId/block", asyncHandler(toggleBlock));
 router.post("/:userId/report", asyncHandler(reportUser));
-router.post("/edit", profileMediaUpload, fileSizeLimit, asyncHandler(editProfile));
 
 export default router;
