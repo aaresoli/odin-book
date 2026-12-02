@@ -121,6 +121,10 @@ const ago = (ms: number) => new Date(NOW - ms);
 const between = (from: Date, to = new Date(NOW - MIN)) =>
   new Date(from.getTime() + faker.number.float({ min: 0.05, max: 1 }) * Math.max(0, to.getTime() - from.getTime()));
 
+/** Engagement decays after posting: most likes/reposts arrive soon after the post. */
+const engagedAt = (post: Date) =>
+  new Date(post.getTime() + faker.number.float({ min: 0.02, max: 1 }) ** 2 * Math.max(0, NOW - MIN - post.getTime()));
+
 // ---- Hand-written posts --------------------------------------------------------------------
 
 type PostSpec = {
@@ -150,7 +154,7 @@ const SHOWCASE: PostSpec[] = [
     content: "This is what a design system is for: one decision, applied everywhere. #design" },
   { key: "focus-r3", author: "elena_docs", at: 6 * MIN, parent: "focus", likes: 2,
     content: "Writing this up for the docs. Mind if I borrow the before/after screenshots?" },
-  { key: "focus-r4", author: "demo", at: 5 * MIN, parent: "focus", likes: 2,
+  { key: "focus-r4", author: "demo", at: 5 * MIN, parent: "focus", likes: 0,
     content: "Just tried it. The tab order in the sidebar feels perfect." },
   { key: "focus-r5", author: "noah_learns", at: 3 * MIN, parent: "focus", likes: 1,
     content: "Saving this for my final project. The accessibility checklist is going straight into my README." },
@@ -181,13 +185,13 @@ const SHOWCASE: PostSpec[] = [
     content: "Pair programming with my 8-year-old: she named every variable after a dinosaur. The code review was… prehistoric." },
 
   // The demo account's own posts (source of its LIKE/REPOST/REPLY/QUOTE notifications).
-  { key: "hello", author: "demo", at: 9 * HOUR, likes: 12, views: 960,
+  { key: "hello", author: "demo", at: 3 * HOUR, likes: 12, views: 960,
     content: "Hello Odin Book! Kicking the tires on this portfolio project. What should I check out first? @maya_codes @leo_builds" },
-  { key: "hello-r1", author: "maya_codes", at: 8.8 * HOUR, parent: "hello", likes: 6,
+  { key: "hello-r1", author: "maya_codes", at: 2.6 * HOUR, parent: "hello", likes: 6,
     content: "Press ? anywhere for the keyboard shortcuts. Then try the alt-text field in the composer." },
-  { key: "hello-r2", author: "leo_builds", at: 8.4 * HOUR, parent: "hello", likes: 4,
+  { key: "hello-r2", author: "leo_builds", at: 2.1 * HOUR, parent: "hello", likes: 4,
     content: "Messages! The typing indicator is weirdly satisfying." },
-  { key: "hello-r3", author: "priya_sql", at: 7.5 * HOUR, parent: "hello", likes: 3,
+  { key: "hello-r3", author: "priya_sql", at: 1.4 * HOUR, parent: "hello", likes: 3,
     content: "Search for #postgres and thank me later." },
 
   { key: "latte", author: "hana_s", at: 10 * HOUR, likes: 9, image: IMAGES.latte,
@@ -208,9 +212,9 @@ const SHOWCASE: PostSpec[] = [
     content: "My first open-source library hit 1,000 stars this morning. To everyone who filed an issue: you made it better. #opensource" },
   { key: "sse", author: "demo", at: 26 * HOUR, likes: 9,
     content: "Weekend project: learning how SSE works by reading this app's realtime code. One-way streams cover most of what I thought needed WebSockets. #webdev" },
-  { key: "sse-q", author: "elena_docs", at: 24 * HOUR, quote: "sse", likes: 7,
+  { key: "sse-q", author: "elena_docs", at: 40 * MIN, quote: "sse", likes: 7,
     content: "Exactly. Server-sent events for updates plus plain REST for writes is criminally underrated." },
-  { key: "welcome", author: "maya_codes", at: 28 * HOUR, likes: 6,
+  { key: "welcome", author: "maya_codes", at: 50 * MIN, likes: 6,
     content: "@demo welcome aboard! Start with the keyboard shortcuts and the alt-text field in the composer. #a11y" },
   { key: "triggers", author: "priya_sql", at: 30 * HOUR, likes: 10,
     content: "Counters maintained by triggers beat counters maintained by app code. The database never forgets to increment. #postgres" },
@@ -251,8 +255,8 @@ const SHOWCASE_REPOSTS: [string, string, number][] = [
   ["priya_sql", "keyset", 150],
   ["demo", "odin", 200],
   ["demo", "trgm", 50],
-  ["sam_rivera", "hello", 300],
-  ["elena_docs", "hello", 320],
+  ["sam_rivera", "hello", 150],
+  ["elena_docs", "hello", 100],
   ["noah_learns", "sse", 600],
   ["zoe_draws", "focus", 12],
   ["jonas_b", "feedback", 300],
@@ -410,7 +414,7 @@ const main = async () => {
   };
   DEMO_FOLLOWS.forEach((h, i) => follow("demo", h, ago((40 + i * 3) * DAY)));
   // Followers of the demo account: most of them long ago, three very recently (fresh FOLLOW notifications).
-  others.slice(0, 15).forEach((h, i) => follow(h, "demo", i < 3 ? ago((1.5 + i * 2.5) * HOUR) : ago((3 + i * 2) * DAY)));
+  others.slice(0, 15).forEach((h, i) => follow(h, "demo", i < 3 ? ago((0.3 + i * 1.4) * HOUR) : ago((3 + i * 2) * DAY)));
   for (const h of others) {
     for (const target of faker.helpers.arrayElements(others, faker.number.int({ min: 5, max: 11 }))) {
       follow(h, target, ago(faker.number.int({ min: 7, max: 120 }) * DAY));
@@ -482,12 +486,12 @@ const main = async () => {
   for (const post of posts) {
     const candidates = handles.filter((h) => id(h) !== post.authorId && h !== "demo");
     for (const h of faker.helpers.arrayElements(candidates, Math.min(post.likes, candidates.length))) {
-      likeRows.push({ userId: id(h), postId: post.id, createdAt: between(post.createdAt) });
+      likeRows.push({ userId: id(h), postId: post.id, createdAt: engagedAt(post.createdAt) });
     }
   }
   for (const key of DEMO_LIKES) {
     const post = posts.find((p) => p.id === postId.get(key))!;
-    likeRows.push({ userId: id("demo"), postId: post.id, createdAt: between(post.createdAt) });
+    likeRows.push({ userId: id("demo"), postId: post.id, createdAt: engagedAt(post.createdAt) });
   }
   await prisma.like.createMany({ data: likeRows, skipDuplicates: true });
 
@@ -499,7 +503,7 @@ const main = async () => {
   for (const post of posts.filter((p) => !p.parentId && p.likes >= 5)) {
     const candidates = others.filter((h) => id(h) !== post.authorId);
     for (const h of faker.helpers.arrayElements(candidates, faker.number.int({ min: 1, max: 4 }))) {
-      repostRows.push({ userId: id(h), postId: post.id, createdAt: between(post.createdAt) });
+      repostRows.push({ userId: id(h), postId: post.id, createdAt: engagedAt(post.createdAt) });
     }
   }
   await prisma.repost.createMany({ data: repostRows, skipDuplicates: true });
@@ -511,7 +515,7 @@ const main = async () => {
   }));
   for (const post of posts.filter((p) => p.likes >= 8)) {
     for (const h of faker.helpers.arrayElements(others, faker.number.int({ min: 1, max: 3 }))) {
-      bookmarkRows.push({ userId: id(h), postId: post.id, createdAt: between(post.createdAt) });
+      bookmarkRows.push({ userId: id(h), postId: post.id, createdAt: engagedAt(post.createdAt) });
     }
   }
   await prisma.bookmark.createMany({ data: bookmarkRows, skipDuplicates: true });
@@ -537,8 +541,8 @@ const main = async () => {
       postId: notificationPostId ?? null,
       content: `${nameOf.get(handleById.get(actorId)!)} ${verbs[type]}`,
       createdAt: at,
-      // Anything older than six hours has been seen.
-      isRead: at.getTime() < NOW - 6 * HOUR,
+      // Anything older than three hours has been seen.
+      isRead: at.getTime() < NOW - 3 * HOUR,
     });
   };
   for (const like of likeRows) notify("LIKE", authorOf.get(like.postId)!, like.userId, like.createdAt as Date, like.postId);

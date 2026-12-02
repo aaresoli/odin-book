@@ -35,6 +35,14 @@ export class HomePage {
   composer() {
     return new Composer(this.page.getByLabel("Post content").first().locator("xpath=ancestor::form"));
   }
+
+  /** Opens the global composer dialog with the `n` shortcut. */
+  async openComposerDialog() {
+    await this.page.keyboard.press("n");
+    const dialog = this.page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    return new Composer(dialog.getByLabel("Post content").locator("xpath=ancestor::form"));
+  }
 }
 
 export class Composer {
@@ -80,6 +88,19 @@ export class PostPage {
     return post.getByRole("button", { name: /^bookmark/i });
   }
 
+  repostButton(post: Locator = this.focalPost) {
+    return post.getByRole("button", { name: /^repost(ed)?,/i });
+  }
+
+  /** Repost menu → Quote: opens the composer dialog with this post attached. */
+  async openQuoteComposer(post: Locator = this.focalPost) {
+    await this.repostButton(post).click();
+    await this.page.getByRole("menuitem", { name: "Quote" }).click();
+    const dialog = this.page.getByRole("dialog", { name: "Quote post" });
+    await expect(dialog).toBeVisible();
+    return new Composer(dialog.getByLabel("Post content").locator("xpath=ancestor::form"));
+  }
+
   replyComposer() {
     return new Composer(
       this.page.getByPlaceholder("Post your reply").locator("xpath=ancestor::form"),
@@ -122,9 +143,39 @@ export class MessagesPage {
     return this.page.getByText(text).first();
   }
 
+  /** "Seen" / "Sent" under the last outgoing message. */
+  get readReceipt() {
+    return this.page.getByText(/\bSeen$/);
+  }
+
+  get sentReceipt() {
+    return this.page.getByText(/\bSent$/);
+  }
+
+  typingIndicator(name: string) {
+    return this.page.getByRole("status").filter({ hasText: `${name} is typing…` });
+  }
+
   async send(content: string) {
     await expect(this.input).toBeEnabled({ timeout: 15_000 });
     await this.input.fill(content);
     await this.page.getByRole("button", { name: /send message/i }).click();
+  }
+}
+
+export class NotificationsPage {
+  constructor(private readonly page: Page) {}
+
+  async goto() {
+    await this.page.goto("/notifications");
+    await expect(this.page.getByRole("heading", { level: 1, name: "Notifications" })).toBeVisible();
+  }
+
+  get list() {
+    return this.page.getByRole("list", { name: "All notifications" });
+  }
+
+  get markAllRead() {
+    return this.page.getByRole("button", { name: "Mark all as read" });
   }
 }
