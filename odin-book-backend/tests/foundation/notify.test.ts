@@ -7,6 +7,10 @@ vi.mock("../../src/lib/realtime.js", () => ({
   }),
 }));
 
+// setup.ts builds the app, which already imported notify.ts with the real realtime module;
+// re-import so notify.ts binds to the mock above.
+vi.resetModules();
+
 const { default: prisma } = await import("../../src/db/prisma.js");
 const {
   RealtimeOutbox,
