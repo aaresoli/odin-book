@@ -24,7 +24,7 @@ Production build: `npm run build && npm start`. `start` loads Sentry first with 
 | `test` · `test:watch` | Vitest + Supertest against a **test** database (see below) |
 | `migrate` | `prisma migrate deploy` |
 | `db:check-drift` | fails if the migrations and `schema.prisma` differ (needs `SHADOW_DATABASE_URL`) |
-| `db:seed` | **destructive** showcase seed: 20 personas, threads, quotes, reposts, trending tags, DMs, notifications. Deterministic and takes about a second. Refuses `NODE_ENV=production` without `--force` |
+| `db:seed` | **destructive** showcase seed: the demo account + 19 personas, threads, quotes, reposts, trending tags, DMs, notifications. Deterministic and takes about a second. Refuses `NODE_ENV=production` without `--force` |
 | `db:ensure-demo` | create or repair the read-only demo account (idempotent; the Fly release command runs it) |
 | `db:reset` | `prisma migrate reset --force` + seed |
 | `delete:user -- @handle` · `delete:posts -- @handle` | maintenance helpers |
