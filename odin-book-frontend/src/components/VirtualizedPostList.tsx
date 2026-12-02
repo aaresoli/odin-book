@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useRef, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { Virtuoso, type StateSnapshot, type VirtuosoHandle } from "react-virtuoso";
 import Spinner from "./Spinner";
@@ -71,18 +71,21 @@ export default function VirtualizedPostList<T>({
   const stateKey = location.key;
   const virtuosoRef = useRef<VirtuosoHandle>(null);
 
-  useEffect(() => {
-    const handle = virtuosoRef.current;
-    return () => {
-      handle?.getState((snapshot) => {
+  // Snapshot when scrolling settles: by unmount time the router has already reset the scroll.
+  const saveState = useCallback(
+    (scrolling: boolean) => {
+      if (scrolling) return;
+      virtuosoRef.current?.getState((snapshot) => {
+        scrollStates.delete(stateKey);
         scrollStates.set(stateKey, snapshot);
         if (scrollStates.size > MAX_STATES) {
           const oldest = scrollStates.keys().next().value;
           if (oldest !== undefined) scrollStates.delete(oldest);
         }
       });
-    };
-  }, [stateKey]);
+    },
+    [stateKey],
+  );
 
   if (!items.length && !isFetchingNextPage) {
     if (!emptyText) return null;
@@ -99,6 +102,7 @@ export default function VirtualizedPostList<T>({
       useWindowScroll
       data={items}
       restoreStateFrom={scrollStates.get(stateKey)}
+      isScrolling={saveState}
       increaseViewportBy={{ top: 600, bottom: 800 }}
       computeItemKey={(index, item) => (getKey ? getKey(item, index) : defaultKey(item, index))}
       endReached={() => {

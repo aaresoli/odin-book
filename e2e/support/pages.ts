@@ -67,7 +67,7 @@ export class PostPage {
     await this.page.goto(`/${handler}/status/${postId}`);
   }
 
-  /** The focal post (rendered as a plain article; feed items are role="link"). */
+  /** The focal post: the first article on a thread page without a parent (articles are labelled by author). */
   get focalPost() {
     return this.page.getByRole("article").first();
   }
@@ -87,8 +87,8 @@ export class PostPage {
   }
 
   async edit(newContent: string) {
-    await this.focalPost.getByRole("button", { name: "Post options" }).click();
-    await this.page.getByRole("button", { name: "Edit" }).click();
+    await this.focalPost.getByRole("button", { name: "More options" }).click();
+    await this.page.getByRole("menuitem", { name: "Edit post" }).click();
     await this.page.getByLabel("Edit post content").fill(newContent);
     await this.page.getByRole("button", { name: /^save$/i }).click();
   }
