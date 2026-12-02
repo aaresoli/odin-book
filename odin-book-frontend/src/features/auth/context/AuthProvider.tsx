@@ -39,6 +39,8 @@ const toFailure = (error: unknown): Extract<AuthResult, { success: false }> => {
 
 interface AuthProviderProps {
   children: ReactNode;
+  /** Test seam: delay between session-check retries (default: exponential, ≤ 8 s). */
+  sessionRetryDelayMs?: number;
 }
 
 /**
@@ -49,7 +51,7 @@ interface AuthProviderProps {
  * - Any 401 from `apiFetch` with the current token ends the session (SEC-30, FE-13).
  * - Logout, login, register and a token change in another tab clear the whole query cache (FE-01).
  */
-export const AuthProvider = ({ children }: AuthProviderProps) => {
+export const AuthProvider = ({ children, sessionRetryDelayMs }: AuthProviderProps) => {
   const queryClient = useQueryClient();
   const [token, setTokenState] = useState<string | null>(() => getToken());
   const [endedReason, setEndedReason] = useState<SessionEndReason | null>(null);
@@ -75,7 +77,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       !isUnauthorizedError(error) &&
       !(isApiError(error) && error.isClientError && error.status !== 429) &&
       failureCount < SESSION_RETRIES,
-    retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 8000),
+    retryDelay: (attempt) => sessionRetryDelayMs ?? Math.min(1000 * 2 ** attempt, 8000),
   });
 
   const endSession = useCallback(

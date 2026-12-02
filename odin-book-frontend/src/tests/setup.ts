@@ -2,11 +2,13 @@ import "@testing-library/jest-dom/vitest";
 import { afterAll, afterEach, beforeAll } from "vitest";
 import { cleanup } from "@testing-library/react";
 import { server } from "./mocks/server";
+import { FakeEventSource } from "./mocks/eventSource";
 
 // Every request a test makes must be mocked explicitly (MSW handlers or `server.use`).
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterEach(() => {
   cleanup();
+  FakeEventSource.reset();
   server.resetHandlers();
   try {
     localStorage.clear();
@@ -17,6 +19,7 @@ afterEach(() => {
 afterAll(() => server.close());
 
 if (typeof window !== "undefined") {
+  Object.defineProperty(window, "EventSource", { value: FakeEventSource, writable: true, configurable: true });
   if (!window.crypto?.randomUUID) {
     // Some DOM environments lack randomUUID; polyfill with a simple stub.
     Object.defineProperty(window.crypto, "randomUUID", {
