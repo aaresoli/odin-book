@@ -47,7 +47,11 @@ const postKeys = {
   /** Prefix of every profile tab of one user. */
   userAll: (handle: string) => ["posts", "user", handle] as const,
   user: (handle: string, tab: PostsTab | (string & {}) = "posts") => ["posts", "user", handle, tab] as const,
+  /** Prefix of every post search. */
+  searchAll: ["posts", "search"] as const,
   search: (query = "") => ["posts", "search", query] as const,
+  /** Prefix of every hashtag feed. */
+  tagAll: ["posts", "tag"] as const,
   tag: (tag: string) => ["posts", "tag", normalizeTag(tag)] as const,
 };
 

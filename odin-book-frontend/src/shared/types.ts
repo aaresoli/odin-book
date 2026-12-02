@@ -1,11 +1,13 @@
+import type {
+  Media as ApiMedia,
+  Post as ApiPost,
+  PostCounts as ApiPostCounts,
+} from "@shared/types";
+
 export type MediaType = "IMAGE" | "VIDEO" | "GIF";
 
-export interface MediaItem {
-  id?: string;
-  url: string;
-  urlPublicId?: string | null;
-  type: MediaType;
-}
+/** @deprecated use `Media` from `@shared/types`. */
+export type MediaItem = ApiMedia;
 
 export interface PublicUser {
   id: string;
@@ -38,38 +40,11 @@ export interface PostAuthor {
   banner?: string | null;
 }
 
-export interface PostCounts {
-  likes: number;
-  replies: number;
-  reposts: number;
-  bookmarks: number;
-}
+/** @deprecated use `PostCounts` from `@shared/types`. */
+export type PostCounts = ApiPostCounts;
 
-export interface InteractionRef {
-  userId: string;
-}
-
-export interface RepostRef extends InteractionRef {
-  user?: PostAuthor;
-}
-
-export interface Post {
-  id: string;
-  content: string | null;
-  authorId: string;
-  author: PostAuthor;
-  parentId: string | null;
-  quotedPostId: string | null;
-  quotedPost?: Post | null;
-  media: MediaItem[];
-  likes: InteractionRef[];
-  reposts: RepostRef[];
-  bookmarks: InteractionRef[];
-  _count: PostCounts;
-  createdAt: string;
-  updatedAt: string;
-  viewCount?: number;
-}
+/** @deprecated use `Post` (or `FeedItem`) from `@shared/types`. */
+export type Post = ApiPost;
 
 export type NotificationType = "LIKE" | "REPOST" | "FOLLOW" | "REPLY" | "MENTION";
 
@@ -99,27 +74,6 @@ export interface Conversation {
   user: PostAuthor;
   lastMessage: MessageItem;
   unreadCount: number;
-}
-
-export interface TrendTopic {
-  tag: string;
-  count: number;
-}
-
-export type FeedType = "for-you" | "following";
-
-export interface CreatePostInput {
-  content?: string;
-  parentId?: string | null;
-  quotedPostId?: string | null;
-  media?: MediaItem[];
-}
-
-export interface PaginatedPosts {
-  posts: Post[];
-  nextCursor: string | null;
-  feedType?: "for-you" | "following";
-  tag?: string;
 }
 
 export interface PaginatedNotifications {

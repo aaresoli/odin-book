@@ -1,103 +1,106 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import * as postsApi from "../api/postsApi";
-import { queryKeys } from "../../../shared/api/queryKeys";
 import type {
-  FeedType,
-  PaginatedPosts,
+  FeedResponse,
+  HashtagPostsResponse,
   Post,
-  TrendTopic,
-} from "../../../shared/types";
+  PostListResponse,
+  ProfileTab,
+  RepliesResponse,
+  TrendingTopic,
+  UserPostsResponse,
+} from "@shared/types";
+import { MIN_SEARCH_QUERY_LENGTH } from "@shared/schemas/common";
+import * as postsApi from "../api/postsApi";
+import { normalizeTag, queryKeys } from "../../../shared/api/queryKeys";
 
-const getNextPageParam = (lastPage: PaginatedPosts) =>
-  lastPage?.nextCursor || undefined;
+/**
+ * Post queries. Every list lives under `queryKeys.posts.all` so `shared/lib/postCache.ts` can keep
+ * all copies of a post coherent. Hook names and signatures are used by Profile/Explore (W3-B).
+ */
 
-export const usePostsFeed = (feedType: FeedType = "for-you") =>
-  useInfiniteQuery<PaginatedPosts>({
+type Page = { nextCursor: string | null };
+const getNextPageParam = (lastPage: Page) => lastPage.nextCursor ?? undefined;
+const initialPageParam = undefined as string | undefined;
+
+export const usePostsFeed = (feedType: postsApi.HomeFeedType = "for-you") =>
+  useInfiniteQuery({
     queryKey: queryKeys.posts.feed(feedType),
-    queryFn: ({ pageParam }) =>
-      postsApi.fetchPosts({ pageParam: pageParam as string | null, feedType }),
+    queryFn: ({ pageParam, signal }): Promise<FeedResponse> =>
+      postsApi.fetchFeed({ feedType, cursor: pageParam, signal }),
     getNextPageParam,
-    initialPageParam: null,
-    staleTime: 1000 * 20,
+    initialPageParam,
   });
 
-export const usePostReplies = (postId: string) =>
-  useInfiniteQuery<PaginatedPosts>({
+export const usePostReplies = (postId: string, { enabled = true }: { enabled?: boolean } = {}) =>
+  useInfiniteQuery({
     queryKey: queryKeys.posts.replies(postId),
-    queryFn: ({ pageParam }) =>
-      postsApi.fetchPostReplies({
-        postId,
-        pageParam: pageParam as string | null,
-      }),
+    queryFn: ({ pageParam, signal }): Promise<RepliesResponse> =>
+      postsApi.fetchReplies({ postId, cursor: pageParam, signal }),
     getNextPageParam,
-    initialPageParam: null,
-    enabled: Boolean(postId),
+    initialPageParam,
+    enabled: Boolean(postId) && enabled,
   });
 
-export const useUserPosts = (
-  handler: string,
-  tab: "posts" | "replies" | "media" | "likes" = "posts",
-) =>
-  useInfiniteQuery<PaginatedPosts>({
+export const useUserPosts = (handler: string, tab: ProfileTab = "posts") =>
+  useInfiniteQuery({
     queryKey: queryKeys.posts.user(handler, tab),
-    queryFn: ({ pageParam }) =>
-      postsApi.fetchUserPosts({
-        handler,
-        tab,
-        pageParam: pageParam as string | null,
-      }),
+    queryFn: ({ pageParam, signal }): Promise<UserPostsResponse> =>
+      postsApi.fetchUserPosts({ handle: handler, tab, cursor: pageParam, signal }),
     getNextPageParam,
-    initialPageParam: null,
+    initialPageParam,
     enabled: Boolean(handler),
   });
 
-export const useHashtagPosts = (tag: string) =>
-  useInfiniteQuery<PaginatedPosts>({
-    queryKey: queryKeys.posts.tag(tag),
-    queryFn: ({ pageParam }) =>
-      postsApi.fetchHashtagPosts({
-        tag,
-        pageParam: pageParam as string | null,
-      }),
+export const useHashtagPosts = (tag: string) => {
+  const normalized = normalizeTag(tag);
+  return useInfiniteQuery({
+    queryKey: queryKeys.posts.tag(normalized),
+    queryFn: ({ pageParam, signal }): Promise<HashtagPostsResponse> =>
+      postsApi.fetchHashtagPosts({ tag: normalized, cursor: pageParam, signal }),
     getNextPageParam,
-    initialPageParam: null,
-    enabled: Boolean(tag),
+    initialPageParam,
+    enabled: Boolean(normalized),
   });
+};
 
-export const useBookmarksFeed = (query = "") =>
-  useInfiniteQuery<PaginatedPosts>({
-    queryKey: queryKeys.posts.bookmarks(query),
-    queryFn: ({ pageParam }) =>
-      postsApi.fetchBookmarks({
-        pageParam: pageParam as string | null,
-        query,
-      }),
+export const useBookmarksFeed = (query = "") => {
+  const trimmed = query.trim();
+  return useInfiniteQuery({
+    queryKey: queryKeys.posts.bookmarks(trimmed),
+    queryFn: ({ pageParam, signal }): Promise<PostListResponse> =>
+      postsApi.fetchBookmarks({ query: trimmed, cursor: pageParam, signal }),
     getNextPageParam,
-    initialPageParam: null,
-    staleTime: 1000 * 20,
+    initialPageParam,
   });
+};
 
-export const usePostSearch = (query = "") =>
-  useInfiniteQuery<PaginatedPosts>({
-    queryKey: queryKeys.posts.search(query),
-    queryFn: ({ pageParam }) =>
-      postsApi.searchPosts({ query, pageParam: pageParam as string | null }),
+export const usePostSearch = (query = "") => {
+  const trimmed = query.trim();
+  return useInfiniteQuery({
+    queryKey: queryKeys.posts.search(trimmed),
+    queryFn: ({ pageParam, signal }): Promise<PostListResponse> =>
+      postsApi.searchPosts({ query: trimmed, cursor: pageParam, signal }),
     getNextPageParam,
-    initialPageParam: null,
-    enabled: query.trim().length >= 2,
-    staleTime: 1000 * 20,
+    initialPageParam,
+    enabled: trimmed.length >= MIN_SEARCH_QUERY_LENGTH,
   });
+};
 
-export const usePostById = (postId: string) =>
-  useQuery<Post>({
+export const usePostById = (postId: string, { enabled = true }: { enabled?: boolean } = {}) =>
+  useQuery({
     queryKey: queryKeys.posts.detail(postId),
-    queryFn: () => postsApi.fetchSinglePost(postId),
-    enabled: Boolean(postId),
+    queryFn: ({ signal }): Promise<Post> => postsApi.fetchPost(postId, signal),
+    enabled: Boolean(postId) && enabled,
   });
 
+/** Trending hashtags (`tag` is bare and lowercase; add "#" when rendering). */
 export const useTrendingTopics = () =>
-  useQuery<TrendTopic[]>({
-    queryKey: queryKeys.posts.trends,
-    queryFn: postsApi.fetchTrendingTopics,
-    staleTime: 1000 * 60 * 5,
+  useQuery({
+    queryKey: queryKeys.trends.all,
+    queryFn: async ({ signal }): Promise<TrendingTopic[]> => (await postsApi.fetchTrends(signal)).topics,
+    staleTime: 5 * 60 * 1000,
   });
+
+/** Flattens an infinite list's pages. */
+export const flattenPages = <T>(data: { pages: Array<{ posts: T[] }> } | undefined): T[] =>
+  data?.pages.flatMap((page) => page.posts) ?? [];
