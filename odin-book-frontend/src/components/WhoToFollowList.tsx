@@ -1,13 +1,13 @@
 import { Link } from "react-router-dom";
 import ToggleFollowButton from "./ToggleFollowButton";
-import AvatarIcon from "./Avatar";
+import UserAvatar from "../features/social/components/UserAvatar";
 import { ErrorState } from "./ui/ErrorState";
 import { Skeleton } from "./ui/Skeleton";
 import { formatHandle } from "../utils/formatJoinDate";
-import type { PublicUser } from "../shared/types";
+import type { UserListItem } from "@shared/types";
 
 interface WhoToFollowListProps {
-  data?: PublicUser[];
+  data?: UserListItem[];
   isLoading?: boolean;
   isError?: boolean;
   onRetry?: () => void;
@@ -46,28 +46,16 @@ const WhoToFollowList = ({ data, isLoading, isError, onRetry, retrying }: WhoToF
           {users.map((u) => (
             <li
               key={u.id}
-              className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-white/[0.04]"
+              className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-surface"
             >
               <Link to={`/${u.handler}`} className="flex min-w-0 items-center gap-3">
-                <span className="shrink-0">
-                  {u.avatar ? (
-                    <img
-                      src={u.avatar}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className="h-10 w-10 rounded-full object-cover"
-                    />
-                  ) : (
-                    <AvatarIcon size={40} />
-                  )}
-                </span>
+                <UserAvatar user={u} size={40} />
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-[15px] font-bold text-fg hover:underline">{u.username}</span>
                   <span className="truncate text-[15px] text-muted">{formatHandle(u.handler)}</span>
                 </span>
               </Link>
-              <ToggleFollowButton isFollowing={(u.followers?.length ?? 0) > 0} user={u} />
+              <ToggleFollowButton following={u.relationship.following} user={u} />
             </li>
           ))}
           {users.length === 0 && (

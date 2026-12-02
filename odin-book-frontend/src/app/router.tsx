@@ -15,6 +15,9 @@ const RedirectIfAuthenticated = lazy(() => import("../features/auth/components/R
 const RequireAuth = lazy(() => import("../features/auth/components/RequireAuth"));
 const Home = lazy(() => import("../pages/Home"));
 const Profile = lazy(() => import("../pages/Profile"));
+const OwnProfileRedirect = lazy(() =>
+  import("../pages/Profile").then((module) => ({ default: module.OwnProfileRedirect })),
+);
 const Bookmarks = lazy(() => import("../pages/Bookmarks"));
 const NotFound = lazy(() => import("../pages/NotFound"));
 const PostView = lazy(() => import("../pages/PostView"));
@@ -58,10 +61,11 @@ const router = createBrowserRouter(
         <Route path="/" element={renderLazy(MainLayout)}>
           <Route path="home" element={renderLazy(Home)} />
           <Route path="explore" element={renderLazy(Explore)} />
-          <Route path="profile" element={renderLazy(Profile)} />
+          <Route path="profile" element={renderLazy(OwnProfileRedirect)} />
           <Route path="bookmarks" element={renderLazy(Bookmarks)} />
           <Route path="notifications" element={renderLazy(Notifications)} />
           <Route path="messages" element={renderLazy(Messages)} />
+          <Route path="messages/:handle" element={renderLazy(Messages)} />
           <Route path="settings" element={renderLazy(Settings)} />
           <Route path="tag/:tag" element={renderLazy(HashtagFeed)} />
           <Route
@@ -71,6 +75,9 @@ const router = createBrowserRouter(
           <Route path=":handler/followers" element={renderLazy(FollowList)} />
           <Route path=":handler/following" element={renderLazy(FollowList)} />
           <Route path=":handler" element={renderLazy(Profile)} />
+          <Route path=":handler/replies" element={renderLazy(Profile)} />
+          <Route path=":handler/media" element={renderLazy(Profile)} />
+          <Route path=":handler/likes" element={renderLazy(Profile)} />
         </Route>
       </Route>
 

@@ -1,133 +1,134 @@
-import { useEffect, useRef, useState } from "react";
-import { Search } from "lucide-react";
+import { useId, useRef, useState, type FocusEvent, type FormEvent } from "react";
+import { Search, X } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
+import { MAX_SEARCH_QUERY_LENGTH, MIN_SEARCH_QUERY_LENGTH } from "@shared/schemas/common";
 import { useUserSearchQuery } from "../features/social/hooks/useUsersQuery";
+import UserAvatar from "../features/social/components/UserAvatar";
 import useDebouncedValue from "../hooks/useDebouncedValue";
 import { formatHandle } from "../utils/formatJoinDate";
+import { IconButton } from "./ui/IconButton";
 
+/**
+ * Sidebar search: suggests people while typing; Enter opens Explore with `?q=` (FE-20).
+ * The suggestions are plain links in a labelled region that closes on Escape or when focus
+ * leaves the widget.
+ */
 const SearchBar = () => {
-  const [filter, setFilter] = useState("");
-  const [showDropdown, setShowDropdown] = useState(false);
-  const debouncedFilter = useDebouncedValue(filter.trim(), 250);
+  const [text, setText] = useState("");
+  const [open, setOpen] = useState(false);
+  const debounced = useDebouncedValue(text.trim(), 250);
   const navigate = useNavigate();
-  const searchRef = useRef<HTMLDivElement>(null);
-  const { data } = useUserSearchQuery(debouncedFilter);
-  const filteredUsers = data?.users ?? [];
+  const inputRef = useRef<HTMLInputElement>(null);
+  const resultsId = useId();
+  const { data, isFetching } = useUserSearchQuery(debounced, 6);
+  const users = debounced.length >= MIN_SEARCH_QUERY_LENGTH ? (data?.users ?? []) : [];
+  const showResults = open && text.trim().length >= MIN_SEARCH_QUERY_LENGTH;
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const trimmed = filter.trim();
-    if (trimmed.length === 0) return;
-    navigate(`/explore?search=${encodeURIComponent(trimmed)}`);
-    setShowDropdown(false);
-    setFilter("");
+  const reset = () => {
+    setOpen(false);
+    setText("");
   };
 
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        searchRef.current &&
-        !searchRef.current.contains(event.target as Node)
-      ) {
-        setShowDropdown(false);
-        setFilter("");
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const value = text.trim();
+    if (!value) return;
+    navigate(`/explore?q=${encodeURIComponent(value)}`);
+    reset();
+    inputRef.current?.blur();
+  };
+
+  const onBlur = (event: FocusEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
+  };
 
   return (
-    <div className="relative mx-4 mt-3" ref={searchRef}>
-      <form onSubmit={handleSubmit}>
-        <label htmlFor="users" className="sr-only">
-          Search
-        </label>
+    <div className="relative mx-4 mt-2" onBlur={onBlur}>
+      <form role="search" aria-label="Search Odin Book" onSubmit={onSubmit} className="relative">
         <Search
           size={17}
-          className={`absolute left-3 top-4 ${showDropdown ? "text-accent" : "text-muted"}`}
+          aria-hidden="true"
+          className={`absolute left-4 top-1/2 -translate-y-1/2 ${open ? "text-accent" : "text-muted"}`}
         />
         <input
-          id="users"
-          name="users"
+          ref={inputRef}
           type="search"
+          aria-label="Search"
+          aria-controls={showResults ? resultsId : undefined}
           autoComplete="off"
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-          onFocus={() => setShowDropdown(true)}
+          enterKeyHint="search"
+          maxLength={MAX_SEARCH_QUERY_LENGTH}
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              if (text) setText("");
+              else inputRef.current?.blur();
+              setOpen(false);
+            }
+          }}
           placeholder="Search"
-          className="h-12 w-full rounded-full border border-surface-raised bg-surface-raised px-9 text-base text-white outline-none placeholder:text-muted focus:border-accent focus:bg-black"
+          className="h-11 w-full rounded-full border border-transparent bg-surface-raised pl-11 pr-10 text-[15px] text-fg outline-none placeholder:text-muted focus:border-accent focus:bg-black [&::-webkit-search-cancel-button]:hidden"
         />
+        {text && (
+          <IconButton
+            label="Clear search"
+            icon={<X size={14} />}
+            size="sm"
+            className="absolute right-1.5 top-1/2 -translate-y-1/2"
+            onClick={() => {
+              setText("");
+              inputRef.current?.focus();
+            }}
+          />
+        )}
       </form>
 
-      {showDropdown && (
-        <div className="absolute z-10 mt-2 max-h-[80vh] w-full overflow-hidden rounded-2xl border border-white/10 bg-black shadow-xl">
-          <ul>
-            {filter.length >= 2 ? (
-              <>
-                <li>
-                  <button
-                    type="button"
-                    className="w-full border-b border-white/10 px-4 py-3 text-left text-sm font-medium text-white hover:bg-white/5"
-                    onClick={() => {
-                      navigate(`/explore?search=${encodeURIComponent(filter.trim())}`);
-                      setShowDropdown(false);
-                      setFilter("");
-                    }}
+      {showResults && (
+        <div
+          id={resultsId}
+          role="region"
+          aria-label="Search suggestions"
+          className="absolute z-20 mt-2 max-h-[70vh] w-full overflow-y-auto rounded-2xl border border-border bg-black py-1 shadow-elevated"
+        >
+          <Link
+            to={`/explore?q=${encodeURIComponent(text.trim())}`}
+            onClick={reset}
+            className="flex items-center gap-3 border-b border-border px-4 py-3 text-[15px] text-fg hover:bg-surface"
+          >
+            <Search size={18} aria-hidden="true" className="text-muted" />
+            <span className="truncate">
+              Search for &quot;<span className="font-semibold">{text.trim()}</span>&quot;
+            </span>
+          </Link>
+          {users.length > 0 ? (
+            <ul aria-label="People">
+              {users.map((u) => (
+                <li key={u.id}>
+                  <Link
+                    to={`/${u.handler}`}
+                    onClick={reset}
+                    className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface"
                   >
-                    Search for &quot;{filter}&quot;
-                  </button>
+                    <UserAvatar user={u} size={40} />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate text-[15px] font-bold text-fg">{u.username}</span>
+                      <span className="truncate text-[15px] text-muted">{formatHandle(u.handler)}</span>
+                    </span>
+                  </Link>
                 </li>
-                {filteredUsers.map((u) => (
-                  <li key={u.id}>
-                    <Link
-                      to={`/${u.handler}`}
-                      onClick={() => {
-                        setShowDropdown(false);
-                        setFilter("");
-                      }}
-                      className="flex items-center justify-between px-4 py-3 transition-colors hover:bg-white/5"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="shrink-0">
-                          {u.avatar ? (
-                            <img
-                              src={u.avatar}
-                              alt={u.username}
-                              loading="lazy"
-                              decoding="async"
-                              className="h-10 w-10 rounded-full object-cover"
-                            />
-                          ) : (
-                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-base text-muted">
-                              {u.username[0]}
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex flex-col">
-                          <span className="text-sm font-bold text-white hover:underline">
-                            {u.username}
-                          </span>
-                          <span className="text-sm text-muted">
-                            {formatHandle(u.handler)}
-                          </span>
-                        </div>
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-                {filteredUsers.length === 0 && (
-                  <li className="px-4 py-4 text-sm text-muted">
-                    No people matched. Try the full search for posts and hashtags.
-                  </li>
-                )}
-              </>
-            ) : (
-              <span className="flex h-24 p-5 text-sm text-muted">
-                Type at least 2 characters to search for people, posts, or keywords
-              </span>
-            )}
-          </ul>
+              ))}
+            </ul>
+          ) : (
+            <p aria-live="polite" className="px-4 py-3 text-sm text-muted">
+              {isFetching || debounced !== text.trim() ? "Searching…" : "No people match. Press Enter to search posts."}
+            </p>
+          )}
         </div>
       )}
     </div>

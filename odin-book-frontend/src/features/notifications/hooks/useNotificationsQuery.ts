@@ -1,45 +1,28 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { authenticatedFetch } from "../../../shared/api/authenticatedFetch";
+import type { CountResponse } from "@shared/types";
 import { queryKeys } from "../../../shared/api/queryKeys";
-import type { PaginatedNotifications } from "../../../shared/types";
+import { fetchNotifications, fetchNotificationsUnreadCount } from "../api/notificationsApi";
 
-export interface NotificationSummary {
-  notifications: PaginatedNotifications["notifications"];
-  allRead: boolean;
-}
-
-interface QueryOptions {
-  refetchOnWindowFocus?: boolean;
-  staleTime?: number;
-}
-
-const useNotificationsQuery = (
-  userId: string,
-  options: QueryOptions = {},
-) =>
-  useQuery<NotificationSummary>({
-    queryKey: queryKeys.notifications.summary(userId),
-    queryFn: () => authenticatedFetch<NotificationSummary>("/api/user/notifications"),
-    enabled: Boolean(userId),
-    staleTime: 1000 * 30,
-    ...options,
-  });
-
-export const useInfiniteNotificationsQuery = (
-  userId: string,
-  options: QueryOptions = {},
-) =>
-  useInfiniteQuery<PaginatedNotifications>({
-    queryKey: queryKeys.notifications.list(userId),
-    queryFn: ({ pageParam }) =>
-      authenticatedFetch<PaginatedNotifications>(
-        `/api/user/notifications${pageParam ? `?cursor=${pageParam}` : ""}`,
-      ),
-    getNextPageParam: (lastPage) => lastPage.nextCursor || undefined,
-    enabled: Boolean(userId),
-    initialPageParam: null,
+/** Notifications, newest first (`GET /api/user/notifications`, cursor pages). */
+export const useInfiniteNotificationsQuery = () =>
+  useInfiniteQuery({
+    queryKey: queryKeys.notifications.list(),
+    queryFn: ({ pageParam, signal }) => fetchNotifications(pageParam, signal),
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    initialPageParam: null as string | null,
     staleTime: 1000 * 15,
-    ...options,
   });
 
-export default useNotificationsQuery;
+/**
+ * Unread notifications badge. Realtime `notification` events invalidate it; the slow poll only
+ * covers a dropped stream.
+ */
+export const useNotificationsUnreadCount = (enabled = true) =>
+  useQuery<CountResponse, Error, number>({
+    queryKey: queryKeys.notifications.unreadCount,
+    queryFn: ({ signal }) => fetchNotificationsUnreadCount(signal),
+    select: (data) => data.count,
+    enabled,
+    refetchOnWindowFocus: true,
+    refetchInterval: 1000 * 120,
+  });

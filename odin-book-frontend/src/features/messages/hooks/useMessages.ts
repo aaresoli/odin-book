@@ -1,113 +1,76 @@
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
-import * as messagesApi from "../api/messagesApi";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { CountResponse, MarkReadResponse, Message } from "@shared/types";
 import { queryKeys } from "../../../shared/api/queryKeys";
-import type {
-  Conversation,
-  MessageItem,
-  PaginatedMessages,
-} from "../../../shared/types";
-import useAuth from "../../auth/context/useAuth";
+import * as messagesApi from "../api/messagesApi";
+import { appendMessage, clearConversationUnread, markThreadMessagesRead } from "../lib/threadCache";
 
+/** Conversation list (most recent first), cursor pages. */
 export const useConversationsQuery = () =>
-  useQuery<Conversation[]>({
+  useInfiniteQuery({
     queryKey: queryKeys.messages.conversations,
-    queryFn: messagesApi.fetchConversations,
+    queryFn: ({ pageParam, signal }) => messagesApi.fetchConversations(pageParam, signal),
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    initialPageParam: null as string | null,
     staleTime: 1000 * 20,
   });
 
-export const useMessageThread = (userId: string) =>
-  useInfiniteQuery<PaginatedMessages>({
+/** Unread DMs badge (realtime `message` events invalidate it). */
+export const useMessagesUnreadCount = (enabled = true) =>
+  useQuery<CountResponse, Error, number>({
+    queryKey: queryKeys.messages.unreadCount,
+    queryFn: ({ signal }) => messagesApi.fetchMessagesUnreadCount(signal),
+    select: (data) => data.count,
+    enabled,
+    refetchOnWindowFocus: true,
+    refetchInterval: 1000 * 120,
+  });
+
+/** One thread; `fetchNextPage` loads *older* messages (FE-18). */
+export const useMessageThread = (userId: string, enabled = true) =>
+  useInfiniteQuery({
     queryKey: queryKeys.messages.thread(userId),
-    queryFn: ({ pageParam }) =>
-      messagesApi.fetchMessageThread({
-        userId,
-        pageParam: pageParam as string | null,
-      }),
-    getNextPageParam: (lastPage) => lastPage.nextCursor || undefined,
-    initialPageParam: null,
-    enabled: Boolean(userId),
+    queryFn: ({ pageParam, signal }) => messagesApi.fetchMessageThread(userId, pageParam, signal),
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    initialPageParam: null as string | null,
+    enabled: enabled && Boolean(userId),
     staleTime: 1000 * 10,
   });
 
-interface OptimisticContext {
-  rolledBack?: boolean;
+export interface SendVariables {
+  /** Client id of the pending bubble this send belongs to. */
+  clientId: string;
+  content: string;
 }
 
+/**
+ * Sends a DM. The caller shows the pending bubble (and its failure/retry state); on success the
+ * server message is appended to the thread cache and the conversation list refreshes.
+ */
 export const useSendMessageMutation = (userId: string) => {
   const queryClient = useQueryClient();
-  const { user } = useAuth();
-
-  return useMutation<MessageItem, Error, string, OptimisticContext>({
-    mutationFn: (content) => messagesApi.sendMessage({ userId, content }),
-    onMutate: async (content) => {
-      if (!user) return {};
-      const key = queryKeys.messages.thread(userId);
-      await queryClient.cancelQueries({ queryKey: key });
-      const optimistic: MessageItem = {
-        id: `optimistic-${Date.now()}`,
-        content,
-        senderId: user.id,
-        recipientId: userId,
-        createdAt: new Date().toISOString(),
-        isRead: false,
-        sender: {
-          id: user.id,
-          username: user.username,
-          handler: user.handler,
-          avatar: user.avatar,
-        },
-        recipient: { id: userId, username: "", handler: "", avatar: null },
-      };
-      queryClient.setQueryData<{ pages: PaginatedMessages[]; pageParams: unknown[] }>(
-        key,
-        (old) => {
-          if (!old) {
-            return {
-              pages: [{ messages: [optimistic], nextCursor: null }],
-              pageParams: [null],
-            };
-          }
-          const [first, ...rest] = old.pages;
-          return {
-            ...old,
-            pages: [
-              { ...first, messages: [...first.messages, optimistic] },
-              ...rest,
-            ],
-          };
-        },
-      );
-      return {};
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.messages.thread(userId),
-      });
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.messages.conversations,
-      });
-    },
-    onError: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.messages.thread(userId),
-      });
+  return useMutation<Message, Error, SendVariables>({
+    mutationFn: ({ content }) => messagesApi.sendMessage(userId, content),
+    onSuccess: (message) => {
+      appendMessage(queryClient, userId, message);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.messages.conversations });
     },
   });
 };
 
+/**
+ * `POST /api/messages/:id/read` — call only while the thread is visible and has unread incoming
+ * messages. Optimistically clears the conversation badge and the thread's unread flags.
+ */
 export const useMarkThreadReadMutation = (userId: string) => {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useMutation<MarkReadResponse, Error, void>({
     mutationFn: () => messagesApi.markThreadRead(userId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.messages.conversations,
-      });
+    onMutate: () => {
+      markThreadMessagesRead(queryClient, userId, userId);
+      clearConversationUnread(queryClient, userId);
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.messages.unreadCount });
     },
   });
 };

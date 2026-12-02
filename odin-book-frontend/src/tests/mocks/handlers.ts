@@ -9,6 +9,7 @@ import type {
   RealtimeTicketResponse,
 } from "@shared/types";
 import { apiPath, demoUser, regularUser } from "./fixtures";
+import { socialHandlers } from "./socialHandlers";
 
 /**
  * Default MSW handlers. Response bodies are typed with the API contract (`@shared/types`) so a
@@ -92,4 +93,6 @@ export const handlers = [
   http.put(apiPath("/api/user/:userId/follow"), () =>
     HttpResponse.json<FollowStateResponse>({ following: true, followerCount: 1 }),
   ),
+
+  ...socialHandlers,
 ];

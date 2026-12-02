@@ -15,6 +15,8 @@ test.describe("Messages", () => {
     await messagesPage.goto();
     await expect(messagesPage.conversationWith(partner.username)).toBeVisible();
     await expect(messagesPage.message(opener)).toBeVisible();
+    await messagesPage.open(partner.username);
+    await expect(messagesPage.message(opener)).toBeVisible();
 
     const content = `e2e hello ${Date.now()}`;
     await messagesPage.send(content);

@@ -1,5 +1,5 @@
-import { useRef, useState, type FormEvent } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Ban, Info, KeyRound, LogOut, VolumeX } from "lucide-react";
 import { changePasswordSchema, PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from "@shared/schemas/auth";
@@ -13,6 +13,13 @@ import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { PasswordInput } from "../components/ui/PasswordInput";
 import { Switch } from "../components/ui/Switch";
 import { formatHandle } from "../utils/formatJoinDate";
+import UserList from "../components/UserList";
+import { ErrorState } from "../components/ui/ErrorState";
+import { Skeleton } from "../components/ui/Skeleton";
+import { useSafetyListQuery } from "../features/social/hooks/useUsersQuery";
+import { useBlockMutation, useMuteMutation } from "../features/social/hooks/useSafetyMutation";
+import { removeUserFromList } from "../features/social/lib/userCache";
+import { queryKeys } from "../shared/api/queryKeys";
 
 type PasswordField = "currentPassword" | "newPassword" | "confirmPassword";
 type PasswordErrors = Partial<Record<PasswordField | "general", string>>;
@@ -246,7 +253,98 @@ const PreferencesSection = () => {
   );
 };
 
-/** Muted/blocked account lists are filled in by wave 3 (`GET /api/user/me/muted|blocked`). */
+interface SafetyListProps {
+  kind: "muted" | "blocked";
+}
+
+/** `GET /api/user/me/muted|blocked` with Unmute / Unblock per row. */
+const SafetyList = ({ kind }: SafetyListProps) => {
+  const query = useSafetyListQuery(kind);
+  const muteMutation = useMuteMutation();
+  const blockMutation = useBlockMutation();
+  const queryClient = useQueryClient();
+  const users = useMemo(() => query.data?.pages.flatMap((page) => page.users) ?? [], [query.data]);
+  const listKey = kind === "muted" ? queryKeys.users.muted : queryKeys.users.blocked;
+  const pendingId =
+    kind === "muted"
+      ? muteMutation.isPending
+        ? muteMutation.variables?.userId
+        : undefined
+      : blockMutation.isPending
+        ? blockMutation.variables?.userId
+        : undefined;
+
+  if (query.isError) {
+    return (
+      <ErrorState
+        compact
+        className="px-0"
+        title={kind === "muted" ? "Couldn't load muted accounts." : "Couldn't load blocked accounts."}
+        onRetry={() => void query.refetch()}
+        retrying={query.isRefetching}
+      />
+    );
+  }
+  if (query.isPending) {
+    return (
+      <div aria-busy="true" className="mt-3 space-y-3">
+        {Array.from({ length: 2 }).map((_, index) => (
+          <div key={index} className="flex items-center gap-3">
+            <Skeleton className="h-10 w-10 rounded-full" />
+            <Skeleton className="h-3.5 w-32" />
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (users.length === 0) {
+    return (
+      <p className="mt-3 rounded-lg border border-dashed border-border px-3 py-3 text-sm text-muted">
+        {kind === "muted" ? "You haven't muted anyone." : "You haven't blocked anyone."}
+      </p>
+    );
+  }
+
+  return (
+    <div className="-mx-4 mt-2">
+      <UserList
+        users={users}
+        label={kind === "muted" ? "Muted accounts" : "Blocked accounts"}
+        renderAction={(u) => (
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={pendingId === u.id}
+            aria-label={`${kind === "muted" ? "Unmute" : "Unblock"} @${u.handler}`}
+            onClick={() => {
+              const onSuccess = () => removeUserFromList(queryClient, listKey, u.id);
+              if (kind === "muted") {
+                muteMutation.mutate({ userId: u.id, handler: u.handler, muting: false }, { onSuccess });
+              } else {
+                blockMutation.mutate({ userId: u.id, handler: u.handler, blocking: false }, { onSuccess });
+              }
+            }}
+          >
+            {kind === "muted" ? "Unmute" : "Unblock"}
+          </Button>
+        )}
+      />
+      {query.hasNextPage && (
+        <div className="flex justify-center py-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            loading={query.isFetchingNextPage}
+            onClick={() => void query.fetchNextPage()}
+          >
+            Show more
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const SafetySection = () => (
   <section aria-labelledby="settings-safety" className={sectionClass}>
     <h2 id="settings-safety" className={sectionTitleClass}>
@@ -257,18 +355,20 @@ const SafetySection = () => (
         <VolumeX size={16} aria-hidden="true" /> Muted accounts
       </h3>
       <p className="mt-1 text-sm text-muted">
-        You won&apos;t see posts or notifications from muted accounts. Mute or unmute someone from the
-        ⋯ menu on their profile.
+        You won&apos;t see posts or notifications from muted accounts, and they aren&apos;t told. Mute
+        someone from the ⋯ menu on their profile.
       </p>
+      <SafetyList kind="muted" />
     </div>
-    <div id="settings-blocked" className="mt-4">
+    <div id="settings-blocked" className="mt-6">
       <h3 className="flex items-center gap-2 text-[15px] font-semibold text-fg">
         <Ban size={16} aria-hidden="true" /> Blocked accounts
       </h3>
       <p className="mt-1 text-sm text-muted">
-        Blocked accounts can&apos;t follow you, message you or see your posts. Block or unblock someone
-        from the ⋯ menu on their profile.
+        Blocked accounts can&apos;t follow you, message you or see your posts. Block someone from the ⋯
+        menu on their profile.
       </p>
+      <SafetyList kind="blocked" />
     </div>
   </section>
 );

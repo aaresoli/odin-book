@@ -38,8 +38,8 @@ const TrendingTopicsList = () => {
             return (
               <li key={tag}>
                 <Link
-                  to={`/tag/${encodeURIComponent(tag)}`}
-                  className="flex items-baseline gap-3 px-4 py-2.5 transition-colors hover:bg-white/[0.04]"
+                  to={`/tag/${encodeURIComponent(tag.toLowerCase())}`}
+                  className="flex items-baseline gap-3 px-4 py-2.5 transition-colors hover:bg-surface"
                 >
                   <span aria-hidden="true" className="w-4 shrink-0 text-right text-2xs tabular-nums text-muted">
                     {index + 1}

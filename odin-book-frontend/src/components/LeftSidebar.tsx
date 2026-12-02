@@ -17,7 +17,8 @@ import {
 import AvatarIcon from "./Avatar";
 import { LogoMark } from "./ui/Logo";
 import useAuth from "../features/auth/context/useAuth";
-import useNotificationsQuery from "../features/notifications/hooks/useNotificationsQuery";
+import { useUnreadCounts, useUnreadDocumentTitle } from "../features/notifications/hooks/useUnreadCounts";
+import { UnreadBadge, unreadLabel } from "../features/notifications/components/UnreadBadge";
 import { useComposer } from "../features/posts/context/ComposerContext";
 import { formatHandle } from "../utils/formatJoinDate";
 import { cn } from "../shared/lib/cn";
@@ -34,13 +35,10 @@ const menuItemClass =
 export default function LeftSidebar({ onOpenShortcuts }: LeftSidebarProps) {
   const { logout, user } = useAuth();
   const { open: openComposer } = useComposer();
-  const { data } = useNotificationsQuery(user?.id ?? "", {
-    refetchOnWindowFocus: true,
-  });
+  const unread = useUnreadCounts();
+  useUnreadDocumentTitle(unread.notifications + unread.messages);
 
   if (!user) return null;
-
-  const hasUnread = data?.allRead === false;
 
   return (
     <header className="sticky top-0 hidden h-[100dvh] w-[88px] shrink-0 flex-col justify-between overflow-y-auto px-3 sm:flex xl:w-[275px] xl:px-4">
@@ -63,8 +61,8 @@ export default function LeftSidebar({ onOpenShortcuts }: LeftSidebarProps) {
         <nav aria-label="Primary" className="mt-1 flex w-full flex-col items-center gap-0.5 xl:items-stretch">
           <SidebarLink to="/home" Icon={Home} label="Home" />
           <SidebarLink to="/explore" Icon={Search} label="Explore" />
-          <SidebarLink to="/notifications" Icon={Bell} label="Notifications" unread={hasUnread} />
-          <SidebarLink to="/messages" Icon={Mail} label="Messages" />
+          <SidebarLink to="/notifications" Icon={Bell} label="Notifications" unread={unread.notifications} />
+          <SidebarLink to="/messages" Icon={Mail} label="Messages" unread={unread.messages} />
           <SidebarLink to="/bookmarks" Icon={Bookmark} label="Bookmarks" />
           <SidebarLink to={`/${user.handler}`} Icon={User} label="Profile" end />
           <SidebarLink to="/settings" Icon={Settings} label="Settings" />
@@ -143,7 +141,8 @@ interface SidebarLinkProps {
   to: string;
   Icon: LucideIcon;
   label: string;
-  unread?: boolean;
+  /** Unread count shown as a badge and spoken after the label. */
+  unread?: number;
   end?: boolean;
 }
 
@@ -163,15 +162,10 @@ const SidebarLink = ({ to, Icon, label, unread, end }: SidebarLinkProps) => (
       <>
         <span className="relative">
           <Icon size={ICON_SIZE} strokeWidth={isActive ? 2.6 : 1.9} aria-hidden="true" />
-          {unread && (
-            <span
-              aria-hidden="true"
-              className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-black"
-            />
-          )}
+          <UnreadBadge count={unread ?? 0} />
         </span>
         <span className="sr-only xl:not-sr-only">{label}</span>
-        {unread && <span className="sr-only">, unread</span>}
+        {Boolean(unread) && <span className="sr-only">{unreadLabel(unread ?? 0)}</span>}
       </>
     )}
   </NavLink>

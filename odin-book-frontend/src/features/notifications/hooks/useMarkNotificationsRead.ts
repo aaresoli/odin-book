@@ -1,54 +1,46 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { authenticatedFetch } from "../../../shared/api/authenticatedFetch";
+import { useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import type { CountResponse, NotificationsResponse, SuccessResponse } from "@shared/types";
 import { queryKeys } from "../../../shared/api/queryKeys";
-import useAuth from "../../auth/context/useAuth";
-import type { PaginatedNotifications } from "../../../shared/types";
+import { markAllNotificationsRead } from "../api/notificationsApi";
 
-interface PreviousData {
-  previousNotifications?: PaginatedNotifications;
-  notificationsKey?: readonly unknown[];
+interface Context {
+  previousCount?: CountResponse;
 }
 
+/**
+ * `POST /api/user/notifications/read-all`: zeroes the badge immediately and marks the cached list
+ * read (the Notifications page keeps its own "new" highlight for the current visit).
+ */
 const useMarkNotificationsRead = () => {
-  const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  return useMutation<unknown, Error, void, PreviousData>({
-    mutationFn: () =>
-      authenticatedFetch("/api/user/notifications", { method: "POST" }),
+  return useMutation<SuccessResponse, Error, void, Context>({
+    mutationFn: markAllNotificationsRead,
     onMutate: async () => {
-      if (!user) return {};
-      const notificationsKey = queryKeys.notifications.summary(user.id);
-      await queryClient.cancelQueries({ queryKey: notificationsKey });
-      const previousNotifications =
-        queryClient.getQueryData<PaginatedNotifications>(notificationsKey);
-      if (previousNotifications) {
-        queryClient.setQueryData<PaginatedNotifications>(notificationsKey, {
-          ...previousNotifications,
-          allRead: true,
-          notifications: previousNotifications.notifications.map(
-            (notification) => ({ ...notification, isRead: true }),
-          ),
-        });
-      }
-      return { previousNotifications, notificationsKey };
+      await queryClient.cancelQueries({ queryKey: queryKeys.notifications.unreadCount });
+      const previousCount = queryClient.getQueryData<CountResponse>(queryKeys.notifications.unreadCount);
+      queryClient.setQueryData<CountResponse>(queryKeys.notifications.unreadCount, { count: 0 });
+      return { previousCount };
+    },
+    onSuccess: () => {
+      queryClient.setQueryData<InfiniteData<NotificationsResponse>>(queryKeys.notifications.list(), (data) =>
+        data
+          ? {
+              ...data,
+              pages: data.pages.map((page) => ({
+                ...page,
+                unreadCount: 0,
+                allRead: true,
+                notifications: page.notifications.map((n) => ({ ...n, isRead: true })),
+              })),
+            }
+          : data,
+      );
     },
     onError: (_error, _variables, context) => {
-      if (context?.previousNotifications && context.notificationsKey) {
-        queryClient.setQueryData(
-          context.notificationsKey,
-          context.previousNotifications,
-        );
+      if (context?.previousCount) {
+        queryClient.setQueryData(queryKeys.notifications.unreadCount, context.previousCount);
       }
-    },
-    onSettled: () => {
-      if (!user) return;
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.notifications.summary(user.id),
-      });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.notifications.list(user.id),
-      });
     },
   });
 };
