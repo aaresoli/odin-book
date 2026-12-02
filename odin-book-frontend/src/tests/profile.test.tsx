@@ -163,10 +163,9 @@ describe("Profile", () => {
     await user.click(await screen.findByRole("menuitem", { name: "Mute @grace" }));
     expect(await screen.findByText("You muted @grace")).toBeInTheDocument();
     await waitFor(() => expect(toast).toHaveBeenCalledWith("Muted @grace", expect.objectContaining({ action: expect.anything() })));
-    const options = vi.mocked(toast).mock.calls.find(([title]) => title === "Muted @grace")?.[1] as {
-      action: { onClick: () => void };
-    };
-    options.action.onClick();
+    const options = vi.mocked(toast).mock.calls.find(([title]) => title === "Muted @grace")?.[1];
+    const action = options?.action as { onClick: () => void } | undefined;
+    action?.onClick();
     await waitFor(() => expect(calls).toEqual(["PUT", "DELETE"]));
     await waitFor(() => expect(screen.queryByText("You muted @grace")).not.toBeInTheDocument());
   });
