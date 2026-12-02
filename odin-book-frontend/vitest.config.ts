@@ -21,7 +21,7 @@ export default defineConfig({
   },
   test: {
     globals: true,
-    environment: "happy-dom",
+    environment: "jsdom",
     setupFiles: ["./src/tests/setup.ts"],
     css: false,
     pool: "threads",
