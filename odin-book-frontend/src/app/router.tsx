@@ -2,6 +2,7 @@ import { lazy, Suspense, type ComponentType } from "react";
 import { createBrowserRouter, createRoutesFromElements, Route } from "react-router-dom";
 import Spinner from "../components/Spinner";
 import RootLayout from "./layouts/RootLayout";
+import { DATA_ROUTER_FUTURE } from "./routerFuture";
 import RouteErrorPage from "./routes/RouteErrorPage";
 
 const Login = lazy(() => import("../pages/Login"));
@@ -71,6 +72,7 @@ const router = createBrowserRouter(
       <Route path="*" element={renderLazy(NotFound)} />
     </Route>,
   ),
+  { future: DATA_ROUTER_FUTURE },
 );
 
 export default router;

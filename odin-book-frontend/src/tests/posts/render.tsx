@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { render } from "@testing-library/react";
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { COMPONENT_ROUTER_FUTURE } from "../../app/routerFuture";
 import { ComposerProvider } from "../../features/posts/context/ComposerContext";
 import GlobalComposer from "../../features/posts/components/GlobalComposer";
 import { createTestQueryClient } from "../utils";
@@ -18,7 +19,7 @@ export const renderPosts = (
 ) => {
   const result = render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[path]}>
+      <MemoryRouter initialEntries={[path]} future={COMPONENT_ROUTER_FUTURE}>
         <ComposerProvider>
           <Routes>
             <Route path={route} element={ui} />

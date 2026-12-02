@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
+import { COMPONENT_ROUTER_FUTURE } from "../app/routerFuture";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import useKeyboardShortcuts, {
   SHORTCUTS_STORAGE_KEY,
@@ -18,7 +19,7 @@ vi.mock("../features/auth/context/useAuth", () => ({
 }));
 
 const wrapper = ({ children }: { children: ReactNode }) => (
-  <MemoryRouter initialEntries={["/home"]}>{children}</MemoryRouter>
+  <MemoryRouter initialEntries={["/home"]} future={COMPONENT_ROUTER_FUTURE}>{children}</MemoryRouter>
 );
 
 const useHarness = () => {
