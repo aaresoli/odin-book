@@ -27,7 +27,7 @@ const apiServer = {
   },
   reuseExistingServer: !isCI,
   timeout: 60_000,
-  stdout: (isCI ? "pipe" : "ignore") as "pipe" | "ignore",
+  stdout: isCI ? ("pipe" as const) : ("ignore" as const),
   stderr: "pipe" as const,
 };
 
