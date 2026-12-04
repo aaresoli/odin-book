@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import * as Tabs from "@radix-ui/react-tabs";
 import {
@@ -19,7 +19,6 @@ import { useUserPosts } from "../features/posts/hooks/usePosts";
 import PostCard from "../features/posts/components/PostCard";
 import VirtualizedPostList from "../components/VirtualizedPostList";
 import ToggleFollowButton from "../components/ToggleFollowButton";
-import EditProfileForm from "../components/EditProfileForm";
 import { FollowsYouBadge } from "../components/UserList";
 import { PostSkeletonLoader, ProfileSkeletonLoader } from "../components/LoadingSkeleton";
 import { Button } from "../components/ui/Button";
@@ -34,6 +33,8 @@ import { useBlockMutation, useMuteMutation } from "../features/social/hooks/useS
 import ProfileActionsMenu from "../features/social/components/ProfileActionsMenu";
 import { isApiError } from "../shared/api/ApiError";
 import { formatHandle, formatJoinDate } from "../utils/formatJoinDate";
+
+const EditProfileForm = lazy(() => import("../components/EditProfileForm"));
 
 export type ProfileTab = "posts" | "replies" | "media" | "likes";
 
@@ -156,7 +157,11 @@ const ProfileView = ({ profile, tab }: { profile: ProfileUser; tab: ProfileTab }
         subtitle={hidden ? formatHandle(profile.handler) : `${compactNumber.format(profile._count.posts)} posts`}
       />
       <ProfileHeader profile={profile} onEdit={() => setEditing(true)} />
-      {isSelf && <EditProfileForm open={editing} onOpenChange={setEditing} />}
+      {isSelf && editing && (
+        <Suspense fallback={null}>
+          <EditProfileForm open={editing} onOpenChange={setEditing} />
+        </Suspense>
+      )}
 
       {blockedBy ? (
         <Notice icon={<Ban size={20} />} title={`@${profile.handler} blocked you`}>

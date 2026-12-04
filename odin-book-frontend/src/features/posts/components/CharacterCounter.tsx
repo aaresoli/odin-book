@@ -1,4 +1,4 @@
-import { MAX_POST_LENGTH } from "@shared/schemas/common";
+import { MAX_POST_LENGTH } from "@shared/limits";
 import { cn } from "../../../shared/lib/cn";
 
 /** Characters left before the warning colour and the live announcement kick in. */

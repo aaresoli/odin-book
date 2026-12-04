@@ -13,7 +13,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { FileText, ImageIcon, Smile, X } from "lucide-react";
 import type { Post } from "@shared/types";
-import { MAX_ALT_LENGTH, MAX_POST_LENGTH, MAX_POST_MEDIA } from "@shared/schemas/common";
+import { MAX_ALT_LENGTH, MAX_POST_LENGTH, MAX_POST_MEDIA } from "@shared/limits";
 import GifIcon from "../../../components/GifIcon";
 import { Button } from "../../../components/ui/Button";
 import { IconButton } from "../../../components/ui/IconButton";

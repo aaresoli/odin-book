@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from "react";
-import { MAX_REPORT_REASON_LENGTH } from "@shared/schemas/common";
+import { MAX_REPORT_REASON_LENGTH } from "@shared/limits";
 import { Modal } from "../../../components/ui/Modal";
 import { Button } from "../../../components/ui/Button";
 import { useReportUserMutation } from "../hooks/useSafetyMutation";

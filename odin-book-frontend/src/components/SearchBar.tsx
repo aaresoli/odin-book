@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type FocusEvent, type FormEvent } from "react";
 import { Search, X } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { MAX_SEARCH_QUERY_LENGTH, MIN_SEARCH_QUERY_LENGTH } from "@shared/schemas/common";
+import { MAX_SEARCH_QUERY_LENGTH, MIN_SEARCH_QUERY_LENGTH } from "@shared/limits";
 import { useUserSearchQuery } from "../features/social/hooks/useUsersQuery";
 import UserAvatar from "../features/social/components/UserAvatar";
 import useDebouncedValue from "../hooks/useDebouncedValue";
