@@ -68,6 +68,59 @@ describe("MessageThread", () => {
     expect(screen.getByText(/This is the start of your conversation/)).toBeInTheDocument();
   });
 
+  it("merges complete live messages into a paginated thread without reloading its pages", async () => {
+    let finishOlderPage = () => {};
+    const olderPageGate = new Promise<void>((resolve) => {
+      finishOlderPage = resolve;
+    });
+    const older = makeMessage({ id: "m1", content: "older message" });
+    const recent = makeMessage({ id: "m2", content: "recent message" });
+    const duringPagination = makeMessage({ id: "m3", content: "during pagination" });
+    const afterPagination = makeMessage({ id: "m4", content: "after pagination" });
+    const idOnly = makeMessage({ id: "m5", content: "missing from the event" });
+    let newest = [recent];
+    const getPage = vi.fn(async (cursor: string | null): Promise<MessagesResponse> => {
+      if (!cursor) return { messages: newest, nextCursor: "older" };
+      await olderPageGate;
+      return { messages: [older], nextCursor: null };
+    });
+    server.use(
+      http.get(apiPath(`/api/messages/${partner.id}`), async ({ request }) =>
+        HttpResponse.json(await getPage(new URL(request.url).searchParams.get("cursor"))),
+      ),
+    );
+
+    const user = userEvent.setup();
+    renderThread();
+    await screen.findByText("recent message");
+    await waitFor(() => expect(FakeEventSource.latest()).toBeDefined());
+    const stream = FakeEventSource.latest()!;
+    act(() => stream.connect(regularUser.id));
+    await user.click(screen.getByRole("button", { name: "Load older messages" }));
+    await waitFor(() => expect(getPage).toHaveBeenCalledWith("older"));
+
+    act(() => {
+      stream.emit("message", { fromUserId: partner.id, messageId: duringPagination.id, message: duringPagination });
+      finishOlderPage();
+    });
+    await within(log()).findByText(duringPagination.content);
+    act(() => {
+      stream.emit("message", { fromUserId: partner.id, messageId: afterPagination.id, message: afterPagination });
+      stream.emit("message", { fromUserId: partner.id, messageId: older.id, message: older });
+    });
+    const textOrder = () =>
+      within(log())
+        .getAllByText(/^(older message|recent message|during pagination|after pagination)$/)
+        .map((node) => node.textContent);
+    expect(textOrder()).toEqual([older.content, recent.content, duringPagination.content, afterPagination.content]);
+    expect(getPage.mock.calls).toEqual([[null], ["older"]]);
+
+    newest = [recent, duringPagination, afterPagination, idOnly];
+    act(() => stream.emit("message", { fromUserId: partner.id, messageId: idOnly.id }));
+    await within(log()).findByText(idOnly.content);
+    expect(getPage.mock.calls).toEqual([[null], ["older"], [null], ["older"]]);
+  });
+
   it("marks the thread read only when it has unread incoming messages", async () => {
     let reads = 0;
     server.use(
