@@ -5,13 +5,23 @@ import react from "@vitejs/plugin-react";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-export default defineConfig({
+// Keep React for development and unit tests, and use the smaller compatible runtime in builds.
+const preactCompat = [
+  { find: /^react-dom\/client$/, replacement: "preact/compat/client" },
+  { find: /^react-dom$/, replacement: "preact/compat" },
+  { find: /^react\/jsx-runtime$/, replacement: "preact/compat/jsx-runtime" },
+  { find: /^react\/jsx-dev-runtime$/, replacement: "preact/compat/jsx-dev-runtime" },
+  { find: /^react$/, replacement: "preact/compat" },
+];
+
+export default defineConfig(({ command }) => ({
   plugins: [react()],
   resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
-      "@shared": path.resolve(__dirname, "../shared"),
-    },
+    alias: [
+      ...(command === "build" && process.env.SPA_RUNTIME !== "react" ? preactCompat : []),
+      { find: "@", replacement: path.resolve(__dirname, "./src") },
+      { find: "@shared", replacement: path.resolve(__dirname, "../shared") },
+    ],
     // `../shared` has no node_modules: resolve its bare imports (zod) from this app.
     dedupe: ["zod"],
   },
@@ -23,7 +33,11 @@ export default defineConfig({
         // Sentry), so first paint downloads only what the route needs.
         manualChunks(id) {
           if (!id.includes("node_modules")) return undefined;
-          if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|@remix-run\/router)\//.test(id)) {
+          if (
+            /node_modules\/(react|react-dom|scheduler|preact|react-router|react-router-dom|@remix-run\/router)\//.test(
+              id,
+            )
+          ) {
             return "react-vendor";
           }
           if (/node_modules\/(@emoji-mart|emoji-mart)\//.test(id)) return "emoji";
@@ -33,4 +47,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));
