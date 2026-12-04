@@ -57,4 +57,6 @@ Request and response types come from `../shared` (`@shared/types`, `@shared/sche
 
 ## Deploying
 
+Production builds use Preact compatibility to reduce the shipped JavaScript. To compare with React, run `SPA_RUNTIME=react npm run build`.
+
 Vercel (`vercel.json`: SPA rewrites, caching and security headers incl. CSP) or the nginx image (`Dockerfile`, `nginx/`). The CSP's `connect-src` must include your API origin. See [docs/deployment.md](../docs/deployment.md).
