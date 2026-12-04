@@ -9,7 +9,7 @@ import type {
   TrendingTopic,
   UserPostsResponse,
 } from "@shared/types";
-import { MIN_SEARCH_QUERY_LENGTH } from "@shared/schemas/common";
+import { MIN_SEARCH_QUERY_LENGTH } from "@shared/limits";
 import * as postsApi from "../api/postsApi";
 import { normalizeTag, queryKeys } from "../../../shared/api/queryKeys";
 

@@ -1,6 +1,6 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { ProfileUser, UserListResponse, UsersResponse } from "@shared/types";
-import { MIN_SEARCH_QUERY_LENGTH } from "@shared/schemas/common";
+import { MIN_SEARCH_QUERY_LENGTH } from "@shared/limits";
 import { queryKeys, type InteractorKind } from "../../../shared/api/queryKeys";
 import * as usersApi from "../api/usersApi";
 

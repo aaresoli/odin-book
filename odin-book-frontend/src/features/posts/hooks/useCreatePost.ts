@@ -2,8 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSessionMutation } from "../../../shared/api/useSessionMutation";
 import type { CreatePostInput, Post } from "@shared/types";
-import { createPostSchema } from "@shared/schemas/posts";
-import { extractHashtags } from "@shared/schemas/common";
+import { extractHashtags } from "@shared/limits";
 import * as postsApi from "../api/postsApi";
 import { ApiError } from "../../../shared/api/ApiError";
 import { queryKeys } from "../../../shared/api/queryKeys";
@@ -103,6 +102,7 @@ export const useCreatePost = ({ onProgress }: Options = {}) => {
           : undefined,
       };
 
+      const { createPostSchema } = await import("@shared/schemas/posts");
       const parsed = createPostSchema.safeParse(body);
       if (!parsed.success) {
         throw new ApiError({
