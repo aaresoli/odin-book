@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useSessionMutation } from "../../../shared/api/useSessionMutation";
 import { toast } from "sonner";
 import type { Post } from "@shared/types";
-import { extractHashtags } from "@shared/schemas/common";
+import { extractHashtags } from "@shared/limits";
 import * as postsApi from "../api/postsApi";
 import type { InteractionKind, InteractionState } from "../api/postsApi";
 import { queryKeys } from "../../../shared/api/queryKeys";

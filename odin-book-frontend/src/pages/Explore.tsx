@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Hash, Search, SearchX, X } from "lucide-react";
-import { MAX_SEARCH_QUERY_LENGTH, MIN_SEARCH_QUERY_LENGTH } from "@shared/schemas/common";
+import { MAX_SEARCH_QUERY_LENGTH, MIN_SEARCH_QUERY_LENGTH } from "@shared/limits";
 import type { FeedItem, Post } from "@shared/types";
 import { usePostSearch, useTrendingTopics } from "../features/posts/hooks/usePosts";
 import useTitle from "../hooks/useTitle";
