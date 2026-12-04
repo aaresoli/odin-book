@@ -1,6 +1,6 @@
 import AvatarIcon from "../../../components/Avatar";
 import { cn } from "../../../shared/lib/cn";
-import { cloudinaryUrl } from "../lib/media";
+import { avatarSources } from "../../../shared/lib/imageSources";
 
 interface UserAvatarProps {
   user: { username: string; avatar: string | null };
@@ -12,7 +12,7 @@ interface UserAvatarProps {
 const UserAvatar = ({ user, size = 40, className }: UserAvatarProps) =>
   user.avatar ? (
     <img
-      src={cloudinaryUrl(user.avatar, size * 2)}
+      {...avatarSources(user.avatar, size)}
       alt=""
       width={size}
       height={size}
