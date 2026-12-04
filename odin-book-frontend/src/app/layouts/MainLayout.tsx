@@ -1,7 +1,5 @@
-import { Suspense } from "react";
+import { lazy, Suspense } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import LeftSidebar from "../../components/LeftSidebar";
-import RightSidebar from "../../components/RightSidebar";
 import MobileNav from "../../components/MobileNav";
 import ShortcutsHelp from "../../components/ShortcutsHelp";
 import Spinner from "../../components/Spinner";
@@ -9,6 +7,9 @@ import { LogoMark } from "../../components/ui/Logo";
 import useKeyboardShortcuts from "../../hooks/useKeyboardShortcuts";
 import GlobalComposer from "../../features/posts/components/GlobalComposer";
 import { RIGHT_SIDEBAR_UP, SM_UP, useMediaQuery } from "../../hooks/useMediaQuery";
+
+const LeftSidebar = lazy(() => import("../../components/LeftSidebar"));
+const RightSidebar = lazy(() => import("../../components/RightSidebar"));
 
 /**
  * App shell: skip link → [banner: LeftSidebar] [main#content] [aside: RightSidebar].
@@ -37,7 +38,11 @@ export default function MainLayout() {
         Skip to content
       </a>
       <div className="mx-auto flex min-h-[100dvh] w-full max-w-[1280px] justify-center bg-black text-fg">
-        {smUp && <LeftSidebar onOpenShortcuts={openHelp} />}
+        {smUp && (
+          <Suspense fallback={<div aria-hidden="true" className="w-[88px] shrink-0 xl:w-[275px]" />}>
+            <LeftSidebar onOpenShortcuts={openHelp} />
+          </Suspense>
+        )}
         <main
           id="content"
           tabIndex={-1}
@@ -53,7 +58,11 @@ export default function MainLayout() {
             <Outlet />
           </Suspense>
         </main>
-        {showRightSidebar && <RightSidebar />}
+        {showRightSidebar && (
+          <Suspense fallback={<div aria-hidden="true" className="w-[300px] shrink-0 xl:w-[350px]" />}>
+            <RightSidebar />
+          </Suspense>
+        )}
       </div>
       {!smUp && <MobileNav onOpenShortcuts={openHelp} />}
       <GlobalComposer />
