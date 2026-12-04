@@ -28,6 +28,7 @@ import { IconButton } from "../components/ui/IconButton";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorState } from "../components/ui/ErrorState";
 import AvatarIcon from "../components/Avatar";
+import { imageSources, profileAvatarWidths, profileBannerWidths } from "../shared/lib/imageSources";
 import useAuth from "../features/auth/context/useAuth";
 import { useProfileQuery } from "../features/social/hooks/useUsersQuery";
 import { useBlockMutation, useMuteMutation } from "../features/social/hooks/useSafetyMutation";
@@ -232,7 +233,12 @@ const ProfileHeader = ({ profile, onEdit }: { profile: ProfileUser; onEdit: () =
     <section aria-label="Profile" className="border-b border-border pb-4">
       <div className="aspect-[3/1] bg-surface-raised">
         {profile.banner && !hidden && (
-          <img src={profile.banner} alt="" decoding="async" className="h-full w-full object-cover" />
+          <img
+            {...imageSources(profile.banner, profileBannerWidths, "(min-width: 640px) 600px, 100vw")}
+            alt=""
+            decoding="async"
+            className="h-full w-full object-cover"
+          />
         )}
       </div>
       <div className="px-4">
@@ -240,7 +246,11 @@ const ProfileHeader = ({ profile, onEdit }: { profile: ProfileUser; onEdit: () =
           <div className="-mt-[12%] h-20 w-20 shrink-0 overflow-hidden rounded-full border-4 border-black bg-black min-[420px]:h-28 min-[420px]:w-28 sm:h-[134px] sm:w-[134px]">
             {profile.avatar && !hidden ? (
               <img
-                src={profile.avatar}
+                {...imageSources(
+                  profile.avatar,
+                  profileAvatarWidths,
+                  "(min-width: 640px) 126px, (min-width: 420px) 104px, 72px",
+                )}
                 alt={`${profile.username}'s avatar`}
                 decoding="async"
                 className="h-full w-full object-cover"

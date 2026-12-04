@@ -23,6 +23,7 @@ import { unreadLabel } from "../features/notifications/unreadLabel";
 import { useComposer } from "../features/posts/context/ComposerContext";
 import { formatHandle } from "../utils/formatJoinDate";
 import { cn } from "../shared/lib/cn";
+import { avatarSources } from "../shared/lib/imageSources";
 
 const ICON_SIZE = 26;
 
@@ -91,7 +92,7 @@ export default function LeftSidebar({ onOpenShortcuts }: LeftSidebarProps) {
         >
           {user.avatar ? (
             <img
-              src={user.avatar}
+              {...avatarSources(user.avatar, 40)}
               alt=""
               loading="lazy"
               decoding="async"
