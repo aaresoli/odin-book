@@ -10,13 +10,22 @@ export const flattenThread = (data: ThreadData | undefined): Message[] =>
   data ? [...data.pages].reverse().flatMap((page) => page.messages) : [];
 
 /** Appends `message` to the newest page unless it's already cached (idempotent). */
-export const appendMessage = (queryClient: QueryClient, partnerId: string, message: Message): void => {
-  queryClient.setQueryData<ThreadData>(queryKeys.messages.thread(partnerId), (data) => {
-    if (!data) return data;
-    if (data.pages.some((page) => page.messages.some((m) => m.id === message.id))) return data;
-    const [newest, ...older] = data.pages;
-    return { ...data, pages: [{ ...newest, messages: [...newest.messages, message] }, ...older] };
-  });
+export const appendMessage = (
+  queryClient: QueryClient,
+  partnerId: string,
+  message: Message,
+  updatedAt?: number,
+): void => {
+  queryClient.setQueryData<ThreadData>(
+    queryKeys.messages.thread(partnerId),
+    (data) => {
+      if (!data?.pages.length) return data;
+      if (data.pages.some((page) => page.messages.some((m) => m.id === message.id))) return data;
+      const [newest, ...older] = data.pages;
+      return { ...data, pages: [{ ...newest, messages: [...newest.messages, message] }, ...older] };
+    },
+    { updatedAt },
+  );
 };
 
 /** Marks messages in a thread read: `fromId`'s messages (they were read by the other side). */
