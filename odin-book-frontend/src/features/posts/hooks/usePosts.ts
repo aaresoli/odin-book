@@ -1,16 +1,8 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import type {
-  FeedResponse,
-  HashtagPostsResponse,
-  Post,
-  PostListResponse,
-  ProfileTab,
-  RepliesResponse,
-  TrendingTopic,
-  UserPostsResponse,
-} from "@shared/types";
+import type { HashtagPostsResponse, PostListResponse, ProfileTab, TrendingTopic } from "@shared/types";
 import { MIN_SEARCH_QUERY_LENGTH } from "@shared/limits";
 import * as postsApi from "../api/postsApi";
+import { feedQuery, postQuery, repliesQuery, userPostsQuery } from "../api/postQueries";
 import { normalizeTag, queryKeys } from "../../../shared/api/queryKeys";
 
 /**
@@ -22,34 +14,13 @@ type Page = { nextCursor: string | null };
 const getNextPageParam = (lastPage: Page) => lastPage.nextCursor ?? undefined;
 const initialPageParam = undefined as string | undefined;
 
-export const usePostsFeed = (feedType: postsApi.HomeFeedType = "for-you") =>
-  useInfiniteQuery({
-    queryKey: queryKeys.posts.feed(feedType),
-    queryFn: ({ pageParam, signal }): Promise<FeedResponse> =>
-      postsApi.fetchFeed({ feedType, cursor: pageParam, signal }),
-    getNextPageParam,
-    initialPageParam,
-  });
+export const usePostsFeed = (feedType: postsApi.HomeFeedType = "for-you") => useInfiniteQuery(feedQuery(feedType));
 
 export const usePostReplies = (postId: string, { enabled = true }: { enabled?: boolean } = {}) =>
-  useInfiniteQuery({
-    queryKey: queryKeys.posts.replies(postId),
-    queryFn: ({ pageParam, signal }): Promise<RepliesResponse> =>
-      postsApi.fetchReplies({ postId, cursor: pageParam, signal }),
-    getNextPageParam,
-    initialPageParam,
-    enabled: Boolean(postId) && enabled,
-  });
+  useInfiniteQuery({ ...repliesQuery(postId), enabled: Boolean(postId) && enabled });
 
 export const useUserPosts = (handler: string, tab: ProfileTab = "posts") =>
-  useInfiniteQuery({
-    queryKey: queryKeys.posts.user(handler, tab),
-    queryFn: ({ pageParam, signal }): Promise<UserPostsResponse> =>
-      postsApi.fetchUserPosts({ handle: handler, tab, cursor: pageParam, signal }),
-    getNextPageParam,
-    initialPageParam,
-    enabled: Boolean(handler),
-  });
+  useInfiniteQuery({ ...userPostsQuery(handler, tab), enabled: Boolean(handler) });
 
 export const useHashtagPosts = (tag: string) => {
   const normalized = normalizeTag(tag);
@@ -87,11 +58,7 @@ export const usePostSearch = (query = "") => {
 };
 
 export const usePostById = (postId: string, { enabled = true }: { enabled?: boolean } = {}) =>
-  useQuery({
-    queryKey: queryKeys.posts.detail(postId),
-    queryFn: ({ signal }): Promise<Post> => postsApi.fetchPost(postId, signal),
-    enabled: Boolean(postId) && enabled,
-  });
+  useQuery({ ...postQuery(postId), enabled: Boolean(postId) && enabled });
 
 /** Trending hashtags (`tag` is bare and lowercase; add "#" when rendering). */
 export const useTrendingTopics = () =>

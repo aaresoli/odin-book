@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Flag, Link2, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import type { Post } from "@shared/types";
 import { IconButton } from "../../../components/ui/IconButton";
+import { LazyMenu } from "../../../components/ui/LazyMenu";
 import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
 import { useDeletePost } from "../hooks/usePostMutations";
 import EditPostDialog from "./EditPostDialog";
@@ -37,8 +37,10 @@ const PostMenu = ({ post, isOwn, onDeleted }: PostMenuProps) => {
 
   return (
     <>
-      <DropdownMenu.Root modal={false}>
-        <DropdownMenu.Trigger asChild>
+      <LazyMenu
+        modal={false}
+        contentProps={{ align: "end", sideOffset: 4, className: menuContentClass, loop: true }}
+        trigger={
           <IconButton
             ref={triggerRef}
             label="More options"
@@ -46,9 +48,10 @@ const PostMenu = ({ post, isOwn, onDeleted }: PostMenuProps) => {
             size="sm"
             className="text-muted hover:bg-accent-soft hover:text-accent data-[state=open]:bg-accent-soft data-[state=open]:text-accent"
           />
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Portal>
-          <DropdownMenu.Content align="end" sideOffset={4} className={menuContentClass} loop>
+        }
+      >
+        {(DropdownMenu) => (
+          <>
             {isOwn ? (
               <>
                 <DropdownMenu.Item className={menuItemClass} onSelect={() => setDialog("edit")}>
@@ -70,9 +73,9 @@ const PostMenu = ({ post, isOwn, onDeleted }: PostMenuProps) => {
               <Link2 size={18} aria-hidden="true" />
               Copy link
             </DropdownMenu.Item>
-          </DropdownMenu.Content>
-        </DropdownMenu.Portal>
-      </DropdownMenu.Root>
+          </>
+        )}
+      </LazyMenu>
 
       {dialog === "edit" && <EditPostDialog post={post} open onOpenChange={close} returnFocusRef={triggerRef} />}
       {dialog === "report" && (

@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSessionMutation } from "../../../shared/api/useSessionMutation";
-import { toast } from "sonner";
+import { toast } from "@/shared/lib/toast";
 import type { Post } from "@shared/types";
 import { extractHashtags } from "@shared/limits";
 import * as postsApi from "../api/postsApi";

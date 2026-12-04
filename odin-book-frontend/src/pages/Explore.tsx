@@ -8,7 +8,7 @@ import useTitle from "../hooks/useTitle";
 import useDebouncedValue from "../hooks/useDebouncedValue";
 import PostCard from "../features/posts/components/PostCard";
 import UserList from "../components/UserList";
-import VirtualizedPostList from "../components/VirtualizedPostList";
+import InfiniteList from "../components/InfiniteList";
 import { PostSkeletonLoader } from "../components/LoadingSkeleton";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorState } from "../components/ui/ErrorState";
@@ -161,7 +161,7 @@ const SearchResults = ({ query }: { query: string }) => {
         ) : postList.length === 0 ? (
           <p className="px-4 pb-6 text-[15px] text-muted">No posts match &quot;{query}&quot;.</p>
         ) : (
-          <VirtualizedPostList
+          <InfiniteList
             items={postList}
             renderItem={renderPost}
             hasNextPage={posts.hasNextPage}

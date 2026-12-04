@@ -10,7 +10,7 @@ import { renderWithProviders } from "./utils";
 import { server } from "./mocks/server";
 import { apiPath, demoUser, regularUser, TOKEN_KEY } from "./mocks/fixtures";
 
-vi.mock("sonner", () => ({
+vi.mock("@/shared/lib/toast", () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }),
 }));
 

@@ -13,7 +13,7 @@ import { server } from "./mocks/server";
 import { apiPath, regularUser, TOKEN_KEY } from "./mocks/fixtures";
 import { makeListUser, makeProfile, otherUser } from "./mocks/socialHandlers";
 
-vi.mock("sonner", () => ({
+vi.mock("@/shared/lib/toast", () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }),
 }));
 

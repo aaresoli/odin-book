@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Camera, ImageOff, Info, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/shared/lib/toast";
 import type { AuthUser } from "@shared/types";
-import { MAX_ABOUT_LENGTH, MAX_USERNAME_LENGTH, updateProfileSchema } from "@shared/schemas/users";
+import { MAX_ABOUT_LENGTH, MAX_USERNAME_LENGTH } from "@shared/limits";
+import { updateProfileSchema } from "@shared/schemas/users";
 import StyledFormInput from "./StyledFormInput";
 import AvatarIcon from "./Avatar";
 import { imageSources, profileAvatarWidths, profileBannerWidths } from "../shared/lib/imageSources";

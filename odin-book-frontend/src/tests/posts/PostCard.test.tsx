@@ -16,7 +16,7 @@ vi.mock("../../features/auth/context/useAuth", () => ({
 }));
 
 const toastError = vi.hoisted(() => vi.fn());
-vi.mock("sonner", () => ({
+vi.mock("@/shared/lib/toast", () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: toastError }),
 }));
 

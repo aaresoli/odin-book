@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/shared/lib/toast";
 import type { AuthUser } from "@shared/types";
 import AuthContext, {
   type AuthContextValue,
@@ -219,7 +219,10 @@ export const AuthProvider = ({ children, sessionRetryDelayMs }: AuthProviderProp
   else if (meQuery.isError && !isUnauthorizedError(meQuery.error)) status = "unreachable";
   else status = "initializing";
 
-  const checkingSession = Boolean(token) && meQuery.isFetching;
+  // Only meaningful while there is no user (the retry button on the "can't reach" screen):
+  // background refreshes of a signed-in session must not change the context value, or every
+  // `useAuth` consumer (each post card) re-renders twice per refresh.
+  const checkingSession = Boolean(token) && !user && meQuery.isFetching;
 
   const value = useMemo<AuthContextValue>(
     () => ({

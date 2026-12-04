@@ -4,6 +4,23 @@ import "./styles/fonts.css";
 import App from "./App";
 import "./index.css";
 import AppProviders from "./app/providers";
+import { installIntentPrefetch } from "./app/intentPrefetch";
+import { appQueryClient } from "./app/queryClient";
+import { fetchMe } from "./features/auth/api/authApi";
+import { queryKeys } from "./shared/api/queryKeys";
+import { getToken } from "./shared/api/tokenStorage";
+
+const startupToken = getToken();
+if (startupToken) {
+  // The signed-in landing page is /home. Replace the URL before the router mounts so it can
+  // render Home as soon as auth is ready. MainLayout handles later visits to /.
+  if (window.location.pathname === "/") window.history.replaceState(window.history.state, "", "/home");
+
+  // Begin the session check in parallel with the first render. AuthProvider adopts it.
+  void appQueryClient()
+    .prefetchQuery({ queryKey: queryKeys.auth.me, queryFn: ({ signal }) => fetchMe(signal) })
+    .catch(() => undefined);
+}
 
 // Sentry is loaded lazily after first paint so it never sits on the critical
 // path (and is not downloaded at all when no DSN is configured).
@@ -24,6 +41,8 @@ if (sentryDsn) {
     setTimeout(initSentry, 1500);
   }
 }
+
+installIntentPrefetch();
 
 const container = document.getElementById("root");
 if (!container) throw new Error("Missing #root element");

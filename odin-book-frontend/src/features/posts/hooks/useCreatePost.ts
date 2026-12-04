@@ -102,6 +102,7 @@ export const useCreatePost = ({ onProgress }: Options = {}) => {
           : undefined,
       };
 
+      // Loaded on submit: keeps the validation library out of the first page load.
       const { createPostSchema } = await import("@shared/schemas/posts");
       const parsed = createPostSchema.safeParse(body);
       if (!parsed.success) {

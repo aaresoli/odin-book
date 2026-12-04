@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import * as Tabs from "@radix-ui/react-tabs";
+import * as Tabs from "../components/ui/Tabs";
 import { AtSign, Bell, CheckCheck } from "lucide-react";
 import type { NotificationType } from "@shared/types";
 import useTitle from "../hooks/useTitle";
@@ -9,6 +9,8 @@ import InfiniteScrollLoader from "../components/InfiniteScrollLoader";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorState } from "../components/ui/ErrorState";
 import { IconButton } from "../components/ui/IconButton";
+import { TabPanel } from "../components/ui/TabPanel";
+import { tabTriggerProps } from "../components/ui/tabIds";
 import { Skeleton } from "../components/ui/Skeleton";
 import { useInfiniteNotificationsQuery } from "../features/notifications/hooks/useNotificationsQuery";
 import useMarkNotificationsRead from "../features/notifications/hooks/useMarkNotificationsRead";
@@ -45,6 +47,7 @@ const NotificationsSkeleton = () => (
 
 export default function Notifications() {
   useTitle("Notifications");
+  const tabsId = useId();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab: NotificationTab = searchParams.get("tab") === "mentions" ? "mentions" : "all";
   const query = useInfiniteNotificationsQuery();
@@ -149,6 +152,7 @@ export default function Notifications() {
               <Tabs.Trigger
                 key={id}
                 value={id}
+                {...tabTriggerProps(tabsId, id)}
                 className="group relative flex h-[53px] flex-1 items-center justify-center text-[15px] font-medium text-muted transition-colors hover:bg-surface data-[state=active]:font-bold data-[state=active]:text-fg"
               >
                 {label}
@@ -160,9 +164,9 @@ export default function Notifications() {
             ))}
           </Tabs.List>
         </div>
-        <Tabs.Content value={tab} className="outline-none" tabIndex={-1}>
+        <TabPanel base={tabsId} value={tab} className="outline-none" tabIndex={-1}>
           {body}
-        </Tabs.Content>
+        </TabPanel>
       </Tabs.Root>
     </div>
   );

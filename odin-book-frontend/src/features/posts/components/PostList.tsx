@@ -1,6 +1,6 @@
 import { useCallback, useMemo, type ReactNode } from "react";
 import type { FeedItem, Post } from "@shared/types";
-import VirtualizedPostList from "../../../components/VirtualizedPostList";
+import InfiniteList from "../../../components/InfiniteList";
 import { PostSkeletonLoader } from "../../../components/LoadingSkeleton";
 import { ErrorState } from "../../../components/ui/ErrorState";
 import { getErrorMessage, isApiError } from "../../../shared/api/ApiError";
@@ -23,16 +23,18 @@ interface PostListProps {
   query: PostsQueryLike;
   /** Shown when the list loaded and is empty (never together with an error, UX-15). */
   empty: ReactNode;
+  /** Number of rows to mount alongside the rest of the page on its first render. */
+  firstCommitRows?: number;
   endText?: string;
   errorTitle?: string;
 }
 
 /**
  * A post list with honest states (FE-08): skeleton while loading, `ErrorState` + Retry when the
- * first load fails, `empty` when there's nothing, otherwise the virtualized list keyed by
+ * first load fails, `empty` when there's nothing, otherwise the list keyed by
  * `feedItemId`/`id` (FE-21). A failed *background* refetch keeps the list (the query client toasts).
  */
-const PostList = ({ query, empty, endText, errorTitle = "Couldn't load posts." }: PostListProps) => {
+const PostList = ({ query, empty, firstCommitRows, endText, errorTitle = "Couldn't load posts." }: PostListProps) => {
   const posts = useMemo(() => query.data?.pages.flatMap((page) => page.posts) ?? [], [query.data]);
   const renderPost = useCallback((post: Post | FeedItem) => <PostCard post={post} />, []);
   const { fetchNextPage } = query;
@@ -55,8 +57,9 @@ const PostList = ({ query, empty, endText, errorTitle = "Couldn't load posts." }
   }
 
   return (
-    <VirtualizedPostList
+    <InfiniteList
       items={posts}
+      firstCommitRows={firstCommitRows}
       renderItem={renderPost}
       hasNextPage={query.hasNextPage}
       isFetchingNextPage={query.isFetchingNextPage}

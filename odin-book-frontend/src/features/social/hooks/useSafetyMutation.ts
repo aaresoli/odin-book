@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useSessionMutation } from "../../../shared/api/useSessionMutation";
-import { toast } from "sonner";
+import { toast } from "@/shared/lib/toast";
 import type { BlockStateResponse, MuteStateResponse, SuccessResponse } from "@shared/types";
 import { getErrorMessage } from "../../../shared/api/ApiError";
 import { queryKeys } from "../../../shared/api/queryKeys";

@@ -3,6 +3,8 @@ import { afterAll, afterEach, beforeAll } from "vitest";
 import { cleanup } from "@testing-library/react";
 import { server } from "./mocks/server";
 import { FakeEventSource } from "./mocks/eventSource";
+import { loadMenu } from "../components/ui/lazyMenuLoader";
+import { accountDrawerModule, modalModule } from "../components/ui/lazyModules";
 
 // Every request a test makes must be mocked explicitly (MSW handlers or `server.use`).
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
@@ -54,3 +56,7 @@ if (typeof window !== "undefined") {
       }) as MediaQueryList;
   }
 }
+
+// Menus load Radix on idle in the app (`LazyMenu`); load it up front so tests see the same
+// ready state a user does after the first idle period.
+await Promise.all([loadMenu(), modalModule.load(), accountDrawerModule.load()]);

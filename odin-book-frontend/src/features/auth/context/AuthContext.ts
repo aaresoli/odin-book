@@ -35,7 +35,7 @@ export interface AuthContextValue {
   status: SessionStatus;
   /** True only while the first session check runs. Profile refreshes never set it (FE-09). */
   loading: boolean;
-  /** True while the session check (or a retry of it) is in flight. */
+  /** True while a session check (or a retry of it) is in flight and there is no user yet. */
   checkingSession: boolean;
   /** Set when `status === "unreachable"`. */
   sessionError: ApiError | null;
