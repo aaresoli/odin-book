@@ -24,6 +24,7 @@ import { unreadLabel } from "../features/notifications/unreadLabel";
 import { useComposer } from "../features/posts/context/ComposerContext";
 import { formatHandle } from "../utils/formatJoinDate";
 import { cn } from "../shared/lib/cn";
+import { avatarSources } from "../shared/lib/imageSources";
 
 interface TabProps {
   Icon: LucideIcon;
@@ -121,7 +122,7 @@ export const AccountDrawer = ({
   const avatar = (size: number) =>
     user.avatar ? (
       <img
-        src={user.avatar}
+        {...avatarSources(user.avatar, size)}
         alt=""
         decoding="async"
         className="shrink-0 rounded-full object-cover"
