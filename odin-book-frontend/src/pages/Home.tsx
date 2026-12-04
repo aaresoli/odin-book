@@ -1,4 +1,5 @@
-import * as Tabs from "@radix-ui/react-tabs";
+import * as Tabs from "../components/ui/Tabs";
+import { useId } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Sparkles, Users } from "lucide-react";
 import useTitle from "../hooks/useTitle";
@@ -8,6 +9,8 @@ import CreatePost from "../features/posts/components/CreatePost";
 import PostList from "../features/posts/components/PostList";
 import { EmptyState } from "../components/ui/EmptyState";
 import { VisuallyHidden } from "../components/ui/VisuallyHidden";
+import { TabPanel } from "../components/ui/TabPanel";
+import { tabTriggerProps } from "../components/ui/tabIds";
 import { buttonClasses } from "../components/ui/buttonClasses";
 
 const FEEDS: { value: HomeFeedType; label: string }[] = [
@@ -44,6 +47,7 @@ const Feed = ({ feedType }: { feedType: HomeFeedType }) => {
 /** Home: the composer plus the "For you" / "Following" timelines (UX-22: real tabs, in the URL). */
 export default function Home() {
   const [params, setParams] = useSearchParams();
+  const tabsId = useId();
   const feedType: HomeFeedType = params.get("feed") === "following" ? "following" : "for-you";
   useTitle("Home");
 
@@ -62,6 +66,7 @@ export default function Home() {
             <Tabs.Trigger
               key={value}
               value={value}
+              {...tabTriggerProps(tabsId, value)}
               className="group relative flex items-center justify-center text-[15px] font-medium text-muted transition-colors hover:bg-white/[0.04] data-[state=active]:font-bold data-[state=active]:text-fg"
             >
               {label}
@@ -73,15 +78,14 @@ export default function Home() {
           ))}
         </Tabs.List>
         <CreatePost />
-        {FEEDS.map(({ value }) => (
-          <Tabs.Content
-            key={value}
-            value={value}
-            className="outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
-          >
-            <Feed feedType={value} />
-          </Tabs.Content>
-        ))}
+        <TabPanel
+          key={feedType}
+          base={tabsId}
+          value={feedType}
+          className="outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+        >
+          <Feed feedType={feedType} />
+        </TabPanel>
       </Tabs.Root>
     </div>
   );

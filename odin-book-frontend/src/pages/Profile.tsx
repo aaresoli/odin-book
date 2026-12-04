@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
-import * as Tabs from "@radix-ui/react-tabs";
+import * as Tabs from "../components/ui/Tabs";
 import {
   ArrowLeft,
   Ban,
@@ -17,23 +18,30 @@ import type { FeedItem, Post, ProfileUser } from "@shared/types";
 import useTitle from "../hooks/useTitle";
 import { useUserPosts } from "../features/posts/hooks/usePosts";
 import PostCard from "../features/posts/components/PostCard";
-import VirtualizedPostList from "../components/VirtualizedPostList";
+import InfiniteList from "../components/InfiniteList";
 import ToggleFollowButton from "../components/ToggleFollowButton";
-import EditProfileForm from "../components/EditProfileForm";
 import { FollowsYouBadge } from "../components/UserList";
 import { PostSkeletonLoader, ProfileSkeletonLoader } from "../components/LoadingSkeleton";
 import { Button } from "../components/ui/Button";
+import { TabPanel } from "../components/ui/TabPanel";
+import { tabTriggerProps } from "../components/ui/tabIds";
 import { buttonClasses } from "../components/ui/buttonClasses";
 import { IconButton } from "../components/ui/IconButton";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorState } from "../components/ui/ErrorState";
 import AvatarIcon from "../components/Avatar";
+import { imageSources, profileAvatarWidths, profileBannerWidths } from "../shared/lib/imageSources";
 import useAuth from "../features/auth/context/useAuth";
 import { useProfileQuery } from "../features/social/hooks/useUsersQuery";
 import { useBlockMutation, useMuteMutation } from "../features/social/hooks/useSafetyMutation";
 import ProfileActionsMenu from "../features/social/components/ProfileActionsMenu";
 import { isApiError } from "../shared/api/ApiError";
 import { formatHandle, formatJoinDate } from "../utils/formatJoinDate";
+import { formatCount } from "../features/posts/lib/media";
+import { queryKeys } from "../shared/api/queryKeys";
+
+// Only rendered while editing your own profile; keeps its form validation (zod) off page load.
+const EditProfileForm = lazy(() => import("../components/EditProfileForm"));
 
 export type ProfileTab = "posts" | "replies" | "media" | "likes";
 
@@ -51,7 +59,34 @@ const tabFromPath = (pathname: string): ProfileTab => {
   return last === "replies" || last === "media" || last === "likes" ? last : "posts";
 };
 
-const compactNumber = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
+/** How long a profile's header may wait for its first page of posts (see {@link useRevealGate}). */
+const REVEAL_HOLD_MS = 150;
+
+/**
+ * Shows a profile's header together with its first page of posts when that page is already on
+ * its way (navigation starts both requests at once, and the posts arrive a little later):
+ * rendering them separately costs a second style+layout pass, and the posts then wait behind the
+ * header's frame (~15–20 ms on a phone). The header waits at most {@link REVEAL_HOLD_MS}, only the
+ * first time a profile appears (a tab switch never hides it), and not at all for a cached profile.
+ * Returns whether to keep showing the skeleton.
+ */
+const useRevealGate = (handler: string, tab: ProfileTab, profileReady: boolean): boolean => {
+  const queryClient = useQueryClient();
+  const postsKey = queryKeys.posts.user(handler, tab);
+  const postsInFlight =
+    useIsFetching({ queryKey: postsKey, exact: true }) > 0 && queryClient.getQueryData(postsKey) === undefined;
+  const [gate, setGate] = useState({ handler, open: profileReady });
+  const current = gate.handler === handler ? gate : { handler, open: profileReady };
+  if (current !== gate) setGate(current);
+  const hold = !current.open && profileReady && postsInFlight;
+  if (!current.open && profileReady && !postsInFlight) setGate({ handler, open: true });
+  useEffect(() => {
+    if (!hold) return;
+    const timer = setTimeout(() => setGate({ handler, open: true }), REVEAL_HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [hold, handler]);
+  return hold;
+};
 
 /** `/profile` (legacy link) → your own profile (FE-08). */
 export const OwnProfileRedirect = () => {
@@ -94,6 +129,7 @@ export default function Profile() {
   const tab = tabFromPath(location.pathname);
   const profileQuery = useProfileQuery(handler);
   const profile = profileQuery.data;
+  const holdForPosts = useRevealGate(handler, tab, Boolean(profile));
 
   useTitle(
     profile
@@ -130,7 +166,7 @@ export default function Profile() {
     );
   }
 
-  if (!profile) return <ProfileSkeletonLoader />;
+  if (!profile || holdForPosts) return <ProfileSkeletonLoader />;
 
   if (tab === "likes" && !profile.relationship.isSelf) {
     // Likes are private (D9): only the owner sees the tab.
@@ -143,6 +179,7 @@ export default function Profile() {
 const ProfileView = ({ profile, tab }: { profile: ProfileUser; tab: ProfileTab }) => {
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
+  const tabsId = useId();
   const { isSelf, blocking, blockedBy, muting } = profile.relationship;
   const hidden = blocking || blockedBy;
   const tabs = isSelf ? TABS : TABS.filter((t) => t.id !== "likes");
@@ -153,10 +190,14 @@ const ProfileView = ({ profile, tab }: { profile: ProfileUser; tab: ProfileTab }
     <div>
       <TopBar
         title={profile.username}
-        subtitle={hidden ? formatHandle(profile.handler) : `${compactNumber.format(profile._count.posts)} posts`}
+        subtitle={hidden ? formatHandle(profile.handler) : `${formatCount(profile._count.posts)} posts`}
       />
       <ProfileHeader profile={profile} onEdit={() => setEditing(true)} />
-      {isSelf && <EditProfileForm open={editing} onOpenChange={setEditing} />}
+      {isSelf && editing && (
+        <Suspense fallback={null}>
+          <EditProfileForm open onOpenChange={setEditing} />
+        </Suspense>
+      )}
 
       {blockedBy ? (
         <Notice icon={<Ban size={20} />} title={`@${profile.handler} blocked you`}>
@@ -204,6 +245,7 @@ const ProfileView = ({ profile, tab }: { profile: ProfileUser; tab: ProfileTab }
                 <Tabs.Trigger
                   key={id}
                   value={id}
+                  {...tabTriggerProps(tabsId, id)}
                   className="group relative flex h-[53px] flex-1 items-center justify-center px-2 text-[15px] font-medium text-muted transition-colors hover:bg-surface data-[state=active]:font-bold data-[state=active]:text-fg"
                 >
                   {label}
@@ -214,9 +256,9 @@ const ProfileView = ({ profile, tab }: { profile: ProfileUser; tab: ProfileTab }
                 </Tabs.Trigger>
               ))}
             </Tabs.List>
-            <Tabs.Content value={tab} className="outline-none" tabIndex={-1}>
+            <TabPanel base={tabsId} value={tab} className="outline-none" tabIndex={-1}>
               <ProfilePosts profile={profile} tab={tab} />
-            </Tabs.Content>
+            </TabPanel>
           </Tabs.Root>
         </>
       )}
@@ -232,7 +274,12 @@ const ProfileHeader = ({ profile, onEdit }: { profile: ProfileUser; onEdit: () =
     <section aria-label="Profile" className="border-b border-border pb-4">
       <div className="aspect-[3/1] bg-surface-raised">
         {profile.banner && !hidden && (
-          <img src={profile.banner} alt="" decoding="async" className="h-full w-full object-cover" />
+          <img
+            {...imageSources(profile.banner, profileBannerWidths, "(min-width: 640px) 600px, 100vw")}
+            alt=""
+            decoding="async"
+            className="h-full w-full object-cover"
+          />
         )}
       </div>
       <div className="px-4">
@@ -240,7 +287,11 @@ const ProfileHeader = ({ profile, onEdit }: { profile: ProfileUser; onEdit: () =
           <div className="-mt-[12%] h-20 w-20 shrink-0 overflow-hidden rounded-full border-4 border-black bg-black min-[420px]:h-28 min-[420px]:w-28 sm:h-[134px] sm:w-[134px]">
             {profile.avatar && !hidden ? (
               <img
-                src={profile.avatar}
+                {...imageSources(
+                  profile.avatar,
+                  profileAvatarWidths,
+                  "(min-width: 640px) 126px, (min-width: 420px) 104px, 72px",
+                )}
                 alt={`${profile.username}'s avatar`}
                 decoding="async"
                 className="h-full w-full object-cover"
@@ -295,11 +346,11 @@ const ProfileHeader = ({ profile, onEdit }: { profile: ProfileUser; onEdit: () =
         {!hidden && (
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
             <Link to={`/${profile.handler}/following`} className="hover:underline">
-              <span className="font-bold text-fg">{compactNumber.format(profile._count.following)}</span>{" "}
+              <span className="font-bold text-fg">{formatCount(profile._count.following)}</span>{" "}
               <span className="text-muted">Following</span>
             </Link>
             <Link to={`/${profile.handler}/followers`} className="hover:underline">
-              <span className="font-bold text-fg">{compactNumber.format(profile._count.followers)}</span>{" "}
+              <span className="font-bold text-fg">{formatCount(profile._count.followers)}</span>{" "}
               <span className="text-muted">{profile._count.followers === 1 ? "Follower" : "Followers"}</span>
             </Link>
           </div>
@@ -366,7 +417,7 @@ const ProfilePosts = ({ profile, tab }: { profile: ProfileUser; tab: ProfileTab 
   }
 
   return (
-    <VirtualizedPostList
+    <InfiniteList
       items={posts}
       renderItem={renderPost}
       hasNextPage={query.hasNextPage}

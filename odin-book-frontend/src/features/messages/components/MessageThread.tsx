@@ -13,12 +13,12 @@ import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, ArrowLeft, Ban, Send } from "lucide-react";
 import type { Message, PublicUserSummary, Relationship } from "@shared/types";
-import { MAX_MESSAGE_LENGTH } from "@shared/schemas/messages";
+import { MAX_MESSAGE_LENGTH } from "@shared/limits";
 import useAuth from "../../auth/context/useAuth";
 import { usePresence, useRealtimeEvent } from "../../realtime";
 import { useMarkThreadReadMutation, useMessageThread, useSendMessageMutation } from "../hooks/useMessages";
 import { sendTypingIndicator } from "../api/messagesApi";
-import { appendMessage, flattenThread, markThreadMessagesRead } from "../lib/threadCache";
+import { flattenThread, markThreadMessagesRead } from "../lib/threadCache";
 import { dayKey, dayLabel, fullDateLabel, timeLabel } from "../lib/format";
 import UserAvatar from "../../social/components/UserAvatar";
 import { PresenceDot } from "./ConversationList";
@@ -91,11 +91,10 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
   const forbidden = blocked || (isApiError(query.error) && query.error.status === 403);
 
   // ---- realtime: incoming messages, typing, read receipts --------------------------------
-  useRealtimeEvent("message", ({ fromUserId, message }) => {
+  useRealtimeEvent("message", ({ fromUserId }) => {
     if (fromUserId !== partner.id) return;
     window.clearTimeout(typingTimer.current);
     setTyping(false);
-    if (message) appendMessage(queryClient, partner.id, message);
   });
   useRealtimeEvent("message:typing", ({ fromUserId }) => {
     if (fromUserId !== partner.id) return;

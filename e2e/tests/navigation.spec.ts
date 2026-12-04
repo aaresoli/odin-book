@@ -16,6 +16,13 @@ test.describe("Navigation smoke", () => {
     });
   }
 
+  test("opens the default home feed from a signed-in root visit", async ({ page, homePage }) => {
+    await page.goto("/?feed=following");
+    await expect(page).toHaveURL(/\/home$/);
+    await homePage.expectLoaded();
+    await expect(page.getByRole("tab", { name: "For you", selected: true })).toBeVisible();
+  });
+
   test("renders the profile page", async ({ page, account }) => {
     await page.goto(`/${account.handler}`);
     await expect(page.getByText(`@${account.handler}`).first()).toBeVisible();

@@ -2,21 +2,24 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
-import { http, HttpResponse } from "msw";
-import { toast } from "sonner";
+import { delay, http, HttpResponse } from "msw";
+import { toast } from "@/shared/lib/toast";
 import type { ProfileUser } from "@shared/types";
 import Profile from "../pages/Profile";
 import { queryKeys } from "../shared/api/queryKeys";
-import { renderWithProviders } from "./utils";
+import { createTestQueryClient, renderWithProviders } from "./utils";
+import { renderPosts } from "./posts/render";
 import { server } from "./mocks/server";
 import { apiPath, regularUser, TOKEN_KEY } from "./mocks/fixtures";
 import { makeProfile, otherUser } from "./mocks/socialHandlers";
+import { makePost } from "./mocks/posts";
+import { userPostsQuery } from "../features/posts/api/postQueries";
 
 vi.mock("../features/auth/context/useAuth", () => ({
   default: () => ({ user: regularUser, status: "authenticated", setUser: vi.fn() }),
 }));
 
-vi.mock("sonner", () => ({
+vi.mock("@/shared/lib/toast", () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }),
 }));
 
@@ -198,5 +201,44 @@ describe("Profile", () => {
     await user.type(within(dialog).getByLabelText(/Details/), "Same link 40 times");
     await user.click(within(dialog).getByRole("button", { name: "Send report" }));
     await waitFor(() => expect(body).toEqual({ reason: "Spam: Same link 40 times" }));
+  });
+
+  describe("first reveal (header and posts render together)", () => {
+    const servePosts = (wait: number | "infinite") =>
+      server.use(
+        http.get(apiPath(`/api/post/user/${otherUser.handler}`), async () => {
+          await delay(wait);
+          return HttpResponse.json({
+            user: makeProfile(),
+            posts: [makePost({ content: "first page post" })],
+            nextCursor: null,
+          });
+        }),
+      );
+
+    /** Renders the profile with its posts request already in flight, as navigation starts it. */
+    const renderWithPostsInFlight = () => {
+      serveProfile(makeProfile());
+      const queryClient = createTestQueryClient();
+      void queryClient.prefetchInfiniteQuery(userPostsQuery(otherUser.handler, "posts"));
+      return renderPosts(<Profile />, { path: `/${otherUser.handler}`, route: "/:handler", queryClient });
+    };
+
+    it("keeps the skeleton until the in-flight posts arrive, then shows both", async () => {
+      servePosts(120);
+      const { queryClient } = renderWithPostsInFlight();
+      await waitFor(() => expect(queryClient.getQueryData(queryKeys.users.profile(otherUser.handler))).toBeDefined());
+      expect(screen.queryByRole("heading", { level: 2, name: "Grace Hopper" })).not.toBeInTheDocument();
+
+      expect(await screen.findByText("first page post")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 2, name: "Grace Hopper" })).toBeInTheDocument();
+    });
+
+    it("shows the header anyway when the posts take too long", async () => {
+      servePosts("infinite");
+      renderWithPostsInFlight();
+      expect(await screen.findByRole("heading", { level: 2, name: "Grace Hopper" })).toBeInTheDocument();
+      expect(screen.queryByText("first page post")).not.toBeInTheDocument();
+    });
   });
 });

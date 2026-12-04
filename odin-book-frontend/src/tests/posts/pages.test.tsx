@@ -14,24 +14,7 @@ import { renderPosts } from "./render";
 vi.mock("../../features/auth/context/useAuth", () => ({
   default: () => ({ user: regularUser, status: "authenticated" }),
 }));
-// jsdom has no layout, so Virtuoso would render no rows: render them all.
-vi.mock("react-virtuoso", async () => {
-  const { forwardRef } = await import("react");
-  type Props = {
-    data: unknown[];
-    itemContent: (index: number, item: unknown) => React.ReactNode;
-    computeItemKey: (index: number, item: unknown) => React.Key;
-  };
-  const Virtuoso = forwardRef<unknown, Props>(({ data, itemContent, computeItemKey }, _ref) => (
-    <div>
-      {data.map((item, index) => (
-        <div key={computeItemKey(index, item)}>{itemContent(index, item)}</div>
-      ))}
-    </div>
-  ));
-  return { Virtuoso };
-});
-vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
+vi.mock("@/shared/lib/toast", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 
 describe("post pages", () => {
   beforeEach(() => localStorage.setItem(TOKEN_KEY, "test-token"));

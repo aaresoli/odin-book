@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useSessionMutation } from "../../../shared/api/useSessionMutation";
-import { toast } from "sonner";
+import { toast } from "@/shared/lib/toast";
 import type { FollowStateResponse, ProfileUser } from "@shared/types";
 import useAuth from "../../auth/context/useAuth";
 import { getErrorMessage } from "../../../shared/api/ApiError";

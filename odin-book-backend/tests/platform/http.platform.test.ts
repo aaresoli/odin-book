@@ -107,9 +107,13 @@ describe("health and disclosure", () => {
     expect(res.headers["access-control-allow-credentials"]).toBeUndefined();
     expect(res.headers["access-control-max-age"]).toBe("600");
     expect(res.headers["access-control-allow-headers"]).toContain("Authorization");
+    expect(res.headers["strict-transport-security"]).toEqual(expect.any(String));
+    expect(res.headers["content-security-policy"]).toBeUndefined();
 
     const other = await app().get("/health").set("Origin", "https://evil.example");
     expect(other.headers["access-control-allow-origin"]).not.toBe("https://evil.example");
+    expect(other.headers["strict-transport-security"]).toBe(res.headers["strict-transport-security"]);
+    expect(other.headers["content-security-policy"]).toEqual(expect.any(String));
   });
 
   it("does not parse urlencoded bodies", async () => {

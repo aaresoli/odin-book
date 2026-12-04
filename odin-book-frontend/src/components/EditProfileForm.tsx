@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Camera, ImageOff, Info, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/shared/lib/toast";
 import type { AuthUser } from "@shared/types";
-import { MAX_ABOUT_LENGTH, MAX_USERNAME_LENGTH, updateProfileSchema } from "@shared/schemas/users";
+import { MAX_ABOUT_LENGTH, MAX_USERNAME_LENGTH } from "@shared/limits";
+import { updateProfileSchema } from "@shared/schemas/users";
 import StyledFormInput from "./StyledFormInput";
 import AvatarIcon from "./Avatar";
+import { imageSources, profileAvatarWidths, profileBannerWidths } from "../shared/lib/imageSources";
 import { Modal } from "./ui/Modal";
 import { Button } from "./ui/Button";
 import { IconButton } from "./ui/IconButton";
@@ -226,7 +228,13 @@ const EditProfileDialog = ({ user, open, onOpenChange }: EditProfileFormProps & 
           <fieldset disabled={busy || isDemo} className="min-w-0">
             <legend className="sr-only">Images</legend>
             <div className="relative -mx-4 aspect-[3/1] bg-surface-raised sm:-mx-5">
-              {bannerPreview && <img src={bannerPreview} alt="" className="h-full w-full object-cover" />}
+              {bannerPreview && (
+                <img
+                  {...imageSources(bannerPreview, profileBannerWidths, "(min-width: 640px) 576px, 100vw")}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              )}
               <div className="absolute inset-0 grid place-items-center bg-black/25">
                 <ImagePickerButtons
                   kind="banner"
@@ -239,7 +247,11 @@ const EditProfileDialog = ({ user, open, onOpenChange }: EditProfileFormProps & 
             </div>
             <div className="relative -mt-10 ml-1 h-[88px] w-[88px] rounded-full border-4 border-black bg-black sm:-mt-12 sm:h-[112px] sm:w-[112px]">
               {avatarPreview ? (
-                <img src={avatarPreview} alt="" className="h-full w-full rounded-full object-cover" />
+                <img
+                  {...imageSources(avatarPreview, profileAvatarWidths, "(min-width: 640px) 104px, 80px")}
+                  alt=""
+                  className="h-full w-full rounded-full object-cover"
+                />
               ) : (
                 <span className="block h-full w-full [&>svg]:h-full [&>svg]:w-full">
                   <AvatarIcon size={104} />

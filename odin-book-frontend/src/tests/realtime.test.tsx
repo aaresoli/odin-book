@@ -238,7 +238,7 @@ describe("RealtimeProvider", () => {
     expect(stale(queryKeys.notifications.unreadCount)).toBe(true);
     expect(stale(queryKeys.messages.conversations)).toBe(false);
 
-    act(() => source.emit("message", { fromUserId: "sender", messageId: "m", message: {} }));
+    act(() => source.emit("message", { fromUserId: "sender", messageId: "m" }));
     expect(stale(queryKeys.messages.conversations)).toBe(true);
     expect(stale(queryKeys.messages.unreadCount)).toBe(true);
     expect(stale(queryKeys.messages.thread("sender"))).toBe(true);

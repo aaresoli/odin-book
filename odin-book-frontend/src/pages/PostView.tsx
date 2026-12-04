@@ -44,7 +44,8 @@ export default function PostView() {
 
   const postQuery = usePostById(postId);
   const post = postQuery.data;
-  const repliesQuery = usePostReplies(postId, { enabled: Boolean(post) });
+  // In parallel with the post (not after it): a missing/hidden post 404s both the same way.
+  const repliesQuery = usePostReplies(postId);
 
   useTitle(post ? `${post.author.username}: “${excerpt(post.content) || "Post"}”` : "Post");
 
@@ -97,6 +98,7 @@ export default function PostView() {
       {post && (
         <PostList
           query={repliesQuery}
+          firstCommitRows={1}
           empty={<p className="px-4 py-10 text-center text-muted">No replies yet. Be the first to reply.</p>}
           errorTitle="Couldn't load replies."
         />

@@ -24,6 +24,7 @@ COPY shared ./shared
 COPY odin-book-frontend ./odin-book-frontend
 WORKDIR /app/odin-book-frontend
 RUN npm run build \
+  && node scripts/precompress.mjs \
   && node -e 'console.log(new URL(process.env.VITE_API_URL).origin)' > /tmp/api-origin
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine AS runtime

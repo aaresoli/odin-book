@@ -1,29 +1,140 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-export default defineConfig({
-  plugins: [react()],
-  resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
-      "@shared": path.resolve(__dirname, "../shared"),
+/** Lazy pages `src/boot.ts` can preload on a cold load of their URL (see `routePage` there). */
+const BOOT_PRELOAD_PAGES = [
+  "Notifications",
+  "Messages",
+  "Bookmarks",
+  "Explore",
+  "Settings",
+  "HashtagFeed",
+  "FollowList",
+  "Login",
+  "Signup",
+];
+
+/**
+ * `src/boot.ts` is its own entry (Vite would merge a second module script in index.html into the
+ * app bundle): this injects it into <head> as an async module so it runs as soon as it arrives.
+ *
+ * Also inlines, as a JSON data block (not a script: no CSP impact), the chunks each lazy page in
+ * {@link BOOT_PRELOAD_PAGES} needs beyond the entry bundle, so boot can preload the current page's
+ * code alongside the entry instead of one round trip after it runs. index.html is never cached,
+ * so the map always matches the deployed chunks.
+ */
+const bootEntry = (): Plugin => {
+  let base = "/";
+  return {
+    name: "odin-boot-entry",
+    configResolved(config) {
+      base = config.base;
     },
+    transformIndexHtml: {
+      order: "post",
+      handler(_html, ctx) {
+        const boot = {
+          tag: "script",
+          attrs: { type: "module", async: true, crossorigin: true, src: "/src/boot.ts" },
+          injectTo: "head-prepend" as const,
+        };
+        if (!ctx.bundle) return [boot];
+        const chunks = Object.values(ctx.bundle).filter((c) => c.type === "chunk");
+        const bootChunk = chunks.find((c) => c.isEntry && c.name === "boot");
+        const appChunk = chunks.find((c) => c.isEntry && c.name === "index");
+        if (!bootChunk || !appChunk) throw new Error("entry chunks missing");
+        boot.attrs.src = `${base}${bootChunk.fileName}`;
+        const byFile = new Map(chunks.map((c) => [c.fileName, c]));
+        const initial = new Set<string>();
+        const collect = (file: string, into: Set<string>) => {
+          if (initial.has(file) || into.has(file)) return;
+          into.add(file);
+          for (const dep of byFile.get(file)?.imports ?? []) collect(dep, into);
+        };
+        collect(appChunk.fileName, initial);
+        const pages: Record<string, string[]> = {};
+        for (const page of BOOT_PRELOAD_PAGES) {
+          // The page's own chunk, or the shared chunk Rollup merged it into.
+          const chunk = chunks.find((c) => c.moduleIds.some((id) => id.endsWith(`/src/pages/${page}.tsx`)));
+          if (!chunk) throw new Error(`no chunk for lazy page ${page}`);
+          const files = new Set<string>();
+          collect(chunk.fileName, files);
+          if (files.size) pages[page] = [...files].map((file) => `${base}${file}`);
+        }
+        return [
+          {
+            tag: "script",
+            attrs: { type: "application/json", id: "odin-page-chunks" },
+            children: JSON.stringify(pages),
+            injectTo: "head", // after <meta charset>, which must stay in the first 1024 bytes
+          },
+          boot,
+        ];
+      },
+    },
+  };
+};
+
+/**
+ * React Router 7 only exports its `development` build (dev warnings on); production builds
+ * use the identical `production` build it also ships (`ENABLE_DEV_WARNINGS = false`, so the
+ * minifier drops the warning branches).
+ */
+const reactRouterProduction = (): { find: RegExp; replacement: string }[] => {
+  const dist = path.resolve(__dirname, "node_modules/react-router/dist/production");
+  return [
+    { find: /^react-router$/, replacement: path.join(dist, "index.mjs") },
+    { find: /^react-router\/dom$/, replacement: path.join(dist, "dom-export.mjs") },
+  ];
+};
+
+/**
+ * Production builds run on Preact (`preact/compat`) instead of React: the same components and
+ * libraries (Radix, React Router, TanStack Query), ~40 KB brotli less on the critical path and a
+ * faster first render. Dev (fast refresh) and the unit tests run on React; the e2e suite runs the
+ * production build. `SPA_RUNTIME=react` builds with React (to rule Preact out when debugging).
+ */
+const preactCompat = (): { find: RegExp; replacement: string }[] => [
+  { find: /^react-dom\/client$/, replacement: "preact/compat/client" },
+  { find: /^react-dom$/, replacement: "preact/compat" },
+  { find: /^react\/jsx-runtime$/, replacement: "preact/compat/jsx-runtime" },
+  { find: /^react\/jsx-dev-runtime$/, replacement: "preact/compat/jsx-dev-runtime" },
+  { find: /^react$/, replacement: "preact/compat" },
+];
+
+export default defineConfig(({ command }) => ({
+  plugins: [react(), bootEntry()],
+  resolve: {
+    alias: [
+      ...(command === "build" ? reactRouterProduction() : []),
+      ...(command === "build" && process.env.SPA_RUNTIME !== "react" ? preactCompat() : []),
+      { find: "@", replacement: path.resolve(__dirname, "./src") },
+      { find: "@shared", replacement: path.resolve(__dirname, "../shared") },
+    ],
     // `../shared` has no node_modules: resolve its bare imports (zod) from this app.
     dedupe: ["zod"],
   },
   build: {
     rollupOptions: {
+      input: { index: path.resolve(__dirname, "index.html"), boot: path.resolve(__dirname, "src/boot.ts") },
       output: {
+        // Merge tiny chunks (icons, hooks, small components) into their importers: fewer requests
+        // on a cold load, which matters most on HTTP/1.1 and high-latency links.
+        experimentalMinChunkSize: 20_000,
         // Only group what is genuinely shared and stable; everything else is
         // split by Rollup along dynamic imports (routes, pickers, lightbox,
         // Sentry), so first paint downloads only what the route needs.
         manualChunks(id) {
           if (!id.includes("node_modules")) return undefined;
-          if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|@remix-run\/router)\//.test(id)) {
+          if (
+            /node_modules\/(react|react-dom|scheduler|preact|react-router|react-router-dom|@remix-run\/router)\//.test(
+              id,
+            )
+          ) {
             return "react-vendor";
           }
           if (/node_modules\/(@emoji-mart|emoji-mart)\//.test(id)) return "emoji";
@@ -33,4 +144,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

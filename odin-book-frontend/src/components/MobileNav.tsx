@@ -1,28 +1,14 @@
-import { useState } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
-import * as Dialog from "@radix-ui/react-dialog";
-import {
-  Bell,
-  Bookmark,
-  Feather,
-  Home,
-  Keyboard,
-  LogOut,
-  Mail,
-  Search,
-  Settings,
-  User,
-  X,
-  type LucideIcon,
-} from "lucide-react";
-import AvatarIcon from "./Avatar";
-import { LogoMark } from "./ui/Logo";
+import { useRef, useState } from "react";
+import { NavLink, useLocation } from "react-router-dom";
+import { Bell, Feather, Home, Mail, Search, type LucideIcon } from "lucide-react";
+import { AccountAvatar } from "./AccountAvatar";
+import { accountDrawerModule } from "./ui/lazyModules";
+import { useLazyModule } from "./ui/useLazyModule";
 import useAuth from "../features/auth/context/useAuth";
 import { useUnreadCounts } from "../features/notifications/hooks/useUnreadCounts";
 import { UnreadBadge } from "../features/notifications/components/UnreadBadge";
 import { unreadLabel } from "../features/notifications/unreadLabel";
 import { useComposer } from "../features/posts/context/ComposerContext";
-import { formatHandle } from "../utils/formatJoinDate";
 import { cn } from "../shared/lib/cn";
 
 interface TabProps {
@@ -98,12 +84,10 @@ export default function MobileNav({ onOpenShortcuts }: MobileNavProps) {
   );
 }
 
-const drawerItemClass =
-  "flex w-full items-center gap-4 rounded-xl px-3 py-3 text-lg font-bold text-fg transition-colors hover:bg-white/[0.08]";
-
 /**
  * Avatar button that opens a left drawer with account actions — the only
- * place phones can reach Profile, Bookmarks, shortcuts and Sign out.
+ * place phones can reach Profile, Bookmarks, shortcuts and Sign out. The drawer
+ * (Radix Dialog) loads when the browser is idle, or on the first tap.
  */
 export const AccountDrawer = ({
   onOpenShortcuts,
@@ -114,83 +98,28 @@ export const AccountDrawer = ({
   triggerClassName?: string;
   avatarSize?: number;
 }) => {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const View = useLazyModule(accountDrawerModule, open);
   if (!user) return null;
 
-  const avatar = (size: number) =>
-    user.avatar ? (
-      <img
-        src={user.avatar}
-        alt=""
-        decoding="async"
-        className="shrink-0 rounded-full object-cover"
-        style={{ width: size, height: size }}
-      />
-    ) : (
-      <AvatarIcon size={size} />
-    );
-
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
         aria-label="Account menu"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
         className={cn("grid place-items-center rounded-full p-1", triggerClassName)}
       >
-        {avatar(avatarSize)}
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-overlay bg-black/60 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          className="fixed inset-y-0 left-0 z-overlay flex w-[min(320px,86vw)] flex-col border-r border-border bg-black px-4 pb-[calc(1rem+var(--safe-bottom))] pt-[calc(1rem+var(--safe-top))] shadow-elevated outline-none data-[state=closed]:animate-drawer-out data-[state=open]:animate-drawer-in"
-        >
-          <div className="flex items-start justify-between">
-            {avatar(44)}
-            <Dialog.Close
-              aria-label="Close account menu"
-              className="grid h-9 w-9 place-items-center rounded-full text-fg hover:bg-white/10"
-            >
-              <X size={20} aria-hidden="true" />
-            </Dialog.Close>
-          </div>
-          <Dialog.Title className="mt-3 truncate text-lg font-bold leading-tight text-fg">{user.username}</Dialog.Title>
-          <p className="truncate text-[15px] text-muted">{formatHandle(user.handler)}</p>
-
-          <nav aria-label="Account" className="mt-6 flex flex-col gap-1">
-            <Link to={`/${user.handler}`} className={drawerItemClass} onClick={() => setOpen(false)}>
-              <User size={24} aria-hidden="true" /> Profile
-            </Link>
-            <Link to="/bookmarks" className={drawerItemClass} onClick={() => setOpen(false)}>
-              <Bookmark size={24} aria-hidden="true" /> Bookmarks
-            </Link>
-            <Link to="/settings" className={drawerItemClass} onClick={() => setOpen(false)}>
-              <Settings size={24} aria-hidden="true" /> Settings
-            </Link>
-            {onOpenShortcuts && (
-              <button
-                type="button"
-                className={drawerItemClass}
-                onClick={() => {
-                  setOpen(false);
-                  onOpenShortcuts();
-                }}
-              >
-                <Keyboard size={24} aria-hidden="true" /> Keyboard shortcuts
-              </button>
-            )}
-          </nav>
-
-          <div className="mt-auto border-t border-border pt-3">
-            <button type="button" className={drawerItemClass} onClick={logout}>
-              <LogOut size={24} aria-hidden="true" /> Sign out
-            </button>
-            <div className="mt-4 flex items-center gap-2 px-3 text-sm text-muted">
-              <LogoMark size={20} /> Odin Book
-            </div>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        <AccountAvatar user={user} size={avatarSize} />
+      </button>
+      {View && (
+        <View open={open} onOpenChange={setOpen} returnFocusRef={triggerRef} onOpenShortcuts={onOpenShortcuts} />
+      )}
+    </>
   );
 };

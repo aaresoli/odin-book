@@ -1,5 +1,5 @@
 import { Link, NavLink } from "react-router-dom";
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import { LazyMenu } from "./ui/LazyMenu";
 import {
   Bell,
   Bookmark,
@@ -23,6 +23,7 @@ import { unreadLabel } from "../features/notifications/unreadLabel";
 import { useComposer } from "../features/posts/context/ComposerContext";
 import { formatHandle } from "../utils/formatJoinDate";
 import { cn } from "../shared/lib/cn";
+import { avatarSources } from "../shared/lib/imageSources";
 
 const ICON_SIZE = 26;
 
@@ -84,36 +85,42 @@ export default function LeftSidebar({ onOpenShortcuts }: LeftSidebarProps) {
         </button>
       </div>
 
-      <DropdownMenu.Root>
-        <DropdownMenu.Trigger
-          title="Account"
-          className="mb-3 mt-4 flex w-full items-center justify-center gap-3 rounded-full p-2 text-left transition-colors hover:bg-white/[0.08] data-[state=open]:bg-white/[0.08] xl:justify-start xl:p-3"
-        >
-          {user.avatar ? (
-            <img
-              src={user.avatar}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="h-10 w-10 shrink-0 rounded-full object-cover"
-            />
-          ) : (
-            <AvatarIcon size={40} />
-          )}
-          <span className="sr-only">Account menu, </span>
-          <span className="sr-only min-w-0 flex-1 flex-col leading-tight xl:not-sr-only xl:flex">
-            <span className="truncate text-[15px] font-bold text-fg">{user.username}</span>{" "}
-            <span className="truncate text-[15px] text-muted">{formatHandle(user.handler)}</span>
-          </span>
-          <MoreHorizontal size={18} aria-hidden="true" className="hidden shrink-0 text-fg xl:block" />
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Portal>
-          <DropdownMenu.Content
-            side="top"
-            align="start"
-            sideOffset={8}
-            className="z-overlay min-w-[260px] rounded-2xl border border-border bg-black p-1.5 shadow-elevated data-[state=open]:animate-fade-in"
+      <LazyMenu
+        contentProps={{
+          side: "top",
+          align: "start",
+          sideOffset: 8,
+          className:
+            "z-overlay min-w-[260px] rounded-2xl border border-border bg-black p-1.5 shadow-elevated data-[state=open]:animate-fade-in",
+        }}
+        trigger={
+          <button
+            type="button"
+            title="Account"
+            className="mb-3 mt-4 flex w-full items-center justify-center gap-3 rounded-full p-2 text-left transition-colors hover:bg-white/[0.08] data-[state=open]:bg-white/[0.08] xl:justify-start xl:p-3"
           >
+            {user.avatar ? (
+              <img
+                {...avatarSources(user.avatar, 40)}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="h-10 w-10 shrink-0 rounded-full object-cover"
+              />
+            ) : (
+              <AvatarIcon size={40} />
+            )}
+            <span className="sr-only">Account menu, </span>
+            <span className="sr-only min-w-0 flex-1 flex-col leading-tight xl:not-sr-only xl:flex">
+              <span className="truncate text-[15px] font-bold text-fg">{user.username}</span>{" "}
+              <span className="truncate text-[15px] text-muted">{formatHandle(user.handler)}</span>
+            </span>
+            <MoreHorizontal size={18} aria-hidden="true" className="hidden shrink-0 text-fg xl:block" />
+          </button>
+        }
+      >
+        {(DropdownMenu) => (
+          <>
             <DropdownMenu.Item asChild className={menuItemClass}>
               <Link to={`/${user.handler}`}>
                 <User size={18} aria-hidden="true" /> Profile
@@ -128,9 +135,9 @@ export default function LeftSidebar({ onOpenShortcuts }: LeftSidebarProps) {
             <DropdownMenu.Item className={menuItemClass} onSelect={logout}>
               <LogOut size={18} aria-hidden="true" /> Sign out {formatHandle(user.handler)}
             </DropdownMenu.Item>
-          </DropdownMenu.Content>
-        </DropdownMenu.Portal>
-      </DropdownMenu.Root>
+          </>
+        )}
+      </LazyMenu>
     </header>
   );
 }

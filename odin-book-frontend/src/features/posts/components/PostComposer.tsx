@@ -10,10 +10,10 @@ import {
   type FormEvent,
 } from "react";
 import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
+import { toast } from "@/shared/lib/toast";
 import { FileText, ImageIcon, Smile, X } from "lucide-react";
 import type { Post } from "@shared/types";
-import { MAX_ALT_LENGTH, MAX_POST_LENGTH, MAX_POST_MEDIA } from "@shared/schemas/common";
+import { MAX_ALT_LENGTH, MAX_POST_LENGTH, MAX_POST_MEDIA } from "@shared/limits";
 import GifIcon from "../../../components/GifIcon";
 import { Button } from "../../../components/ui/Button";
 import { IconButton } from "../../../components/ui/IconButton";
@@ -174,10 +174,15 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
     }, [attachments]);
     useEffect(() => () => previewsRef.current.forEach((url) => URL.revokeObjectURL(url)), []);
 
-    // Auto-grow the textarea.
+    // Auto-grow the textarea. Empty: its natural (rows) height, without reading layout, so
+    // mounting the composer doesn't force a synchronous layout of the page.
     useEffect(() => {
       const textarea = textareaRef.current;
       if (!textarea) return;
+      if (!content) {
+        textarea.style.height = "";
+        return;
+      }
       textarea.style.height = "auto";
       textarea.style.height = `${textarea.scrollHeight}px`;
     }, [content]);

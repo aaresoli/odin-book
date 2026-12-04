@@ -1,18 +1,20 @@
-import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { ProfileUser, UserListResponse, UsersResponse } from "@shared/types";
-import { MIN_SEARCH_QUERY_LENGTH } from "@shared/schemas/common";
+import { MIN_SEARCH_QUERY_LENGTH } from "@shared/limits";
 import { queryKeys, type InteractorKind } from "../../../shared/api/queryKeys";
 import * as usersApi from "../api/usersApi";
 
 const nextCursor = (last: UserListResponse) => last.nextCursor ?? undefined;
 
 /** `ProfileUser` for a handle (header, relationship, counts), separate from the tab posts (FE-19). */
-export const useProfileQuery = (handle: string) =>
-  useQuery<ProfileUser>({
+/** Also prefetched by the profile route loader (`app/router.tsx`). */
+export const profileQuery = (handle: string) =>
+  queryOptions<ProfileUser>({
     queryKey: queryKeys.users.profile(handle),
     queryFn: ({ signal }) => usersApi.fetchProfile(handle, signal),
-    enabled: Boolean(handle),
   });
+
+export const useProfileQuery = (handle: string) => useQuery({ ...profileQuery(handle), enabled: Boolean(handle) });
 
 export const useUserSearchQuery = (query = "", limit = 10) => {
   const trimmed = query.trim();

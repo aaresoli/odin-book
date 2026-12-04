@@ -1,5 +1,6 @@
 import AvatarIcon from "../../../components/Avatar";
 import { cn } from "../../../shared/lib/cn";
+import { avatarSources } from "../../../shared/lib/imageSources";
 
 interface UserAvatarProps {
   user: { avatar: string | null; username: string };
@@ -13,7 +14,7 @@ interface UserAvatarProps {
 const UserAvatar = ({ user, size = 40, className, alt = "" }: UserAvatarProps) =>
   user.avatar ? (
     <img
-      src={user.avatar}
+      {...avatarSources(user.avatar, size)}
       alt={alt}
       width={size}
       height={size}

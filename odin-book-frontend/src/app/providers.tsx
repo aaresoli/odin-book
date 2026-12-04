@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { AuthProvider } from "../features/auth/context/AuthProvider";
 import { ComposerProvider } from "../features/posts/context/ComposerContext";
-import { createQueryClient } from "../shared/api/queryClient";
+import { appQueryClient } from "./queryClient";
 
 interface AppProvidersProps {
   children: ReactNode;
@@ -12,7 +12,7 @@ interface AppProvidersProps {
 }
 
 const AppProviders = ({ children, queryClient: injected }: AppProvidersProps) => {
-  const [queryClient] = useState(() => injected ?? createQueryClient());
+  const queryClient = injected ?? appQueryClient();
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
