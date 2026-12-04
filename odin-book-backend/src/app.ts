@@ -51,8 +51,8 @@ export function buildApp(options: BuildAppOptions = {}): Express {
 
   app.use(requestId);
   app.use(createRequestLogger(options.logger ?? defaultLogger));
-  app.use(helmet({ crossOriginEmbedderPolicy: false }));
-  app.use(compression());
+  // Keep HSTS on every response. CORS can finish a bodyless preflight without document headers.
+  app.use(helmet.strictTransportSecurity());
   app.use(
     cors({
       origin: env.clientOrigins.length === 1 ? env.clientOrigins[0] : env.clientOrigins,
@@ -63,6 +63,8 @@ export function buildApp(options: BuildAppOptions = {}): Express {
       maxAge: 600,
     }),
   );
+  app.use(helmet({ crossOriginEmbedderPolicy: false, strictTransportSecurity: false }));
+  app.use(compression());
   app.use(express.json({ limit: "1mb" }));
 
   // Discloses nothing (SEC-31).
