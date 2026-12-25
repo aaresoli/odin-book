@@ -77,4 +77,4 @@ JWT_SECRET=local-test-secret-at-least-32-characters \
 SKIP_REDIS=true npm test
 ```
 
-The test setup creates and migrates the database on first run. Redis-backed tests use `TEST_REDIS_URL` (default `redis://localhost:6379/7`; set it to `skip` to skip them).
+The test setup creates and migrates the database on first run, then gives each of up to four parallel workers its own copy (`odin_book_test_w1`, …), so the database user needs `CREATEDB`. `TEST_WORKERS=2` lowers the memory use; `TEST_WORKERS=1` runs one file at a time in `odin_book_test` itself. Redis-backed tests use `TEST_REDIS_URL` (default `redis://localhost:6379/7`; set it to `skip` to skip them).
