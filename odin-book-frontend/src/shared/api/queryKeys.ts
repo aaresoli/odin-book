@@ -22,7 +22,9 @@ export const queryKeys = {
   },
   notifications: {
     summary: (userId: string) => ["notifications", "summary", userId] as const,
-    list: (userId: string) => ["notifications", "list", userId] as const,
+    listRoot: (userId: string) => ["notifications", "list", userId] as const,
+    list: (userId: string, type?: "MENTION") =>
+      ["notifications", "list", userId, type ?? "all"] as const,
   },
   messages: {
     conversations: ["messageConversations"] as const,

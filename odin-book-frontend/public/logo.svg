@@ -1,8 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
-  <title>Odin Book Logo</title>
-  <rect width="128" height="128" rx="28" fill="#000000" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Odin Book</title>
+  <desc id="description">An open book beneath a watchful eye</desc>
+  <defs>
+    <linearGradient id="odin-gradient" x1="18" y1="24" x2="108" y2="104" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#66C7FF" />
+      <stop offset="0.52" stop-color="#1D9BF0" />
+      <stop offset="1" stop-color="#9B7CFF" />
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="#05070A" />
   <path
-    d="M31 28h21.5l15.4 22.2L86.2 28H98L73.6 60.1 102 100H80.5L63.1 75.4 45.8 100H34l24.1-33.7z"
-    fill="#ffffff"
+    d="M19 43c17-5 33-.6 45 10.6V105c-11.8-9.2-27.1-13.1-45-8.3V43Z"
+    fill="#0D2739"
+    stroke="url(#odin-gradient)"
+    stroke-width="6"
+    stroke-linejoin="round"
   />
+  <path
+    d="M109 43c-17-5-33-.6-45 10.6V105c11.8-9.2 27.1-13.1 45-8.3V43Z"
+    fill="#14112A"
+    stroke="url(#odin-gradient)"
+    stroke-width="6"
+    stroke-linejoin="round"
+  />
+  <path d="M64 54v50" stroke="#EAF7FF" stroke-width="5" stroke-linecap="round" />
+  <path
+    d="M43 29c11.2-11.1 30.8-11.1 42 0-11.2 11.1-30.8 11.1-42 0Z"
+    fill="#071A25"
+    stroke="#EAF7FF"
+    stroke-width="5"
+    stroke-linejoin="round"
+  />
+  <circle cx="64" cy="29" r="7" fill="url(#odin-gradient)" />
 </svg>

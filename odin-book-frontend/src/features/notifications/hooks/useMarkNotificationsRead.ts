@@ -47,7 +47,7 @@ const useMarkNotificationsRead = () => {
         queryKey: queryKeys.notifications.summary(user.id),
       });
       queryClient.invalidateQueries({
-        queryKey: queryKeys.notifications.list(user.id),
+        queryKey: queryKeys.notifications.listRoot(user.id),
       });
     },
   });

@@ -15,14 +15,14 @@ const main = async () => {
       username: "Demo Account",
       handler: DEMO_HANDLE,
       password: hashedPassword,
-      about: "Welcome to Odin Book. This is the demo account.",
+      about: "Welcome to Odin Book — a place for ideas worth sharing.",
     },
     create: {
       email: DEMO_EMAIL,
       username: "Demo Account",
       handler: DEMO_HANDLE,
       password: hashedPassword,
-      about: "Welcome to Odin Book. This is the demo account.",
+      about: "Welcome to Odin Book — a place for ideas worth sharing.",
     },
   });
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Search, TrendingUp } from "lucide-react";
 import {
@@ -16,27 +16,25 @@ import {
 } from "../features/social/hooks/useUsersQuery";
 import useDebouncedValue from "../hooks/useDebouncedValue";
 import VirtualizedPostList from "../components/VirtualizedPostList";
+import QueryErrorState from "../components/QueryErrorState";
 import { formatHandle } from "../utils/formatJoinDate";
 import type { Post as PostType } from "../shared/types";
 
 export default function Explore() {
-  const [filter, setFilter] = useState("");
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const searchQuery = searchParams.get("search") || "";
-  const debouncedQuery = useDebouncedValue((filter || searchQuery).trim(), 250);
-  const isSearching = debouncedQuery.length >= 2;
+  const debouncedQuery = useDebouncedValue(searchQuery.trim(), 250);
+  const isSearching = searchQuery.trim().length >= 2;
+  const searchReady = searchQuery.trim() === debouncedQuery;
 
   const {
     data: userSearchData,
     isLoading: isUsersLoading,
     error: usersError,
+    refetch: refetchUsers,
   } = useUserSearchQuery(debouncedQuery);
   const { data: suggestedUsersData } = useSuggestedUsersQuery();
   const { data: trendsData } = useTrendingTopics();
-
-  useEffect(() => {
-    if (searchQuery.length > 0) setFilter(searchQuery);
-  }, [searchQuery]);
 
   const {
     status,
@@ -45,6 +43,7 @@ export default function Explore() {
     data,
     isFetchingNextPage,
     error,
+    refetch: refetchPosts,
   } = usePostSearch(debouncedQuery);
 
   useTitle("Explore / Odin Book");
@@ -63,7 +62,16 @@ export default function Explore() {
     [],
   );
   const hasNoResults =
-    isSearching && filteredUsers.length === 0 && posts.length === 0;
+    isSearching &&
+    searchReady &&
+    status === "success" &&
+    !isUsersLoading &&
+    !usersError &&
+    filteredUsers.length === 0 &&
+    posts.length === 0;
+  const showSearchLoading =
+    isSearching && (!searchReady || status === "pending" || isUsersLoading);
+  const searchError = searchReady && (error || usersError);
 
   return (
     <>
@@ -74,22 +82,31 @@ export default function Explore() {
             type="search"
             aria-label="Search Odin Book"
             autoComplete="off"
-            value={filter}
-            onChange={(event) => setFilter(event.target.value)}
+            value={searchQuery}
+            onChange={(event) => {
+              const next = new URLSearchParams(searchParams);
+              const value = event.target.value;
+              if (value) next.set("search", value);
+              else next.delete("search");
+              setSearchParams(next, { replace: true });
+            }}
             placeholder="Search users or posts"
             className="h-10 w-full rounded-full border border-gray-secondary bg-black px-9 text-sm text-white outline-none placeholder:text-gray-secondary focus:border-btn-blue"
           />
         </div>
       </header>
 
-      <main>
-        {isSearching && (status === "pending" || isUsersLoading) && (
-          <PostSkeletonLoader />
-        )}
-        {(status === "error" || usersError) && (
-          <div className="flex justify-center pt-20 text-white">
-            {error?.message || usersError?.message || "Could not load"}
-          </div>
+      <div>
+        {showSearchLoading && <PostSkeletonLoader />}
+        {isSearching && searchError && (
+          <QueryErrorState
+            title="Search is unavailable"
+            message={searchError.message}
+            onRetry={() => {
+              void refetchUsers();
+              void refetchPosts();
+            }}
+          />
         )}
 
         {!isSearching && topics.length > 0 && (
@@ -121,7 +138,7 @@ export default function Explore() {
           </section>
         )}
 
-        {filteredUsers.length > 0 && (
+        {!showSearchLoading && !searchError && filteredUsers.length > 0 && (
           <section className="pb-3">
             <h2 className="pl-4 pt-3 text-[20px] font-bold text-white">
               {isSearching ? "People" : "Who to follow"}
@@ -129,11 +146,8 @@ export default function Explore() {
             <ul>
               {filteredUsers.map((u) => (
                 <li key={u.id}>
-                  <Link
-                    to={`/${u.handler}`}
-                    className="flex items-center justify-between px-4 py-3 transition-colors hover:bg-white/5"
-                  >
-                    <div className="flex items-center gap-3">
+                  <div className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-white/5">
+                    <Link to={`/${u.handler}`} className="flex min-w-0 items-center gap-3">
                       <div className="shrink-0">
                         {u.avatar ? (
                           <img
@@ -155,19 +169,19 @@ export default function Explore() {
                           {formatHandle(u.handler)}
                         </span>
                       </div>
-                    </div>
+                    </Link>
                     <ToggleFollowButton
                       isFollowing={(u.followers?.length ?? 0) > 0}
                       user={u}
                     />
-                  </Link>
+                  </div>
                 </li>
               ))}
             </ul>
           </section>
         )}
 
-        {isSearching && posts.length > 0 && (
+        {isSearching && !showSearchLoading && !searchError && posts.length > 0 && (
           <h2 className="border-t border-white/10 pl-4 pt-3 text-[20px] font-bold text-white">
             Posts
           </h2>
@@ -177,7 +191,7 @@ export default function Explore() {
             No users or posts matched that search.
           </div>
         )}
-        {isSearching && posts.length > 0 && (
+        {isSearching && !showSearchLoading && !searchError && posts.length > 0 && (
           <VirtualizedPostList
             items={posts}
             renderItem={renderPost}
@@ -188,7 +202,7 @@ export default function Explore() {
             emptyText=""
           />
         )}
-      </main>
+      </div>
     </>
   );
 }

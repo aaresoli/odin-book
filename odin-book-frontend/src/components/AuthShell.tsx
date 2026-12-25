@@ -8,35 +8,41 @@ interface AuthShellProps {
 }
 
 const AuthShell = ({ title, subtitle, children, footer }: AuthShellProps) => (
-  <main className="flex min-h-screen flex-col bg-black text-white sm:flex-row">
-    <section className="relative hidden flex-1 items-center justify-center overflow-hidden bg-gradient-to-br from-black via-zinc-950 to-zinc-900 sm:flex">
-      <div className="absolute inset-0 opacity-50 mix-blend-screen">
-        <div className="absolute -left-32 top-10 h-72 w-72 rounded-full bg-btn-blue/40 blur-3xl" />
-        <div className="absolute right-0 top-1/2 h-80 w-80 rounded-full bg-purple-600/30 blur-3xl" />
-        <div className="absolute bottom-10 left-1/3 h-64 w-64 rounded-full bg-pink-500/30 blur-3xl" />
-      </div>
-      <div className="relative max-w-sm px-12 text-white/90">
-        <img src="/logo.svg" alt="" className="mb-6 h-12 w-auto opacity-90" />
-        <p className="text-3xl font-semibold leading-tight">
-          The conversation is what makes it worth showing up.
+  <main className="flex min-h-screen flex-col bg-[#080b10] text-white md:flex-row">
+    <section className="auth-atmosphere relative hidden min-h-screen flex-1 items-center justify-center overflow-hidden border-r border-white/10 md:flex">
+      <div className="auth-orbit auth-orbit-one" aria-hidden="true" />
+      <div className="auth-orbit auth-orbit-two" aria-hidden="true" />
+      <div className="relative z-10 max-w-xl px-12 py-16 lg:px-20">
+        <div className="mb-24 flex items-center gap-3">
+          <img src="/logo.svg" alt="" className="h-11 w-auto" />
+          <span className="text-sm font-bold tracking-[0.26em] text-white/75">ODIN BOOK</span>
+        </div>
+        <p className="mb-5 text-xs font-semibold uppercase tracking-[0.3em] text-sky-300">
+          A space to think out loud
         </p>
-        <p className="mt-4 text-sm text-white/60">
-          Real-time posts, replies, bookmarks, and DMs — built end-to-end in
-          TypeScript and ready for prime time.
+        <p className="max-w-lg font-serif text-5xl leading-[1.12] tracking-tight text-[#f4f2eb] lg:text-6xl">
+          Good ideas deserve a conversation.
+        </p>
+        <p className="mt-7 max-w-sm text-base leading-7 text-slate-300">
+          Share what you are making, find curious people, and keep the thoughts worth returning to.
+        </p>
+        <div className="mt-20 h-px max-w-sm bg-gradient-to-r from-sky-400/70 to-transparent" />
+        <p className="mt-5 text-xs uppercase tracking-[0.22em] text-slate-400">
+          Write &nbsp;·&nbsp; Connect &nbsp;·&nbsp; Discover
         </p>
       </div>
     </section>
-    <section className="flex flex-1 items-center justify-center px-6 py-12">
-      <div className="w-full max-w-md space-y-6">
-        <div className="flex flex-col items-center text-center sm:items-start sm:text-left">
-          <img src="/logo.svg" alt="Odin Book" className="mb-4 h-10 w-auto sm:hidden" />
-          <h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>
+    <section className="flex min-h-screen flex-1 items-center justify-center px-6 py-12 sm:px-10">
+      <div className="w-full max-w-md space-y-7">
+        <div className="flex flex-col items-center text-center md:items-start md:text-left">
+          <img src="/logo.svg" alt="Odin Book" className="mb-7 h-12 w-auto md:hidden" />
+          <h1 className="font-serif text-4xl leading-tight tracking-tight sm:text-5xl">{title}</h1>
           {subtitle && (
-            <p className="mt-2 text-sm text-gray-secondary">{subtitle}</p>
+            <p className="mt-3 text-sm leading-6 text-slate-400">{subtitle}</p>
           )}
         </div>
         {children}
-        {footer && <div className="text-center text-sm text-gray-secondary">{footer}</div>}
+        {footer && <div className="border-t border-white/10 pt-6 text-center text-sm text-slate-400 md:text-left">{footer}</div>}
       </div>
     </section>
   </main>

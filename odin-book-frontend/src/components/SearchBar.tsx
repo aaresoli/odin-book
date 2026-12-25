@@ -53,9 +53,14 @@ const SearchBar = () => {
           name="users"
           type="search"
           autoComplete="off"
+          aria-expanded={showDropdown}
+          aria-controls="search-suggestions"
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
           onFocus={() => setShowDropdown(true)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setShowDropdown(false);
+          }}
           placeholder="Search"
           className="h-12 w-full rounded-full border border-[#202327] bg-[#202327] px-9 text-base text-white outline-none placeholder:text-gray-secondary focus:border-btn-blue focus:bg-black"
         />
@@ -63,8 +68,8 @@ const SearchBar = () => {
 
       {showDropdown && (
         <div className="absolute z-10 mt-2 max-h-[80vh] w-full overflow-hidden rounded-2xl border border-white/10 bg-black shadow-xl">
-          <ul>
-            {filter.length >= 2 ? (
+          <ul id="search-suggestions">
+            {filter.trim().length >= 2 ? (
               <>
                 <li>
                   <button
@@ -124,9 +129,9 @@ const SearchBar = () => {
                 )}
               </>
             ) : (
-              <span className="flex h-24 p-5 text-sm text-gray-secondary">
+              <li className="flex h-24 p-5 text-sm text-gray-secondary">
                 Type at least 2 characters to search for people, posts, or keywords
-              </span>
+              </li>
             )}
           </ul>
         </div>

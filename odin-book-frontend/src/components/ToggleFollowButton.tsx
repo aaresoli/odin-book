@@ -22,7 +22,9 @@ const ToggleFollowButton = ({ isFollowing, user }: ToggleFollowButtonProps) => {
       <button
         type="button"
         onClick={handleClick}
-        className="rounded-full bg-white px-4 py-1.5 text-sm font-bold text-black transition-colors hover:bg-white/90"
+        disabled={followMutation.isPending}
+        aria-label={`Follow ${user.username}`}
+        className="rounded-full bg-white px-4 py-1.5 text-sm font-bold text-black transition-colors hover:bg-white/90 disabled:cursor-wait disabled:opacity-50"
       >
         Follow
       </button>
@@ -33,9 +35,11 @@ const ToggleFollowButton = ({ isFollowing, user }: ToggleFollowButtonProps) => {
     <button
       type="button"
       onClick={handleClick}
+      disabled={followMutation.isPending}
+      aria-label={`Unfollow ${user.username}`}
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
-      className={`w-24 rounded-full border px-4 py-1.5 text-sm font-bold transition-colors ${
+      className={`w-24 rounded-full border px-4 py-1.5 text-sm font-bold transition-colors disabled:cursor-wait disabled:opacity-50 ${
         hovering
           ? "border-red-700 bg-red-950/20 text-red-500"
           : "border-gray-secondary bg-black text-white"

@@ -119,7 +119,7 @@ const main = async () => {
     password: DEMO_PASSWORD,
     username: "Demo Account",
     handler: DEMO_HANDLE,
-    about: "Welcome to Odin Book — a portfolio X clone. This is the demo account.",
+    about: "Welcome to Odin Book — a place for ideas worth sharing.",
     avatar: SAMPLE_AVATARS[0],
     banner: SAMPLE_BANNERS[0],
   });

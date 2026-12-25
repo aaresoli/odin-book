@@ -1,6 +1,6 @@
 # Odin Book
 
-Portfolio-grade social feed inspired by X (Twitter): posts, replies, quotes, likes, reposts, bookmarks, @mentions, notifications, follows, DMs with typing and read receipts, hashtag feeds, trending (Redis-backed), and a glass-dark UI with keyboard shortcuts and accessible patterns.
+A full-stack, real-time social platform for sharing ideas and finding your people. Odin Book includes posts, replies, quotes, likes, reposts, bookmarks, @mentions, notifications, follows, DMs with typing and read receipts, hashtag feeds, Redis-backed trends, keyboard shortcuts, and accessible interaction patterns.
 
 ## Deployment targets
 
@@ -15,9 +15,9 @@ Sign in with the seeded demo account: `demo@example.com` / `123456789`.
 
 | Home feed | Post thread |
 |-----------|-------------|
-| ![Home feed](docs/screenshots/home-feed.svg) | ![Post thread](docs/screenshots/post-thread.svg) |
+| ![Home feed](docs/screenshots/home-feed.png) | ![Post thread](docs/screenshots/post-thread.png) |
 
-Replace the SVG previews with PNG/GIF captures from your deployment for a richer README (`docs/screenshots/`).
+The screenshots are rendered from the real React UI with deterministic showcase data. Regenerate them with `npm run screenshots`.
 
 ## Architecture
 
@@ -30,7 +30,7 @@ flowchart LR
   Browser --> CDN
 ```
 
-- **Frontend:** `odin-book-frontend` — React 18, TanStack Query, Tailwind, Radix Dialog, Framer Motion, Sonner, Virtuoso virtualized feeds.
+- **Frontend:** `odin-book-frontend` — React 19, TanStack Query, Tailwind, Radix Dialog, Framer Motion, Sonner, Virtuoso virtualized feeds.
 - **Backend:** `odin-book-backend` — Express, Prisma, Zod (shared schemas), Pino, optional Sentry, SSE realtime, Redis for pub/sub, presence, trending cache, and rate limits.
 - **Contracts:** `shared/` — Zod schemas and re-exported types for both apps.
 
@@ -104,13 +104,16 @@ Realtime uses the same base as posts: `EventSource(\`${VITE_API_URL}/api/realtim
 
 | Command | Where | Description |
 |---------|-------|-------------|
-| `npm run test:all` | repo root | Backend + frontend CI checks (see [CONTRIBUTING.md](CONTRIBUTING.md)) |
+| `npm run check` | repo root | All checks that do not require external services |
+| `npm run test:all` | repo root | `check` plus destructive backend integration tests against the test database |
+| `npm run test:backend:integration` | repo root | Backend integration suite; only accepts a clearly named test database |
 | `npm run dev` | backend / frontend | Development servers |
 | `npm run build` | both | Production build |
 | `npm run typecheck` | both | `tsc --noEmit` |
 | `npm test` | both | Vitest |
 | `npm run db:seed` | backend | Faker-powered demo dataset |
 | `npm test` | `e2e/` | Playwright (expects app URLs via `E2E_BASE_URL`) |
+| `npm run screenshots` | repo root | Regenerate README and social-preview screenshots from the real UI |
 
 ## Deploy
 

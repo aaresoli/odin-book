@@ -8,20 +8,27 @@ import type { PublicUser } from "../shared/types";
 interface WhoToFollowListProps {
   data?: PublicUser[];
   isLoading?: boolean;
+  error?: string;
+  onRetry?: () => void;
 }
 
-const WhoToFollowList = ({ data, isLoading }: WhoToFollowListProps) => {
+const WhoToFollowList = ({ data, isLoading, error, onRetry }: WhoToFollowListProps) => {
   const users = !isLoading && data ? data.slice(0, 8) : [];
 
   return (
     <div className="mx-4 mt-5 overflow-hidden rounded-2xl border border-white/10 bg-black">
       <h2 className="p-4 text-xl font-bold text-white">You might like</h2>
+      {isLoading && <div className="flex justify-center py-6"><Spinner /></div>}
+      {error && (
+        <div className="px-4 pb-4 text-sm text-gray-secondary">
+          <p>Could not load suggestions.</p>
+          {onRetry && <button type="button" onClick={onRetry} className="mt-2 font-semibold text-btn-blue hover:underline">Try again</button>}
+        </div>
+      )}
+      {!isLoading && !error && users.length === 0 && (
+        <p className="px-4 pb-4 text-sm text-gray-secondary">No suggestions right now.</p>
+      )}
       <ul className="mb-3">
-        {(isLoading || !data) && (
-          <div className="flex justify-center py-6">
-            <Spinner />
-          </div>
-        )}
         {users.map((u) => (
           <li
             key={u.id}

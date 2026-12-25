@@ -17,7 +17,7 @@ const NavIcon = ({ Icon, to, label }: NavIconProps) => (
     to={to}
     aria-label={label}
     className={({ isActive }) =>
-      `flex flex-col items-center text-xs ${
+      `flex min-h-11 min-w-11 flex-col items-center justify-center rounded-full text-xs ${
         isActive ? "text-white" : "text-gray-secondary"
       }`
     }
@@ -34,7 +34,7 @@ export default function MobileNav() {
   if (!user) return null;
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-white/10 bg-black/90 py-3 backdrop-blur sm:hidden">
+    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-white/10 bg-black/90 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pt-2 backdrop-blur sm:hidden">
       <NavIcon Icon={HomeSVG} to="/home" label="Home" />
       <NavIcon Icon={Search} to="/explore" label="Explore" />
       <NavIcon Icon={Bell} to="/notifications" label="Notifications" />

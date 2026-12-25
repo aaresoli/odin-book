@@ -1,6 +1,6 @@
 # Odin Book Backend
 
-Express + Prisma API for the Odin Book Twitter/X clone.
+Express + Prisma API for the Odin Book real-time social platform.
 
 ## Stack
 

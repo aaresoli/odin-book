@@ -6,6 +6,7 @@ import useTitle from "../hooks/useTitle";
 import Post from "../components/Post";
 import VirtualizedPostList from "../components/VirtualizedPostList";
 import { PostSkeletonLoader } from "../components/LoadingSkeleton";
+import QueryErrorState from "../components/QueryErrorState";
 import type { Post as PostType } from "../shared/types";
 
 export default function HashtagFeed() {
@@ -20,6 +21,7 @@ export default function HashtagFeed() {
     data,
     isFetchingNextPage,
     error,
+    refetch,
   } = useHashtagPosts(tag ?? "");
 
   const posts = useMemo(
@@ -49,12 +51,13 @@ export default function HashtagFeed() {
           </span>
         </div>
       </header>
-      {status === "error" && (
-        <div className="px-4 py-10 text-sm text-red-400">
-          {error?.message || "Could not load hashtag feed"}
-        </div>
-      )}
-      {status === "pending" || !data ? (
+      {status === "error" ? (
+        <QueryErrorState
+          title={`Could not load #${tag}`}
+          message={error?.message}
+          onRetry={() => void refetch()}
+        />
+      ) : status === "pending" || !data ? (
         <PostSkeletonLoader />
       ) : (
         <VirtualizedPostList

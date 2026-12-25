@@ -20,10 +20,6 @@ export const MediaLightbox = ({
 }: MediaLightboxProps) => {
   const [index, setIndex] = useState(initialIndex);
 
-  useEffect(() => {
-    if (open) setIndex(initialIndex);
-  }, [initialIndex, open]);
-
   const goPrev = useCallback(() => {
     setIndex((current) => (current === 0 ? media.length - 1 : current - 1));
   }, [media.length]);

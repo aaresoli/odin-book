@@ -31,7 +31,7 @@ const PostSkeleton = () => (
 const ProfileHeaderSkeleton = () => {
   const navigate = useNavigate();
   return (
-    <main className="relative">
+    <div className="relative">
       <header className="sticky top-0 z-10 flex h-14 items-center gap-6 border-b border-white/20 bg-black/80 pl-2 backdrop-blur-md">
         <button
           type="button"
@@ -75,7 +75,7 @@ const ProfileHeaderSkeleton = () => {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 };
 

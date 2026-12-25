@@ -7,15 +7,15 @@ import useTitle from "../hooks/useTitle";
 import AuthShell from "../components/AuthShell";
 
 interface LoginErrors {
-  email: boolean;
-  password: boolean;
+  email?: string;
+  password?: string;
   general?: string;
 }
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [errors, setErrors] = useState<LoginErrors>({ email: false, password: false });
+  const [errors, setErrors] = useState<LoginErrors>({});
   const { loading, login } = useAuth();
   const navigate = useNavigate();
   useTitle("Log in / Odin Book");
@@ -26,17 +26,14 @@ export default function Login() {
       creds.password,
     );
     if (!isValid) {
-      setErrors({
-        email: Boolean(validationErrors.email),
-        password: Boolean(validationErrors.password),
-      });
+      setErrors(validationErrors);
       return;
     }
     const result = await login(creds);
     if (result.success) {
       navigate("/home", { replace: true });
     } else {
-      setErrors({ email: false, password: false, general: result.error });
+      setErrors({ general: result.error });
     }
   };
 
@@ -80,7 +77,7 @@ export default function Login() {
             }`}
           />
           {errors.email && (
-            <p className="mt-1 text-xs text-red-400">Invalid email.</p>
+            <p className="mt-1 text-xs text-red-400">{errors.email}</p>
           )}
         </div>
         <div>
@@ -99,9 +96,7 @@ export default function Login() {
             }`}
           />
           {errors.password && (
-            <p className="mt-1 text-xs text-red-400">
-              Password must be at least 6 characters.
-            </p>
+            <p className="mt-1 text-xs text-red-400">{errors.password}</p>
           )}
         </div>
         {errors.general && (

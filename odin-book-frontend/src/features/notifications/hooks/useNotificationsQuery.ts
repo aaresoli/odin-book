@@ -27,13 +27,17 @@ const useNotificationsQuery = (
 
 export const useInfiniteNotificationsQuery = (
   userId: string,
+  type?: "MENTION",
   options: QueryOptions = {},
 ) =>
   useInfiniteQuery<PaginatedNotifications>({
-    queryKey: queryKeys.notifications.list(userId),
+    queryKey: queryKeys.notifications.list(userId, type),
     queryFn: ({ pageParam }) =>
       authenticatedFetch<PaginatedNotifications>(
-        `/api/user/notifications${pageParam ? `?cursor=${pageParam}` : ""}`,
+        `/api/user/notifications?${new URLSearchParams({
+          ...(pageParam ? { cursor: String(pageParam) } : {}),
+          ...(type ? { type } : {}),
+        })}`,
       ),
     getNextPageParam: (lastPage) => lastPage.nextCursor || undefined,
     enabled: Boolean(userId),

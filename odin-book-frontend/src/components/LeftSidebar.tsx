@@ -31,8 +31,9 @@ export default function LeftSidebar() {
   return (
     <aside className="sticky top-0 hidden h-screen w-[88px] shrink-0 flex-col justify-between border-r border-white/10 bg-black px-3 sm:flex xl:w-[275px] xl:px-6">
       <nav className="flex flex-col items-center gap-1 pt-2 xl:items-start">
-        <Link to="/home" className="rounded-full p-3 hover:bg-white/5">
+        <Link to="/home" className="flex items-center gap-3 rounded-full p-3 hover:bg-white/5">
           <img src="/logo.svg" alt="Odin Book" className="h-7 w-auto" />
+          <span className="hidden text-sm font-bold tracking-[0.18em] text-white xl:inline">ODIN BOOK</span>
         </Link>
         <SidebarLink to="/home" Icon={HomeSVG} label="Home" />
         <SidebarLink to="/explore" Icon={Search} label="Explore" />
@@ -47,6 +48,7 @@ export default function LeftSidebar() {
         <SidebarLink to={`/${user.handler}`} Icon={User} label="Profile" />
         <button
           type="button"
+          aria-label="Sign out"
           onClick={logout}
           className="mt-1 flex w-full items-center gap-4 rounded-full px-3 py-3 text-lg text-second-gray transition-colors hover:bg-white/5"
         >
@@ -106,6 +108,7 @@ interface SidebarLinkProps {
 const SidebarLink = ({ to, Icon, label, unread }: SidebarLinkProps) => (
   <NavLink
     to={to}
+    aria-label={label}
     className={({ isActive }) =>
       `relative flex w-full items-center gap-4 rounded-full px-3 py-3 text-lg transition-colors hover:bg-white/5 ${
         isActive ? "font-bold text-white" : "text-second-gray"

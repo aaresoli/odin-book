@@ -64,6 +64,24 @@ describe("Login page", () => {
     await user.type(screen.getByLabelText(/password/i), "123");
     await user.click(screen.getByRole("button", { name: /sign in$/i }));
 
-    expect(await screen.findByText(/invalid email/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/valid email address/i),
+    ).toBeInTheDocument();
+  });
+
+  it("uses the shared eight-character password rule", async () => {
+    renderWithProviders(
+      <AuthProvider>
+        <Login />
+      </AuthProvider>,
+    );
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(/email/i), "demo@example.com");
+    await user.type(screen.getByLabelText(/password/i), "1234567");
+    await user.click(screen.getByRole("button", { name: /sign in$/i }));
+
+    expect(
+      await screen.findByText(/at least 8 characters/i),
+    ).toBeInTheDocument();
   });
 });

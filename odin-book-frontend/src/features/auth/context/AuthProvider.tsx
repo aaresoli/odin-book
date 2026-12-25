@@ -16,7 +16,9 @@ interface AuthProviderProps {
 
 export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() =>
+    Boolean(localStorage.getItem(TOKEN)),
+  );
   const [error, setError] = useState<string | null>(null);
 
   const clearError = useCallback(() => setError(null), []);
@@ -56,9 +58,10 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   useEffect(() => {
     const token = localStorage.getItem(TOKEN);
     if (token) {
+      // Verifying the persisted session is the external synchronization this
+      // effect owns; state updates happen after the request settles.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       void verifyToken(token);
-    } else {
-      setLoading(false);
     }
   }, [verifyToken]);
 

@@ -100,22 +100,32 @@ export const getAllUsers = async (req: Request, res: Response): Promise<void> =>
 
 export const getNotifications = async (req: Request, res: Response): Promise<void> => {
   const cursor = typeof req.query.cursor === "string" ? req.query.cursor : undefined;
-  const limit = Math.min(Number(req.query.limit) || 20, 50);
+  const requestedLimit = Number(req.query.limit);
+  const limit = Number.isFinite(requestedLimit)
+    ? Math.min(Math.max(Math.trunc(requestedLimit), 1), 50)
+    : 20;
+  const type = req.query.type === "MENTION" ? "MENTION" : undefined;
 
-  const notifications = await prisma.notification.findMany({
-    where: { userId: req.user.id },
-    orderBy: { createdAt: "desc" },
-    take: limit + 1,
-    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    include: {
-      actor: { select: { id: true, username: true, handler: true, avatar: true } },
-      post: { select: { id: true, content: true } },
-    },
-  });
+  const [notifications, unreadNotification] = await Promise.all([
+    prisma.notification.findMany({
+      where: { userId: req.user.id, ...(type ? { type } : {}) },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: limit + 1,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      include: {
+        actor: { select: { id: true, username: true, handler: true, avatar: true } },
+        post: { select: { id: true, content: true } },
+      },
+    }),
+    prisma.notification.findFirst({
+      where: { userId: req.user.id, isRead: false },
+      select: { id: true },
+    }),
+  ]);
 
   const hasMore = notifications.length > limit;
   const sliced = hasMore ? notifications.slice(0, limit) : notifications;
-  const allRead = sliced.every((n) => n.isRead);
+  const allRead = !unreadNotification;
 
   res.json({
     allRead,

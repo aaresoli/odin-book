@@ -49,6 +49,43 @@ const Post = ({
   });
   const [likeBurst, setLikeBurst] = useState(false);
 
+  const richContent = useMemo(() => {
+    if (!post.content) return null;
+    return post.content.split(/(\s+)/).map((chunk, index) => {
+      if (chunk.startsWith("#") && chunk.length > 1) {
+        const tag = chunk.slice(1).replace(/[^\w]/g, "");
+        if (!tag) return <Fragment key={`${chunk}-${index}`}>{chunk}</Fragment>;
+        return (
+          <Link
+            key={`${chunk}-${index}`}
+            to={`/tag/${encodeURIComponent(tag)}`}
+            onClick={(event) => event.stopPropagation()}
+            className="text-btn-blue hover:underline"
+          >
+            {chunk}
+          </Link>
+        );
+      }
+
+      if (chunk.startsWith("@") && chunk.length > 1) {
+        const handle = chunk.slice(1).replace(/[^\w]/g, "");
+        if (!handle) return <Fragment key={`${chunk}-${index}`}>{chunk}</Fragment>;
+        return (
+          <Link
+            key={`${chunk}-${index}`}
+            to={`/${handle}`}
+            onClick={(event) => event.stopPropagation()}
+            className="text-btn-blue hover:underline"
+          >
+            {chunk}
+          </Link>
+        );
+      }
+
+      return <Fragment key={`${chunk}-${index}`}>{chunk}</Fragment>;
+    });
+  }, [post.content]);
+
   if (!user) return null;
 
   const handleInteraction = (
@@ -94,43 +131,6 @@ const Post = ({
     : false;
 
   const postLink = `/${post.author.handler}/status/${post.id}`;
-
-  const richContent = useMemo(() => {
-    if (!post.content) return null;
-    return post.content.split(/(\s+)/).map((chunk, index) => {
-      if (chunk.startsWith("#") && chunk.length > 1) {
-        const tag = chunk.slice(1).replace(/[^\w]/g, "");
-        if (!tag) return <Fragment key={`${chunk}-${index}`}>{chunk}</Fragment>;
-        return (
-          <Link
-            key={`${chunk}-${index}`}
-            to={`/tag/${encodeURIComponent(tag)}`}
-            onClick={(event) => event.stopPropagation()}
-            className="text-btn-blue hover:underline"
-          >
-            {chunk}
-          </Link>
-        );
-      }
-
-      if (chunk.startsWith("@") && chunk.length > 1) {
-        const handle = chunk.slice(1).replace(/[^\w]/g, "");
-        if (!handle) return <Fragment key={`${chunk}-${index}`}>{chunk}</Fragment>;
-        return (
-          <Link
-            key={`${chunk}-${index}`}
-            to={`/${handle}`}
-            onClick={(event) => event.stopPropagation()}
-            className="text-btn-blue hover:underline"
-          >
-            {chunk}
-          </Link>
-        );
-      }
-
-      return <Fragment key={`${chunk}-${index}`}>{chunk}</Fragment>;
-    });
-  }, [post.content]);
 
   const renderMediaCard = (
     mediaItem: MediaItem,
@@ -214,6 +214,7 @@ const Post = ({
   const renderPostContent = () => (
     <>
       <MediaLightbox
+        key={`${lightbox.open}-${lightbox.index}`}
         open={lightbox.open}
         onOpenChange={(open) => setLightbox((current) => ({ ...current, open }))}
         media={post.media}
@@ -405,7 +406,9 @@ const Post = ({
     <article
       onClick={() => navigate(postLink)}
       onKeyDown={(event) => {
-        if (event.key === "Enter") navigate(postLink);
+        if (event.target === event.currentTarget && event.key === "Enter") {
+          navigate(postLink);
+        }
       }}
       role="link"
       tabIndex={0}

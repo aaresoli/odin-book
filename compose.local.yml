@@ -26,6 +26,24 @@ services:
     volumes:
       - odin-book-redis-data:/data
 
+  postgres-test:
+    image: postgres:16-alpine
+    container_name: odin-book-postgres-test
+    profiles: ["test"]
+    environment:
+      POSTGRES_DB: odin_book_test
+      POSTGRES_USER: odin_book
+      POSTGRES_PASSWORD: odin_book
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odin_book -d odin_book_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
 volumes:
   odin-book-postgres-data:
   odin-book-redis-data:

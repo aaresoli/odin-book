@@ -20,4 +20,31 @@ test.describe("Messages", () => {
 
     await expect(page.getByText(content)).toBeVisible();
   });
+
+  test("mobile navigation opens a thread and returns to the list", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/login");
+    await page.getByLabel("Email").fill("demo@example.com");
+    await page.getByLabel("Password").fill("123456789");
+    await page.getByRole("button", { name: /^sign in$/i }).click();
+
+    await page.waitForURL("**/home");
+    await page.goto("/messages");
+
+    const list = page.getByRole("region", { name: "Conversation list" });
+    await expect(list).toBeVisible();
+    await expect(page.getByLabel("Message text")).toBeHidden();
+
+    await page
+      .getByRole("button", { name: /conversation with/i })
+      .first()
+      .click();
+    await expect(page.getByLabel("Message text")).toBeVisible();
+    await page.getByRole("button", { name: "Back to conversations" }).click();
+
+    await expect(list).toBeVisible();
+    await expect(page.getByLabel("Message text")).toBeHidden();
+  });
 });

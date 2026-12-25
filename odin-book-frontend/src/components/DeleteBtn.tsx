@@ -46,10 +46,6 @@ export default function DeleteBtn({
     return () => document.removeEventListener("mousedown", onClickOutside);
   }, [showDropdown]);
 
-  useEffect(() => {
-    if (editOpen) setDraft(content ?? "");
-  }, [editOpen, content]);
-
   const handleDelete = (event: React.MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
@@ -67,6 +63,7 @@ export default function DeleteBtn({
     event.preventDefault();
     event.stopPropagation();
     setShowDropdown(false);
+    setDraft(content ?? "");
     setEditOpen(true);
   };
 

@@ -1,6 +1,6 @@
 # Odin Book Frontend
 
-React client for the Odin Book Twitter/X clone.
+React client for the Odin Book real-time social platform.
 
 ## Stack
 

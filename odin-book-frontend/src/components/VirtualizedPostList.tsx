@@ -9,7 +9,7 @@ interface VirtualizedPostListProps<T> {
   isFetchingNextPage?: boolean;
   fetchNextPage: () => void;
   endText?: string;
-  emptyText?: string;
+  emptyText?: ReactNode;
 }
 
 const Footer = ({

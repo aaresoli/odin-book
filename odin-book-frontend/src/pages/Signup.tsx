@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 import useAuth from "../features/auth/context/useAuth";
 import useTitle from "../hooks/useTitle";
 import AuthShell from "../components/AuthShell";
+import { registerSchema } from "@shared/schemas/auth";
 
 interface FormState {
   username: string;
@@ -39,17 +40,24 @@ export default function SignUp() {
   };
 
   const validateForm = (): boolean => {
+    const result = registerSchema.safeParse(formData);
     const next: FormErrors = {};
-    if (!formData.username.trim()) next.username = "Username is required";
-    if (!formData.handler.trim()) next.handler = "Handler is required";
-    if (!/^[a-zA-Z0-9_]{2,15}$/.test(formData.handler)) {
-      next.handler =
-        "Handler should be 2-15 chars, letters/numbers/underscore only";
+
+    if (!result.success) {
+      result.error.issues.forEach((issue) => {
+        const field = issue.path[0];
+        if (
+          typeof field === "string" &&
+          field in formData &&
+          !next[field as keyof FormState]
+        ) {
+          next[field as keyof FormState] = issue.message;
+        }
+      });
     }
-    if (!formData.email.includes("@")) next.email = "Invalid email address";
-    if (formData.password.length < 8) next.password = "Password must be at least 8 characters";
+
     setErrors(next);
-    return Object.keys(next).length === 0;
+    return result.success;
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {

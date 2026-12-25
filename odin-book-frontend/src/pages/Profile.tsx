@@ -11,6 +11,7 @@ import ToggleFollowButton from "../components/ToggleFollowButton";
 import { ProfileSkeletonLoader } from "../components/LoadingSkeleton";
 import useSafetyMutation from "../features/social/hooks/useSafetyMutation";
 import VirtualizedPostList from "../components/VirtualizedPostList";
+import QueryErrorState from "../components/QueryErrorState";
 import { Modal } from "../components/ui/Modal";
 import EditProfileForm from "../components/EditProfileForm";
 import type { Post as PostType, PublicUser } from "../shared/types";
@@ -42,6 +43,7 @@ export default function Profile() {
     data,
     isFetchingNextPage,
     error,
+    refetch,
   } = useUserPosts(handler ?? "", tab);
 
   const profile = (data?.pages[0] as { user?: ExtendedProfile } | undefined)
@@ -66,9 +68,11 @@ export default function Profile() {
 
   if (status === "error") {
     return (
-      <div className="flex justify-center pt-20 text-white">
-        Error fetching posts: {error?.message || "Unknown error"}
-      </div>
+      <QueryErrorState
+        title="Profile is unavailable"
+        message={error?.message}
+        onRetry={() => void refetch()}
+      />
     );
   }
   if (status === "pending" || !profile) {
@@ -115,7 +119,7 @@ export default function Profile() {
         </div>
       </Modal>
 
-      <main>
+      <div>
         <section className="relative">
           <div className="h-56 bg-zinc-800">
             {profile.banner && (
@@ -276,7 +280,7 @@ export default function Profile() {
           endText={`No more ${tab}`}
           emptyText={`@${profile.handler} hasn't posted ${tab} yet`}
         />
-      </main>
+      </div>
     </>
   );
 }

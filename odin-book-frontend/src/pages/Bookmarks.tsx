@@ -6,11 +6,14 @@ import Post from "../components/Post";
 import useAuth from "../features/auth/context/useAuth";
 import { PostSkeletonLoader } from "../components/LoadingSkeleton";
 import VirtualizedPostList from "../components/VirtualizedPostList";
+import QueryErrorState from "../components/QueryErrorState";
+import useDebouncedValue from "../hooks/useDebouncedValue";
 import { formatHandle } from "../utils/formatJoinDate";
 import type { Post as PostType } from "../shared/types";
 
 export default function Bookmarks() {
   const [filter, setFilter] = useState("");
+  const debouncedFilter = useDebouncedValue(filter.trim(), 250);
   const { user } = useAuth();
   const {
     status,
@@ -19,7 +22,8 @@ export default function Bookmarks() {
     data,
     isFetchingNextPage,
     error,
-  } = useBookmarksFeed(filter);
+    refetch,
+  } = useBookmarksFeed(debouncedFilter);
   useTitle("Bookmarks / Odin Book");
 
   const posts = useMemo(
@@ -61,13 +65,14 @@ export default function Bookmarks() {
           </div>
         </div>
       </header>
-      <main>
-        {status === "error" && (
-          <div className="flex justify-center pt-12 text-sm text-red-400">
-            {error?.message || "Could not load bookmarks"}
-          </div>
-        )}
-        {status === "pending" || !data ? (
+      <div>
+        {status === "error" ? (
+          <QueryErrorState
+            title="Bookmarks are unavailable"
+            message={error?.message}
+            onRetry={() => void refetch()}
+          />
+        ) : status === "pending" || !data ? (
           <PostSkeletonLoader />
         ) : (
           <VirtualizedPostList
@@ -77,10 +82,14 @@ export default function Bookmarks() {
             isFetchingNextPage={isFetchingNextPage}
             fetchNextPage={fetchNextPage}
             endText="No more bookmarks"
-            emptyText="No bookmarks yet"
+            emptyText={
+              debouncedFilter
+                ? `No bookmarks match “${debouncedFilter}”`
+                : "No bookmarks yet. Save posts to find them here."
+            }
           />
         )}
-      </main>
+      </div>
     </>
   );
 }

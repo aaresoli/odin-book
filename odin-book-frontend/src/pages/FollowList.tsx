@@ -11,6 +11,7 @@ import {
 } from "../features/social/hooks/useUsersQuery";
 import useTitle from "../hooks/useTitle";
 import UserList from "../components/UserList";
+import QueryErrorState from "../components/QueryErrorState";
 
 export default function FollowList() {
   const { handler } = useParams<{ handler: string }>();
@@ -23,8 +24,8 @@ export default function FollowList() {
     : "followers";
   useTitle(`@${handler} · ${mode}`);
 
-  const followersQuery = useFollowersQuery(handler ?? "");
-  const followingQuery = useFollowingQuery(handler ?? "");
+  const followersQuery = useFollowersQuery(handler ?? "", mode === "followers");
+  const followingQuery = useFollowingQuery(handler ?? "", mode === "following");
   const query = mode === "followers" ? followersQuery : followingQuery;
   const users = useMemo(
     () => query.data?.pages.flatMap((page) => page.users) ?? [],
@@ -47,8 +48,14 @@ export default function FollowList() {
           <span className="text-[13px] text-gray-secondary">@{handler}</span>
         </div>
       </header>
-      <main>
-        {query.isLoading ? (
+      <div>
+        {query.error ? (
+          <QueryErrorState
+            title={`Could not load ${mode}`}
+            message={query.error.message}
+            onRetry={() => void query.refetch()}
+          />
+        ) : query.isLoading ? (
           <div className="flex justify-center py-10">
             <Loader2 className="h-5 w-5 animate-spin text-gray-secondary" />
           </div>
@@ -74,7 +81,7 @@ export default function FollowList() {
             )}
           </>
         )}
-      </main>
+      </div>
     </>
   );
 }

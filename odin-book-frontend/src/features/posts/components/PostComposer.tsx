@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ImageIcon, Loader2, Save, Smile, X } from "lucide-react";
 import AvatarIcon from "../../../components/Avatar";
 import GifIcon from "../../../components/GifIcon";
@@ -7,21 +7,14 @@ import useCreatePostMutation from "../hooks/useCreatePostMutation";
 import { uploadFilesToCloudinary } from "../../../shared/api/uploadsApi";
 import type { MediaItem, Post } from "../../../shared/types";
 import { useDrafts } from "../../../hooks/useDrafts";
+import type {
+  EmojiClickData,
+  EmojiStyle,
+  SkinTonePickerLocation,
+  Theme,
+} from "emoji-picker-react";
 
-type EmojiPickerComponent = (props: {
-  data: unknown;
-  onEmojiSelect: (emoji: { native: string }) => void;
-  theme?: string;
-  set?: string;
-  emojiButtonColors?: string[];
-  emojiSize?: number;
-  perLine?: number;
-  previewPosition?: string;
-  skinTonePosition?: string;
-  maxFrequentRows?: number;
-  navPosition?: string;
-  backgroundImageFn?: () => string;
-}) => JSX.Element;
+type EmojiPickerComponent = typeof import("emoji-picker-react").default;
 
 interface GiphyImage {
   id: string;
@@ -65,9 +58,10 @@ const PostComposer = ({
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showGifPicker, setShowGifPicker] = useState(false);
   const [EmojiPicker, setEmojiPicker] = useState<EmojiPickerComponent | null>(null);
-  const [emojiData, setEmojiData] = useState<unknown>(null);
   const [selectedMedia, setSelectedMedia] = useState<SelectedMedia[]>([]);
   const [selectedGif, setSelectedGif] = useState<GiphyImage | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [gifResults, setGifResults] = useState<GiphyImage[]>([]);
   const [giphyClient, setGiphyClient] = useState<{
@@ -82,6 +76,7 @@ const PostComposer = ({
   const { saveDraft } = useDrafts();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const submissionInFlightRef = useRef(false);
 
   const clearSelectedMedia = useCallback(() => {
     setSelectedMedia((current) => {
@@ -131,25 +126,39 @@ const PostComposer = ({
   }, [showGifPicker]);
 
   useEffect(() => {
-    if (!showEmojiPicker || (EmojiPicker && emojiData)) return;
+    if (!showEmojiPicker || EmojiPicker) return;
     let cancelled = false;
     void (async () => {
-      const [pickerModule, dataModule] = await Promise.all([
-        import("@emoji-mart/react"),
-        import("@emoji-mart/data"),
-      ]);
+      const pickerModule = await import("emoji-picker-react");
       if (cancelled) return;
-      setEmojiPicker(() => pickerModule.default as EmojiPickerComponent);
-      setEmojiData(dataModule.default);
+      setEmojiPicker(() => pickerModule.default);
     })();
     return () => {
       cancelled = true;
     };
-  }, [EmojiPicker, emojiData, showEmojiPicker]);
+  }, [EmojiPicker, showEmojiPicker]);
 
   const handleImageSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files || []).slice(0, 4);
+    if (submissionInFlightRef.current) {
+      event.target.value = "";
+      return;
+    }
+    const selectedFiles = Array.from(event.target.files || []);
+    if (selectedFiles.length > 4) {
+      setSubmissionError("Choose up to four images or videos.");
+      event.target.value = "";
+      return;
+    }
+    const files = selectedFiles.filter(
+      (file) => file.type.startsWith("image/") || file.type.startsWith("video/"),
+    );
+    if (files.length !== selectedFiles.length) {
+      setSubmissionError("Choose image or video files only.");
+      event.target.value = "";
+      return;
+    }
     if (files.length === 0) return;
+    setSubmissionError(null);
     clearSelectedMedia();
     setSelectedMedia(
       files.map((file) => ({
@@ -186,14 +195,19 @@ const PostComposer = ({
     return () => window.clearTimeout(id);
   }, [giphyClient, searchGifs, searchTerm, showGifPicker]);
 
-  const addEmoji = (emoji: { native: string }) => {
-    if ((postContent + emoji.native).length > MAX_CHARS) return;
-    setPostContent((prev) => prev + emoji.native);
+  const addEmoji = (emoji: EmojiClickData) => {
+    if (submissionInFlightRef.current) return;
+    if ((postContent + emoji.emoji).length > MAX_CHARS) return;
+    setPostContent((prev) => prev + emoji.emoji);
     setShowEmojiPicker(false);
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (submissionInFlightRef.current || isSubmitDisabled) return;
+    submissionInFlightRef.current = true;
+    setIsSubmitting(true);
+    setSubmissionError(null);
     try {
       const uploadedMedia =
         selectedMedia.length > 0
@@ -215,7 +229,12 @@ const PostComposer = ({
         media: uploadedMedia,
       });
     } catch (error) {
-      console.error("Error submitting post", error);
+      setSubmissionError(
+        error instanceof Error ? error.message : "Could not publish the post. Try again.",
+      );
+    } finally {
+      submissionInFlightRef.current = false;
+      setIsSubmitting(false);
     }
   };
 
@@ -224,21 +243,13 @@ const PostComposer = ({
     if (id) setPostContent("");
   };
 
-  const isSubmitDisabled = useMemo(
-    () =>
-      createPostMutation.isPending ||
-      (postContent.trim() === "" &&
-        selectedMedia.length === 0 &&
-        !selectedGif &&
-        !quotedPost),
-    [
-      createPostMutation.isPending,
-      postContent,
-      quotedPost,
-      selectedGif,
-      selectedMedia.length,
-    ],
-  );
+  const isSubmitDisabled =
+    isSubmitting ||
+    createPostMutation.isPending ||
+    (postContent.trim() === "" &&
+      selectedMedia.length === 0 &&
+      !selectedGif &&
+      !quotedPost);
 
   return (
     <section className={containerClassName}>
@@ -264,7 +275,7 @@ const PostComposer = ({
           rows={2}
           placeholder={placeholderText}
           value={postContent}
-          disabled={createPostMutation.isPending}
+          disabled={isSubmitting}
           onChange={(event) => {
             if (
               event.target.value.length <= MAX_CHARS ||
@@ -301,6 +312,7 @@ const PostComposer = ({
             <button
               type="button"
               onClick={clearSelectedMedia}
+              disabled={isSubmitting}
               aria-label="Remove selected media"
               className="absolute left-2 top-2 rounded-full bg-black/70 p-1 text-white"
             >
@@ -319,6 +331,7 @@ const PostComposer = ({
             <button
               type="button"
               onClick={() => setSelectedGif(null)}
+              disabled={isSubmitting}
               aria-label="Remove GIF"
               className="absolute left-2 top-2 rounded-full bg-black/70 p-1 text-white"
             >
@@ -332,6 +345,7 @@ const PostComposer = ({
             <button
               type="button"
               onClick={onQuotedPostClear}
+              disabled={isSubmitting}
               aria-label="Remove quoted post"
               className="absolute right-2 top-2 rounded-full p-1 text-gray-secondary hover:bg-white/10"
             >
@@ -358,25 +372,28 @@ const PostComposer = ({
 
         <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3">
           <div className="flex items-center gap-3">
-            <label
-              htmlFor="image-upload"
-              className="cursor-pointer rounded-full p-1.5 text-btn-blue hover:bg-blue-hover"
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isSubmitting}
+              className="rounded-full p-1.5 text-btn-blue hover:bg-blue-hover disabled:opacity-40"
               aria-label="Add media"
             >
               <ImageIcon size={18} />
-            </label>
+            </button>
             <input
-              id="image-upload"
               type="file"
               multiple
               ref={fileInputRef}
               onChange={handleImageSelect}
               accept="image/*,video/*"
+              aria-label="Upload images or videos"
               className="hidden"
             />
             <button
               type="button"
               aria-label="Pick a GIF"
+              disabled={isSubmitting}
               className="rounded-full p-1.5 text-btn-blue hover:bg-blue-hover"
               onClick={() => {
                 setShowGifPicker(!showGifPicker);
@@ -388,6 +405,7 @@ const PostComposer = ({
             <button
               type="button"
               aria-label="Add emoji"
+              disabled={isSubmitting}
               className="rounded-full p-1.5 text-btn-blue hover:bg-blue-hover"
               onClick={() => {
                 setShowEmojiPicker(!showEmojiPicker);
@@ -399,7 +417,7 @@ const PostComposer = ({
             <button
               type="button"
               onClick={handleSaveDraft}
-              disabled={!postContent.trim()}
+              disabled={!postContent.trim() || isSubmitting}
               aria-label="Save draft"
               className="rounded-full p-1.5 text-btn-blue hover:bg-blue-hover disabled:opacity-40"
             >
@@ -414,10 +432,10 @@ const PostComposer = ({
               </span>
             )}
             <button type="submit" className="x-btn-primary" disabled={isSubmitDisabled}>
-              {createPostMutation.isPending ? (
+              {isSubmitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Posting
+                  {createPostMutation.isPending ? "Posting" : "Uploading"}
                 </>
               ) : (
                 "Post"
@@ -426,21 +444,17 @@ const PostComposer = ({
           </div>
         </div>
 
-        {showEmojiPicker && EmojiPicker && emojiData ? (
+        {showEmojiPicker && EmojiPicker ? (
           <div className="absolute left-12 top-full z-10 mt-2">
             <EmojiPicker
-              data={emojiData}
-              onEmojiSelect={addEmoji}
-              theme="dark"
-              set="x"
-              emojiButtonColors={["#1D9BF0"]}
-              emojiSize={20}
-              perLine={8}
-              previewPosition="none"
-              skinTonePosition="search"
-              maxFrequentRows={4}
-              navPosition="bottom"
-              backgroundImageFn={() => "none"}
+              onEmojiClick={addEmoji}
+              theme={"dark" as Theme}
+              emojiStyle={"native" as EmojiStyle}
+              width={320}
+              height={360}
+              previewConfig={{ showPreview: false }}
+              skinTonePickerLocation={"SEARCH" as SkinTonePickerLocation}
+              lazyLoadEmojis
             />
           </div>
         ) : null}
@@ -450,6 +464,7 @@ const PostComposer = ({
             <input
               type="text"
               value={searchTerm}
+              disabled={isSubmitting}
               onChange={(event) => setSearchTerm(event.target.value)}
               placeholder="Search GIFs"
               aria-label="Search GIFs"
@@ -465,6 +480,7 @@ const PostComposer = ({
                 <button
                   type="button"
                   key={gif.id}
+                  disabled={isSubmitting}
                   onClick={() => {
                     setSelectedGif(gif);
                     setShowGifPicker(false);
@@ -483,10 +499,10 @@ const PostComposer = ({
           </div>
         )}
 
-        {createPostMutation.error && (
-          <span className="mt-2 text-sm text-red-500">
-            {createPostMutation.error.message || "Unknown error"}
-          </span>
+        {(submissionError || createPostMutation.error) && (
+          <p role="alert" className="mt-2 text-sm text-red-400">
+            {submissionError || createPostMutation.error?.message || "Could not publish the post"}
+          </p>
         )}
       </form>
     </section>

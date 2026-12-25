@@ -10,6 +10,7 @@ import VirtualizedPostList from "../components/VirtualizedPostList";
 import { recordPostView } from "../features/posts/api/postsApi";
 import useAuth from "../features/auth/context/useAuth";
 import PostInteractorsSheet from "../components/PostInteractorsSheet";
+import QueryErrorState from "../components/QueryErrorState";
 import type { Post as PostType } from "../shared/types";
 
 type Sheet = "likes" | "reposts" | "bookmarks" | null;
@@ -24,6 +25,7 @@ export default function PostView() {
     data: parentPost,
     isLoading: isParentLoading,
     error: parentError,
+    refetch: refetchParent,
   } = usePostById(postId ?? "");
 
   const {
@@ -33,6 +35,7 @@ export default function PostView() {
     data,
     isFetchingNextPage,
     error,
+    refetch: refetchReplies,
   } = usePostReplies(postId ?? "");
 
   useTitle(`${handler}'s post`);
@@ -57,6 +60,17 @@ export default function PostView() {
     [parentPost?.id],
   );
 
+  if (status === "error" || parentError) {
+    return (
+      <QueryErrorState
+        title="This conversation could not be loaded"
+        message={error?.message || parentError?.message || "Unknown error"}
+        onRetry={() => {
+          void Promise.all([refetchParent(), refetchReplies()]);
+        }}
+      />
+    );
+  }
   if (isParentLoading || status === "pending" || !data || !parentPost) {
     return (
       <div className="flex justify-center pt-20">
@@ -64,15 +78,6 @@ export default function PostView() {
       </div>
     );
   }
-  if (status === "error" || parentError) {
-    return (
-      <div className="flex justify-center pt-20 text-white">
-        Error fetching posts:{" "}
-        {error?.message || parentError?.message || "Unknown error"}
-      </div>
-    );
-  }
-
   const isAuthor = user?.id === parentPost.authorId;
 
   return (
@@ -88,7 +93,7 @@ export default function PostView() {
         </button>
         <h1 className="text-[21px] font-bold text-white">Post</h1>
       </header>
-      <main>
+      <div>
         <Post post={parentPost} isParentPost parentPostId={parentPost.id} />
         {isAuthor && (
           <section className="grid grid-cols-2 gap-3 border-b border-white/10 p-4 text-sm text-gray-secondary md:grid-cols-4">
@@ -135,7 +140,7 @@ export default function PostView() {
           endText="No more replies"
           emptyText="No replies yet — be the first!"
         />
-      </main>
+      </div>
     </>
   );
 }

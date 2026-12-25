@@ -28,7 +28,7 @@ export const useSuggestedUsersQuery = (limit = 5) =>
     staleTime: 1000 * 60 * 5,
   });
 
-export const useFollowersQuery = (handler: string) =>
+export const useFollowersQuery = (handler: string, enabled = true) =>
   useInfiniteQuery<PaginatedUsers>({
     queryKey: queryKeys.users.followers(handler),
     queryFn: ({ pageParam }) =>
@@ -37,10 +37,10 @@ export const useFollowersQuery = (handler: string) =>
       ),
     getNextPageParam: (last) => last.nextCursor || undefined,
     initialPageParam: null,
-    enabled: Boolean(handler),
+    enabled: enabled && Boolean(handler),
   });
 
-export const useFollowingQuery = (handler: string) =>
+export const useFollowingQuery = (handler: string, enabled = true) =>
   useInfiniteQuery<PaginatedUsers>({
     queryKey: queryKeys.users.following(handler),
     queryFn: ({ pageParam }) =>
@@ -49,7 +49,7 @@ export const useFollowingQuery = (handler: string) =>
       ),
     getNextPageParam: (last) => last.nextCursor || undefined,
     initialPageParam: null,
-    enabled: Boolean(handler),
+    enabled: enabled && Boolean(handler),
   });
 
 export const usePostInteractorsQuery = (

@@ -11,18 +11,15 @@ Thanks for your interest in Odin Book. This guide covers local development and h
 ## Setup
 
 ```bash
-# Data services (Docker)
+npm ci
+
+# App data services (Docker)
 docker compose -f compose.local.yml up -d
 
-cd odin-book-backend
-cp .env.example .env
-npm ci
-npx prisma migrate deploy
-npm run db:seed
-
-cd ../odin-book-frontend
-cp .env.example .env
-npm ci
+cp odin-book-backend/.env.example odin-book-backend/.env
+cp odin-book-frontend/.env.example odin-book-frontend/.env
+npm -w odin-book-backend exec prisma migrate deploy
+npm -w odin-book-backend run db:seed
 ```
 
 ## Run the app
@@ -39,24 +36,39 @@ Demo account after seed: `demo@example.com` / `123456789`.
 
 ## Run CI checks locally
 
-From the repository root:
+Run every check that does not need an external service:
+
+```bash
+npm run check
+```
+
+Backend integration tests truncate their target database between cases. A
+separate, disposable Postgres service is provided so the development database
+is never selected accidentally:
+
+```bash
+docker compose -f compose.local.yml --profile test up -d postgres-test
+npm run test:backend:integration
+```
+
+`test:backend:integration` uses `odin_book_test` on port `5433` by default. It
+also reads `odin-book-backend/.env.test` when present; copy
+`.env.test.example` to customize it. The runner refuses database names that do
+not contain `test` unless `ALLOW_NON_TEST_DATABASE=true` is explicitly set.
+
+Run the complete local equivalent of CI once the test database is available:
 
 ```bash
 npm run test:all
 ```
 
-Or run each package individually:
+Or run frontend checks individually:
 
 ```bash
-cd odin-book-backend
-export DATABASE_URL=postgresql://odin_book:odin_book@localhost:5432/odin_book
-export JWT_SECRET=local-test-secret
-export SKIP_REDIS=true
-npm run typecheck && npm test
-
-cd ../odin-book-frontend
-npm run lint && npm run typecheck && npm run test -- --run
-VITE_API_URL=http://localhost:3000 VITE_TOKEN=odin_book_token npm run build
+npm -w @odin-book/frontend run lint
+npm -w @odin-book/frontend run typecheck
+npm -w @odin-book/frontend run test -- --run
+VITE_API_URL=http://localhost:3000 VITE_TOKEN=odin_book_token npm -w @odin-book/frontend run build
 ```
 
 E2E (requires both servers running):

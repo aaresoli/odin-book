@@ -2,11 +2,28 @@
   "name": "odin-book",
   "private": true,
   "type": "module",
-  "description": "Portfolio-grade Twitter/X clone — monorepo root scripts",
+  "description": "Odin Book real-time social platform — monorepo root scripts",
+  "workspaces": [
+    "odin-book-backend",
+    "odin-book-frontend",
+    "e2e"
+  ],
+  "overrides": {
+    "@types/react": "^19.2.15",
+    "@types/react-dom": "^19.2.3",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6"
+  },
   "scripts": {
-    "test:backend": "npm --prefix odin-book-backend run typecheck && npm --prefix odin-book-backend test",
-    "test:frontend": "npm --prefix odin-book-frontend run lint && npm --prefix odin-book-frontend run typecheck && npm --prefix odin-book-frontend run test -- --run",
-    "build:frontend": "VITE_API_URL=http://localhost:3000 VITE_TOKEN=odin_book_token npm --prefix odin-book-frontend run build",
-    "test:all": "npm run test:backend && npm run test:frontend && npm run build:frontend"
+    "check:backend": "npm -w odin-book-backend run typecheck && npm -w odin-book-backend run build",
+    "test:backend": "npm run check:backend && npm run test:backend:integration",
+    "test:backend:integration": "node scripts/run-backend-tests.mjs",
+    "test:frontend": "npm -w @odin-book/frontend run lint && npm -w @odin-book/frontend run typecheck && npm -w @odin-book/frontend run test -- --run",
+    "build:frontend": "VITE_API_URL=http://localhost:3000 VITE_TOKEN=odin_book_token npm -w @odin-book/frontend run build",
+    "check:frontend": "npm run test:frontend && npm run build:frontend",
+    "check": "npm run check:backend && npm run check:frontend",
+    "test:e2e": "npm -w odin-book-e2e test",
+    "screenshots": "node scripts/capture-readme-screenshots.mjs",
+    "test:all": "npm run check && npm run test:backend:integration"
   }
 }

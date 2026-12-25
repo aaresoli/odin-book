@@ -1,0 +1,17 @@
+{
+  "name": "Odin Book",
+  "short_name": "Odin Book",
+  "description": "A real-time social space for sharing ideas and finding your people.",
+  "start_url": "/home",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#1D9BF0",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

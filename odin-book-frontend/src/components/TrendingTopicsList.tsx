@@ -4,7 +4,7 @@ import Spinner from "./Spinner";
 import { useTrendingTopics } from "../features/posts/hooks/usePosts";
 
 const TrendingTopicsList = () => {
-  const { data, isLoading } = useTrendingTopics();
+  const { data, isLoading, error, refetch } = useTrendingTopics();
   const topics = Array.isArray(data) ? data : [];
 
   return (
@@ -13,6 +13,12 @@ const TrendingTopicsList = () => {
       {isLoading && (
         <div className="flex justify-center pb-4">
           <Spinner />
+        </div>
+      )}
+      {error && (
+        <div className="px-4 pb-4 text-sm text-gray-secondary">
+          <p>Could not load trends.</p>
+          <button type="button" onClick={() => void refetch()} className="mt-2 font-semibold text-btn-blue hover:underline">Try again</button>
         </div>
       )}
       <ul>
@@ -37,7 +43,7 @@ const TrendingTopicsList = () => {
             </Link>
           </li>
         ))}
-        {!isLoading && topics.length === 0 && (
+        {!isLoading && !error && topics.length === 0 && (
           <li className="px-4 pb-4 text-sm text-gray-secondary">
             Quiet right now. Make a hashtag happen.
           </li>
