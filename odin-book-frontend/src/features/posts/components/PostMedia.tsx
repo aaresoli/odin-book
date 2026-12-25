@@ -2,7 +2,7 @@ import { memo, useState, type CSSProperties } from "react";
 import type { Media } from "@shared/types";
 import { MediaLightbox } from "../../../components/ui/MediaLightbox";
 import { cn } from "../../../shared/lib/cn";
-import { cloudinarySrcSet, cloudinaryUrl } from "../lib/media";
+import { imageSources } from "../../../shared/lib/imageSources";
 
 interface PostMediaProps {
   media: Media[];
@@ -15,6 +15,8 @@ interface PostMediaProps {
 /** Portrait images are cropped to a square in the feed (the lightbox shows them whole). */
 const MIN_RATIO = 1;
 const MAX_RATIO = 2;
+const SINGLE_IMAGE_WIDTHS = [400, 480, 640, 800, 1200];
+const GRID_IMAGE_WIDTHS = [200, 240, 320, 480, 640];
 
 /** Single items keep their own (clamped) aspect ratio; reserves space before load (no CLS). */
 const singleRatio = (item: Media, compact: boolean): number => {
@@ -32,7 +34,7 @@ const gridClasses: Record<number, string> = {
 const kindLabel = (item: Media) => (item.type === "VIDEO" ? "video" : item.type === "GIF" ? "GIF" : "image");
 
 /**
- * Media grid for a post (1–4 items). Images use Cloudinary transforms + `srcSet` and intrinsic
+ * Media grid for a post (1–4 items). Images use responsive CDN variants and intrinsic
  * dimensions (FE-27). Alt text from the API is rendered; without it, the open button is named
  * "Open image 1 of 3" instead of inventing alt text (UX-30). The lightbox gets **this** post's media
  * (FE-14).
@@ -98,9 +100,15 @@ const PostMedia = ({ media, interactive = true, compact = false }: PostMediaProp
 
           const image = (
             <img
-              src={cloudinaryUrl(item.url, single ? 1200 : 600)}
-              srcSet={cloudinarySrcSet(item.url, single ? [600, 1200] : [400, 800])}
-              sizes={single ? "(min-width: 640px) 516px, 100vw" : "(min-width: 640px) 258px, 50vw"}
+              {...(item.type === "IMAGE"
+                ? imageSources(
+                    item.url,
+                    single ? SINGLE_IMAGE_WIDTHS : GRID_IMAGE_WIDTHS,
+                    single
+                      ? "auto, (min-width: 640px) 568px, calc(100vw - 32px)"
+                      : "auto, (min-width: 640px) 284px, calc(50vw - 16px)",
+                  )
+                : { src: item.url })}
               alt={alt}
               width={item.width ?? undefined}
               height={item.height ?? undefined}
