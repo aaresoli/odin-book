@@ -47,7 +47,9 @@ jobs:
           POSTGRES_DB: odin_book_test
         ports:
           - 5432:5432
+        # In memory: the data is thrown away, so waiting for a disk to confirm each write buys nothing.
         options: >-
+          --tmpfs /var/lib/postgresql/data
           --health-cmd "pg_isready -U odin_book -d odin_book_test"
           --health-interval 5s
           --health-timeout 5s
@@ -132,6 +134,8 @@ jobs:
 
   docker:
     name: Docker images (build + smoke test)
+    # Two image builds are the most expensive part of a run, so a commit that fails its tests never starts them.
+    needs: [backend, frontend]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
