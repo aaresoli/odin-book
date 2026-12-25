@@ -1,6 +1,7 @@
 import type { UploadPurpose, UploadSignResponse } from "@shared/types";
 import { ApiError } from "./ApiError";
 import { apiFetch } from "./authenticatedFetch";
+import { preparePhotoUpload } from "./preparePhotoUpload";
 
 /**
  * Cloudinary signed direct uploads (D2, PLAN.md §3 "Uploads").
@@ -139,9 +140,10 @@ export const uploadFile = async (
 ): Promise<UploadedAsset> => {
   const resourceType = resourceTypeOf(file);
   const signed = await signUpload(purpose, resourceType, signal);
+  const outgoingFile = signal?.aborted ? file : await preparePhotoUpload(file, purpose);
   const form = new FormData();
   for (const [key, value] of Object.entries(signed.fields)) form.append(key, value);
-  form.append("file", file);
+  form.append("file", outgoingFile);
   const result = await postToCloudinary(signed.uploadUrl, form, { signal, onProgress });
   return {
     publicId: result.public_id as string,
