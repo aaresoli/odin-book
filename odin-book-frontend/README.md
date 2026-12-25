@@ -1,6 +1,6 @@
 # Odin Book web app
 
-The React SPA for [Odin Book](../README.md). React 18 + TypeScript + Vite 6, TanStack Query 5, React Router 6, Tailwind CSS 3 with design tokens, Radix UI, react-virtuoso and Sonner, plus optional Sentry.
+The React SPA for [Odin Book](../README.md). React 18 + TypeScript + Vite 8, TanStack Query 5, React Router 7, Tailwind CSS 3 with design tokens, Radix UI, react-virtuoso and Sonner, plus optional Sentry.
 
 ## Run it
 

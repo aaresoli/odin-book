@@ -150,20 +150,20 @@ Hand-written `IF NOT EXISTS` / drop-and-recreate migrations are not a pattern to
 
 These major versions are deliberately not adopted yet. Each needs its own migration pass and buys little for this app today:
 
-| Package             | Stays on                  | Deferred |
-| ------------------- | ------------------------- | -------- |
-| Express             | 4.x                       | 5        |
-| Prisma              | 5.x                       | 6 / 7    |
-| React               | 18                        | 19       |
-| react-router        | 6.30 (v7 future flags on) | 7        |
-| Tailwind CSS        | 3.4                       | 4        |
-| ESLint              | 9                         | 10       |
-| TypeScript          | 5.x                       | 7        |
-| Vite                | 6.x                       | 7 / 8    |
-| Vitest              | 4.x                       | 5        |
-| msw                 | 2.x                       | 3        |
-| pino                | 9.x                       | 10       |
-| redis (node client) | 5.x                       | 6        |
+| Package             | Stays on | Deferred |
+| ------------------- | -------- | -------- |
+| Express             | 4.x      | 5        |
+| Prisma              | 5.x      | 6 / 7    |
+| React               | 18       | 19       |
+| Tailwind CSS        | 3.4      | 4        |
+| ESLint (web app)    | 9        | 10       |
+| TypeScript          | 5.x      | 7        |
+| Vitest (web app)    | 4.x      | 5        |
+| msw                 | 2.x      | 3        |
+| pino                | 9.x      | 10       |
+| redis (node client) | 5.x      | 6        |
+
+The API already uses ESLint 10 and Vitest 5. The web app waits because `eslint-plugin-react` and `eslint-plugin-jsx-a11y` do not support ESLint 10 yet.
 
 Dependabot (`.github/dependabot.yml`) proposes grouped minor and patch updates.
 

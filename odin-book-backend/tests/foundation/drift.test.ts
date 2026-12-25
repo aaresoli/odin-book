@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 
 const shadow = process.env.SHADOW_DATABASE_URL;
@@ -11,9 +12,9 @@ const shadow = process.env.SHADOW_DATABASE_URL;
 describe.skipIf(!shadow)("prisma schema drift", () => {
   it("migrate diff between migrations and schema.prisma is empty", () => {
     const output = execFileSync(
-      "npx",
+      process.execPath,
       [
-        "prisma",
+        createRequire(import.meta.url).resolve("prisma/build/index.js"),
         "migrate",
         "diff",
         "--from-migrations",
