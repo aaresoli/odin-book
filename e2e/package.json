@@ -14,7 +14,7 @@
     "screenshots": "playwright test -c scripts/screenshots.config.ts"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^22.20.7",
     "eslint": "^10.17.0",
