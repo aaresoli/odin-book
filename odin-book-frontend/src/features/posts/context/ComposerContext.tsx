@@ -1,59 +1,78 @@
+/* eslint-disable react-refresh/only-export-components -- provider + hooks belong together */
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import type { Post } from "../../../shared/types";
+import type { Post } from "@shared/types";
 
 export interface ComposerState {
   isOpen: boolean;
   quotedPost: Post | null;
+  /** The post being replied to (its excerpt is shown in the composer). */
+  replyTo: Post | null;
+  /** `replyTo?.id`, kept for older callers. */
   parentId: string | null;
 }
 
-export interface ComposerContextValue extends ComposerState {
-  open: (options?: { quotedPost?: Post | null; parentId?: string | null }) => void;
+export interface ComposerOpenOptions {
+  quotedPost?: Post | null;
+  replyTo?: Post | null;
+}
+
+export interface ComposerActions {
+  open: (options?: ComposerOpenOptions) => void;
   close: () => void;
   setQuotedPost: (post: Post | null) => void;
 }
 
-const ComposerContext = createContext<ComposerContextValue | null>(null);
+export type ComposerContextValue = ComposerState & ComposerActions;
 
-interface ComposerProviderProps {
-  children: ReactNode;
-}
+const closedState: ComposerState = { isOpen: false, quotedPost: null, replyTo: null, parentId: null };
 
-export const ComposerProvider = ({ children }: ComposerProviderProps) => {
-  const [state, setState] = useState<ComposerState>({
-    isOpen: false,
-    quotedPost: null,
-    parentId: null,
-  });
+const StateContext = createContext<ComposerState | null>(null);
+const ActionsContext = createContext<ComposerActions | null>(null);
 
-  const open: ComposerContextValue["open"] = useCallback((options) => {
+/**
+ * Global composer dialog state. Actions live in their own context so post cards (which only need
+ * `open`) don't re-render when the dialog opens or closes.
+ */
+export const ComposerProvider = ({ children }: { children: ReactNode }) => {
+  const [state, setState] = useState<ComposerState>(closedState);
+
+  const open = useCallback((options?: ComposerOpenOptions) => {
+    const replyTo = options?.replyTo ?? null;
     setState({
       isOpen: true,
       quotedPost: options?.quotedPost ?? null,
-      parentId: options?.parentId ?? null,
+      replyTo,
+      parentId: replyTo?.id ?? null,
     });
   }, []);
 
-  const close = useCallback(() => {
-    setState({ isOpen: false, quotedPost: null, parentId: null });
-  }, []);
+  const close = useCallback(() => setState(closedState), []);
 
   const setQuotedPost = useCallback((post: Post | null) => {
     setState((prev) => ({ ...prev, quotedPost: post }));
   }, []);
 
-  const value = useMemo(
-    () => ({ ...state, open, close, setQuotedPost }),
-    [close, open, setQuotedPost, state],
-  );
+  const actions = useMemo(() => ({ open, close, setQuotedPost }), [close, open, setQuotedPost]);
 
-  return <ComposerContext.Provider value={value}>{children}</ComposerContext.Provider>;
+  return (
+    <ActionsContext.Provider value={actions}>
+      <StateContext.Provider value={state}>{children}</StateContext.Provider>
+    </ActionsContext.Provider>
+  );
 };
 
-export const useComposer = (): ComposerContextValue => {
-  const ctx = useContext(ComposerContext);
-  if (!ctx) {
-    throw new Error("useComposer must be used inside a ComposerProvider");
-  }
+/** Stable actions only (no re-render on open/close). */
+export const useComposerActions = (): ComposerActions => {
+  const ctx = useContext(ActionsContext);
+  if (!ctx) throw new Error("useComposerActions must be used inside a ComposerProvider");
   return ctx;
+};
+
+/** State + actions. */
+export const useComposer = (): ComposerContextValue => {
+  const state = useContext(StateContext);
+  const actions = useContext(ActionsContext);
+  const value = useMemo(() => (state && actions ? { ...state, ...actions } : null), [actions, state]);
+  if (!value) throw new Error("useComposer must be used inside a ComposerProvider");
+  return value;
 };

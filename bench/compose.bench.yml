@@ -1,0 +1,29 @@
+# Benchmark data services: separate from dev (compose.local.yml) so the scale dataset never
+# touches dev data. Postgres has pg_stat_statements preloaded so bench runs can count queries.
+#   docker compose -f bench/compose.bench.yml up -d
+name: odin-book-bench
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: odin-book-bench-postgres
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=all"]
+    environment:
+      POSTGRES_DB: odin_book_bench
+      POSTGRES_USER: odin_book
+      POSTGRES_PASSWORD: odin_book
+    ports:
+      - "127.0.0.1:5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odin_book -d odin_book_bench"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    container_name: odin-book-bench-redis
+    ports:
+      - "127.0.0.1:6380:6379"

@@ -1,70 +1,86 @@
-import { lazy, Suspense, type ComponentType } from "react";
+import { Suspense, useLayoutEffect } from "react";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import BootScreen from "../components/BootScreen";
+import RequireAuth from "../features/auth/components/RequireAuth";
+import RedirectIfAuthenticated from "../features/auth/components/RedirectIfAuthenticated";
+import Home from "../pages/Home";
+import Profile, { OwnProfileRedirect } from "../pages/Profile";
+import MainLayout from "./layouts/MainLayout";
 import {
-  createBrowserRouter,
-  createRoutesFromElements,
-  Route,
-} from "react-router-dom";
-import Spinner from "../components/Spinner";
-import RouteErrorPage from "./routes/RouteErrorPage";
+  Bookmarks,
+  Explore,
+  FollowList,
+  HashtagFeed,
+  Login,
+  Messages,
+  NotFound,
+  Notifications,
+  PostView,
+  prefetchRoute,
+  Settings,
+  Signup,
+} from "./routePrefetch";
+import { RouteErrorBoundary } from "./routes/RouteErrorBoundary";
+import { ScrollRestoration } from "./routes/ScrollRestoration";
 
-const Login = lazy(() => import("../pages/Login"));
-const SignUp = lazy(() => import("../pages/Signup"));
-const AuthLayout = lazy(() => import("../components/AuthLayout"));
-const ProtectedLayout = lazy(() => import("../components/ProtectedLayout"));
-const Home = lazy(() => import("../pages/Home"));
-const Profile = lazy(() => import("../pages/Profile"));
-const Bookmarks = lazy(() => import("../pages/Bookmarks"));
-const NotFound = lazy(() => import("../pages/NotFound"));
-const PostView = lazy(() => import("../pages/PostView"));
-const Explore = lazy(() => import("../pages/Explore"));
-const Notifications = lazy(() => import("../pages/Notifications"));
-const Messages = lazy(() => import("../pages/Messages"));
-const HashtagFeed = lazy(() => import("../pages/HashtagFeed"));
-const FollowList = lazy(() => import("../pages/FollowList"));
-const MainLayout = lazy(() => import("./layouts/MainLayout"));
+/** Runs {@link prefetchRoute} for every location, before the page's own effects. */
+const NavigationPrefetch = () => {
+  const { pathname, search } = useLocation();
+  useLayoutEffect(() => prefetchRoute(pathname + search), [pathname, search]);
+  return null;
+};
 
-const renderLazy = (Component: ComponentType) => (
-  <Suspense
-    fallback={
-      <div className="flex min-h-screen items-center justify-center bg-black">
-        <Spinner />
-      </div>
-    }
-  >
-    <Component />
-  </Suspense>
+/**
+ * Routing (declarative React Router: half the code of its data router, and no router
+ * bootstrapping on the critical path).
+ *
+ * The signed-in shell (auth guard, layout) and the most visited pages (home timeline, profiles;
+ * post pages are small and merged in) are part of the entry bundle: Vite preloads it in
+ * parallel with the entry script, so these pages need no second round of downloads. Other pages
+ * are lazy (`routePrefetch.ts`); their code and data are requested on intent and on navigation.
+ */
+const AppRoutes = () => (
+  <Routes>
+    <Route element={<RedirectIfAuthenticated />}>
+      <Route path="/login" element={<Login />} />
+      <Route path="/sign-up" element={<Signup />} />
+    </Route>
+    <Route element={<RequireAuth />}>
+      <Route path="/" element={<MainLayout />}>
+        <Route path="home" element={<Home />} />
+        <Route path="explore" element={<Explore />} />
+        <Route path="profile" element={<OwnProfileRedirect />} />
+        <Route path="bookmarks" element={<Bookmarks />} />
+        <Route path="notifications" element={<Notifications />} />
+        <Route path="messages" element={<Messages />} />
+        <Route path="messages/:handle" element={<Messages />} />
+        <Route path="settings" element={<Settings />} />
+        <Route path="tag/:tag" element={<HashtagFeed />} />
+        <Route path=":handler/status/:postId" element={<PostView />} />
+        <Route path=":handler/followers" element={<FollowList />} />
+        <Route path=":handler/following" element={<FollowList />} />
+        <Route path=":handler" element={<Profile />} />
+        <Route path=":handler/replies" element={<Profile />} />
+        <Route path=":handler/media" element={<Profile />} />
+        <Route path=":handler/likes" element={<Profile />} />
+      </Route>
+    </Route>
+    <Route path="*" element={<NotFound />} />
+  </Routes>
 );
 
-const router = createBrowserRouter(
-  createRoutesFromElements(
-    <Route errorElement={<RouteErrorPage />}>
-      <Route element={renderLazy(AuthLayout)}>
-        <Route path="/login" element={renderLazy(Login)} />
-        <Route path="/sign-up" element={renderLazy(SignUp)} />
-      </Route>
-
-      <Route element={renderLazy(ProtectedLayout)}>
-        <Route path="/" element={renderLazy(MainLayout)}>
-          <Route path="home" element={renderLazy(Home)} />
-          <Route path="explore" element={renderLazy(Explore)} />
-          <Route path="profile" element={renderLazy(Profile)} />
-          <Route path="bookmarks" element={renderLazy(Bookmarks)} />
-          <Route path="notifications" element={renderLazy(Notifications)} />
-          <Route path="messages" element={renderLazy(Messages)} />
-          <Route path="tag/:tag" element={renderLazy(HashtagFeed)} />
-          <Route
-            path=":handler/status/:postId"
-            element={renderLazy(PostView)}
-          />
-          <Route path=":handler/followers" element={renderLazy(FollowList)} />
-          <Route path=":handler/following" element={renderLazy(FollowList)} />
-          <Route path=":handler" element={renderLazy(Profile)} />
-        </Route>
-      </Route>
-
-      <Route path="*" element={renderLazy(NotFound)} />
-    </Route>,
-  ),
-);
-
-export default router;
+/** The app's router: scroll restoration (FE-21), navigation prefetch and the route error page. */
+export function AppRouter() {
+  return (
+    <BrowserRouter>
+      <RouteErrorBoundary>
+        <ScrollRestoration />
+        <NavigationPrefetch />
+        {/* Signed-in pages suspend inside MainLayout (which keeps the layout on screen). */}
+        <Suspense fallback={<BootScreen />}>
+          <AppRoutes />
+        </Suspense>
+      </RouteErrorBoundary>
+    </BrowserRouter>
+  );
+}

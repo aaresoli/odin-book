@@ -1,56 +1,125 @@
+import { useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { Bell, Bookmark, Feather, Mail, Search, User } from "lucide-react";
-import HomeSVG from "./HomeSVG";
+import { Bell, Feather, Home, Mail, Search, type LucideIcon } from "lucide-react";
+import { AccountAvatar } from "./AccountAvatar";
+import { accountDrawerModule } from "./ui/lazyModules";
+import { useLazyModule } from "./ui/useLazyModule";
 import useAuth from "../features/auth/context/useAuth";
+import { useUnreadCounts } from "../features/notifications/hooks/useUnreadCounts";
+import { UnreadBadge } from "../features/notifications/components/UnreadBadge";
+import { unreadLabel } from "../features/notifications/unreadLabel";
 import { useComposer } from "../features/posts/context/ComposerContext";
+import { cn } from "../shared/lib/cn";
 
-const SIZE = 24;
-
-interface NavIconProps {
-  Icon: React.ComponentType<React.SVGProps<SVGSVGElement> & { size?: number | string }>;
+interface TabProps {
+  Icon: LucideIcon;
   to: string;
   label: string;
+  /** Unread count: badge + spoken suffix. */
+  unread?: number;
 }
 
-const NavIcon = ({ Icon, to, label }: NavIconProps) => (
+const Tab = ({ Icon, to, label, unread }: TabProps) => (
   <NavLink
     to={to}
-    aria-label={label}
-    className={({ isActive }) =>
-      `flex flex-col items-center text-xs ${
-        isActive ? "text-white" : "text-gray-secondary"
-      }`
-    }
+    className={({ isActive }) => cn("grid h-14 flex-1 place-items-center", isActive ? "text-fg" : "text-muted")}
   >
-    <Icon size={SIZE} />
+    {({ isActive }) => (
+      <>
+        <span className="relative">
+          <Icon size={26} strokeWidth={isActive ? 2.6 : 1.9} aria-hidden="true" />
+          <UnreadBadge count={unread ?? 0} />
+        </span>
+        <span className="sr-only">
+          {label}
+          {unreadLabel(unread ?? 0)}
+        </span>
+      </>
+    )}
   </NavLink>
 );
 
-export default function MobileNav() {
+/** Routes that already have an inline composer or need the corner free. */
+const hidesFab = (pathname: string) =>
+  pathname === "/home" || pathname.startsWith("/messages") || /\/status\//.test(pathname);
+
+interface MobileNavProps {
+  onOpenShortcuts?: () => void;
+}
+
+/** Bottom tab bar + account drawer for phones (< 640px). */
+export default function MobileNav({ onOpenShortcuts }: MobileNavProps) {
   const location = useLocation();
   const { user } = useAuth();
   const { open: openComposer } = useComposer();
+  const unread = useUnreadCounts();
 
   if (!user) return null;
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-white/10 bg-black/90 py-3 backdrop-blur sm:hidden">
-      <NavIcon Icon={HomeSVG} to="/home" label="Home" />
-      <NavIcon Icon={Search} to="/explore" label="Explore" />
-      <NavIcon Icon={Bell} to="/notifications" label="Notifications" />
-      <NavIcon Icon={Mail} to="/messages" label="Messages" />
-      <NavIcon Icon={Bookmark} to="/bookmarks" label="Bookmarks" />
-      <NavIcon Icon={User} to={`/${user.handler}`} label="Profile" />
-      {location.pathname !== "/home" && (
+    <>
+      {!hidesFab(location.pathname) && (
         <button
           type="button"
           aria-label="New post"
-          className="fixed bottom-20 right-4 z-30 rounded-full bg-btn-blue p-3 text-white shadow-lg hover:bg-btn-blue/90"
+          className="fixed bottom-[calc(4.5rem+var(--safe-bottom))] right-4 z-30 grid h-14 w-14 place-items-center rounded-full bg-accent text-accent-fg shadow-elevated transition-colors hover:bg-accent/90 sm:hidden"
           onClick={() => openComposer()}
         >
-          <Feather size={20} />
+          <Feather size={22} aria-hidden="true" />
         </button>
       )}
-    </nav>
+      <nav
+        aria-label="Primary"
+        className="fixed inset-x-0 bottom-0 z-30 flex items-stretch border-t border-border bg-black/90 pb-[var(--safe-bottom)] backdrop-blur-md sm:hidden"
+      >
+        <Tab Icon={Home} to="/home" label="Home" />
+        <Tab Icon={Search} to="/explore" label="Explore" />
+        <Tab Icon={Bell} to="/notifications" label="Notifications" unread={unread.notifications} />
+        <Tab Icon={Mail} to="/messages" label="Messages" unread={unread.messages} />
+        <div className="grid h-14 flex-1 place-items-center">
+          <AccountDrawer onOpenShortcuts={onOpenShortcuts} />
+        </div>
+      </nav>
+    </>
   );
 }
+
+/**
+ * Avatar button that opens a left drawer with account actions — the only
+ * place phones can reach Profile, Bookmarks, shortcuts and Sign out. The drawer
+ * (Radix Dialog) loads when the browser is idle, or on the first tap.
+ */
+export const AccountDrawer = ({
+  onOpenShortcuts,
+  triggerClassName,
+  avatarSize = 30,
+}: {
+  onOpenShortcuts?: () => void;
+  triggerClassName?: string;
+  avatarSize?: number;
+}) => {
+  const { user } = useAuth();
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const View = useLazyModule(accountDrawerModule, open);
+  if (!user) return null;
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-label="Account menu"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+        className={cn("grid place-items-center rounded-full p-1", triggerClassName)}
+      >
+        <AccountAvatar user={user} size={avatarSize} />
+      </button>
+      {View && (
+        <View open={open} onOpenChange={setOpen} returnFocusRef={triggerRef} onOpenShortcuts={onOpenShortcuts} />
+      )}
+    </>
+  );
+};

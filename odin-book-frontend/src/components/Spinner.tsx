@@ -1,10 +1,15 @@
+import { cn } from "../shared/lib/cn";
+
 interface SpinnerProps {
   size?: number;
-  color?: string;
+  /** Text announced to screen readers. */
+  label?: string;
+  className?: string;
 }
 
-const Spinner = ({ size = 32, color = "#1DA1F2" }: SpinnerProps) => (
-  <div className="flex h-full items-center justify-center">
+/** Accent-coloured spinner inside a polite status region. */
+const Spinner = ({ size = 28, label = "Loading…", className }: SpinnerProps) => (
+  <div role="status" className={cn("flex h-full items-center justify-center text-accent", className)}>
     <svg
       width={size}
       height={size}
@@ -12,19 +17,12 @@ const Spinner = ({ size = 32, color = "#1DA1F2" }: SpinnerProps) => (
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className="animate-spin"
-      role="status"
-      aria-label="Loading"
+      aria-hidden="true"
     >
-      <path
-        d="M16 2.66669C8.63621 2.66669 2.66668 8.63622 2.66668 16C2.66668 23.3638 8.63621 29.3334 16 29.3334C23.3638 29.3334 29.3333 23.3638 29.3333 16C29.3333 8.63622 23.3638 2.66669 16 2.66669ZM16 5.33335C21.8934 5.33335 26.6667 10.1067 26.6667 16C26.6667 21.8934 21.8934 26.6667 16 26.6667C10.1067 26.6667 5.33334 21.8934 5.33334 16C5.33334 10.1067 10.1067 5.33335 16 5.33335Z"
-        fill={color}
-        fillOpacity="0.2"
-      />
-      <path
-        d="M16 2.66669C8.63621 2.66669 2.66668 8.63622 2.66668 16C2.66668 16.2267 2.67201 16.4534 2.68134 16.6667H5.34934C5.33868 16.4445 5.33334 16.2223 5.33334 16C5.33334 10.1067 10.1067 5.33335 16 5.33335C21.8934 5.33335 26.6667 10.1067 26.6667 16C26.6667 16.2223 26.6613 16.4445 26.6507 16.6667H29.3187C29.328 16.4534 29.3333 16.2267 29.3333 16C29.3333 8.63622 23.3638 2.66669 16 2.66669Z"
-        fill={color}
-      />
+      <circle cx="16" cy="16" r="12" stroke="currentColor" strokeOpacity="0.2" strokeWidth="3.5" />
+      <path d="M28 16A12 12 0 0 0 16 4" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
     </svg>
+    <span className="sr-only">{label}</span>
   </div>
 );
 

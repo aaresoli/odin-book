@@ -1,31 +1,112 @@
+import type { NotificationFilter } from "@shared/schemas/users";
+
+/**
+ * TanStack Query keys for every domain, one root per domain (FE-02):
+ *
+ * | root              | holds                                                             |
+ * |-------------------|-------------------------------------------------------------------|
+ * | `["auth"]`        | the signed-in user (`me`)                                         |
+ * | `["posts"]`       | every cache that contains `Post`s: feeds, detail, replies, profile |
+ * |                   | tabs, bookmarks, search, hashtag — patch/invalidate them together |
+ * | `["trends"]`      | trending hashtags (not posts, so like/repost don't refetch it)    |
+ * | `["users"]`       | profiles and user lists (search, suggested, follows, interactors,  |
+ * |                   | muted/blocked)                                                    |
+ * | `["notifications"]` | list + unread count                                             |
+ * | `["messages"]`    | conversations, threads, unread count                              |
+ * | `["realtime"]`    | presence snapshots                                                |
+ *
+ * Use the root (`queryKeys.posts.all`) as a prefix to patch or invalidate a whole domain, e.g.
+ * `queryClient.setQueriesData({ queryKey: queryKeys.posts.all }, updater)`.
+ *
+ * Keys carry no user id: the whole cache is cleared on logout and account switch (FE-01).
+
+ */
+
+/** Hashtag keys use the API's canonical form: lowercase, without `#`. */
+export const normalizeTag = (tag: string): string => tag.replace(/^#+/, "").toLowerCase();
+
+export type PostsTab = "posts" | "replies" | "media" | "likes";
+export type FeedType = "for-you" | "following" | (string & {});
+export type InteractorKind = "likes" | "reposts";
+
+const authKeys = {
+  all: ["auth"] as const,
+  me: ["auth", "me"] as const,
+};
+
+const postKeys = {
+  all: ["posts"] as const,
+  /** Prefix of both home timelines. */
+  feeds: ["posts", "feed"] as const,
+  feed: (feedType: FeedType) => ["posts", "feed", feedType] as const,
+  /** Prefix of every bookmarks query (any search text). */
+  bookmarksAll: ["posts", "bookmarks"] as const,
+  bookmarks: (query = "") => ["posts", "bookmarks", query] as const,
+  detail: (postId: string) => ["posts", "detail", postId] as const,
+  replies: (postId: string) => ["posts", "replies", postId] as const,
+  /** Prefix of every profile tab of one user. */
+  userAll: (handle: string) => ["posts", "user", handle] as const,
+  user: (handle: string, tab: PostsTab | (string & {}) = "posts") => ["posts", "user", handle, tab] as const,
+  /** Prefix of every post search. */
+  searchAll: ["posts", "search"] as const,
+  search: (query = "") => ["posts", "search", query] as const,
+  /** Prefix of every hashtag feed. */
+  tagAll: ["posts", "tag"] as const,
+  tag: (tag: string) => ["posts", "tag", normalizeTag(tag)] as const,
+};
+
+const trendKeys = {
+  all: ["trends"] as const,
+};
+
+const userKeys = {
+  /** Root of every user query: patch/invalidate profiles and every user list through it. */
+  all: ["users"] as const,
+  /** `ProfileUser` for a handle (`GET /api/user/:handle`). */
+  profile: (handle: string) => ["users", "profile", handle] as const,
+  searchAll: ["users", "search"] as const,
+  search: (query = "", limit?: number) => ["users", "search", query, limit] as const,
+  suggestedAll: ["users", "suggested"] as const,
+  suggested: (limit = 5) => ["users", "suggested", limit] as const,
+  followers: (handle: string) => ["users", "followers", handle] as const,
+  following: (handle: string) => ["users", "following", handle] as const,
+  /** Who liked/reposted a post. */
+  interactors: (postId: string, kind: InteractorKind) => ["users", "interactors", postId, kind] as const,
+  muted: ["users", "muted"] as const,
+  blocked: ["users", "blocked"] as const,
+};
+
+const notificationKeys = {
+  all: ["notifications"] as const,
+  /** Without `filter` this is also the prefix of every filtered list. */
+  list: (filter?: NotificationFilter) =>
+    filter ? (["notifications", "list", filter] as const) : (["notifications", "list"] as const),
+  unreadCount: ["notifications", "unread-count"] as const,
+};
+
+const messageKeys = {
+  all: ["messages"] as const,
+  conversations: ["messages", "conversations"] as const,
+  /** Prefix of every DM thread. */
+  threads: ["messages", "thread"] as const,
+  thread: (userId: string) => ["messages", "thread", userId] as const,
+  unreadCount: ["messages", "unread-count"] as const,
+};
+
+const realtimeKeys = {
+  all: ["realtime"] as const,
+  /** Presence snapshot for a set of user ids (order-insensitive). */
+  presence: (userIds: readonly string[]) => ["realtime", "presence", [...userIds].sort().join(",")] as const,
+};
+
 export const queryKeys = {
-  posts: {
-    all: ["posts"] as const,
-    feed: (feedType: string) => ["posts", "feed", feedType] as const,
-    bookmarks: (query = "") => ["posts", "bookmarks", query] as const,
-    detail: (postId: string) => ["post", postId] as const,
-    replies: (postId: string) => ["postReplies", postId] as const,
-    user: (handler: string, tab = "posts") => ["userPosts", handler, tab] as const,
-    search: (query = "") => ["postSearch", query] as const,
-    tag: (tag: string) => ["postTag", tag] as const,
-    trends: ["trendingTopics"] as const,
-    likers: (postId: string) => ["postLikers", postId] as const,
-    reposters: (postId: string) => ["postReposters", postId] as const,
-    bookmarkers: (postId: string) => ["postBookmarkers", postId] as const,
-  },
-  users: {
-    all: ["allUsers"] as const,
-    search: (query = "") => ["userSearch", query] as const,
-    suggested: (limit = 5) => ["suggestedUsers", limit] as const,
-    followers: (handler: string) => ["followers", handler] as const,
-    following: (handler: string) => ["following", handler] as const,
-  },
-  notifications: {
-    summary: (userId: string) => ["notifications", "summary", userId] as const,
-    list: (userId: string) => ["notifications", "list", userId] as const,
-  },
-  messages: {
-    conversations: ["messageConversations"] as const,
-    thread: (userId: string) => ["messageThread", userId] as const,
-  },
+  auth: authKeys,
+  posts: postKeys,
+  trends: trendKeys,
+  users: userKeys,
+  notifications: notificationKeys,
+  messages: messageKeys,
+  realtime: realtimeKeys,
 } as const;
+
+export default queryKeys;

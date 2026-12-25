@@ -1,0 +1,265 @@
+{
+  "label": "step9-prepare-1",
+  "at": "2026-12-03T21:03:56.272Z",
+  "iterations": 100,
+  "endpoints": [
+    {
+      "name": "auth/me",
+      "p50": 4.82,
+      "p95": 5.81,
+      "p99": 8.38,
+      "mean": 4.86,
+      "bodyBytes": 486,
+      "headerBytes": 575,
+      "queries": 1
+    },
+    {
+      "name": "feed for-you p1",
+      "p50": 8.17,
+      "p95": 9.93,
+      "p99": 10.87,
+      "mean": 8.11,
+      "bodyBytes": 3181,
+      "headerBytes": 605,
+      "queries": 2
+    },
+    {
+      "name": "feed for-you p2",
+      "p50": 7.27,
+      "p95": 8.2,
+      "p99": 9.18,
+      "mean": 6.96,
+      "bodyBytes": 2852,
+      "headerBytes": 605,
+      "queries": 2
+    },
+    {
+      "name": "feed following p1",
+      "p50": 13.23,
+      "p95": 13.88,
+      "p99": 14.07,
+      "mean": 12.11,
+      "bodyBytes": 4321,
+      "headerBytes": 605,
+      "queries": 2
+    },
+    {
+      "name": "post detail",
+      "p50": 5.05,
+      "p95": 6.15,
+      "p99": 6.83,
+      "mean": 5.08,
+      "bodyBytes": 603,
+      "headerBytes": 604,
+      "queries": 2
+    },
+    {
+      "name": "post replies",
+      "p50": 4.96,
+      "p95": 6.98,
+      "p99": 8.75,
+      "mean": 5.25,
+      "bodyBytes": 1425,
+      "headerBytes": 605,
+      "queries": 3
+    },
+    {
+      "name": "quote post detail",
+      "p50": 5.42,
+      "p95": 6.33,
+      "p99": 7.28,
+      "mean": 5.32,
+      "bodyBytes": 518,
+      "headerBytes": 604,
+      "queries": 2
+    },
+    {
+      "name": "profile user",
+      "p50": 4.26,
+      "p95": 5.08,
+      "p99": 5.76,
+      "mean": 4.24,
+      "bodyBytes": 639,
+      "headerBytes": 575,
+      "queries": 2
+    },
+    {
+      "name": "profile posts tab",
+      "p50": 9.06,
+      "p95": 11.79,
+      "p99": 14.09,
+      "mean": 9.17,
+      "bodyBytes": 4075,
+      "headerBytes": 605,
+      "queries": 3
+    },
+    {
+      "name": "profile media tab",
+      "p50": 5.04,
+      "p95": 6.37,
+      "p99": 7.38,
+      "mean": 5.1,
+      "bodyBytes": 879,
+      "headerBytes": 604,
+      "queries": 3
+    },
+    {
+      "name": "profile likes tab",
+      "p50": 5.99,
+      "p95": 7.32,
+      "p99": 8.81,
+      "mean": 6.03,
+      "bodyBytes": 4201,
+      "headerBytes": 605,
+      "queries": 3
+    },
+    {
+      "name": "followers list",
+      "p50": 5.66,
+      "p95": 7.91,
+      "p99": 8.89,
+      "mean": 5.85,
+      "bodyBytes": 1519,
+      "headerBytes": 605,
+      "queries": 3
+    },
+    {
+      "name": "trends",
+      "p50": 4.06,
+      "p95": 5.2,
+      "p99": 5.88,
+      "mean": 4.12,
+      "bodyBytes": 324,
+      "headerBytes": 575,
+      "queries": 1
+    },
+    {
+      "name": "suggested users",
+      "p50": 4.65,
+      "p95": 6.25,
+      "p99": 7,
+      "mean": 4.76,
+      "bodyBytes": 520,
+      "headerBytes": 604,
+      "queries": 2
+    },
+    {
+      "name": "notifications",
+      "p50": 5.41,
+      "p95": 6.5,
+      "p99": 7.64,
+      "mean": 5.4,
+      "bodyBytes": 2698,
+      "headerBytes": 605,
+      "queries": 2
+    },
+    {
+      "name": "notif unread-count",
+      "p50": 4.44,
+      "p95": 5.31,
+      "p99": 6.55,
+      "mean": 4.45,
+      "bodyBytes": 11,
+      "headerBytes": 572,
+      "queries": 2
+    },
+    {
+      "name": "conversations",
+      "p50": 5.57,
+      "p95": 6.48,
+      "p99": 7.14,
+      "mean": 5.42,
+      "bodyBytes": 889,
+      "headerBytes": 605,
+      "queries": 2
+    },
+    {
+      "name": "dm unread-count",
+      "p50": 4.4,
+      "p95": 5.71,
+      "p99": 6.04,
+      "mean": 4.43,
+      "bodyBytes": 11,
+      "headerBytes": 572,
+      "queries": 2
+    },
+    {
+      "name": "dm thread",
+      "p50": 5.16,
+      "p95": 6.06,
+      "p99": 8.62,
+      "mean": 5.11,
+      "bodyBytes": 807,
+      "headerBytes": 605,
+      "queries": 2
+    },
+    {
+      "name": "bookmarks",
+      "p50": 5.09,
+      "p95": 5.89,
+      "p99": 6.49,
+      "mean": 4.9,
+      "bodyBytes": 996,
+      "headerBytes": 604,
+      "queries": 2
+    },
+    {
+      "name": "hashtag feed",
+      "p50": 7.64,
+      "p95": 10.09,
+      "p99": 10.59,
+      "mean": 7.82,
+      "bodyBytes": 2931,
+      "headerBytes": 605,
+      "queries": 2
+    },
+    {
+      "name": "post search",
+      "p50": 22.18,
+      "p95": 23.26,
+      "p99": 24.53,
+      "mean": 22.17,
+      "bodyBytes": 2030,
+      "headerBytes": 605,
+      "queries": 2
+    },
+    {
+      "name": "user search",
+      "p50": 13.96,
+      "p95": 14.86,
+      "p99": 16.59,
+      "mean": 13.97,
+      "bodyBytes": 619,
+      "headerBytes": 604,
+      "queries": 2
+    },
+    {
+      "name": "like toggle",
+      "p50": 7.47,
+      "p95": 9.02,
+      "p99": 9.5,
+      "mean": 7.43,
+      "bodyBytes": 30,
+      "headerBytes": 573,
+      "queries": 8
+    }
+  ],
+  "totals": {
+    "sumP50": 168.96,
+    "sumP95": 200.38,
+    "sumBodyBytes": 36565,
+    "sumHeaderBytes": 14326,
+    "sumQueries": 57
+  },
+  "homeBurst": {
+    "p50": 8.15,
+    "p95": 12.97,
+    "bytes": 8036
+  },
+  "load": {
+    "concurrency": 32,
+    "rps": 2426,
+    "p50": 12.84,
+    "p99": 22.34
+  }
+}

@@ -1,16 +1,29 @@
 import { execSync } from "node:child_process";
+import { closeSqlPools } from "../src/db/sql.js";
 import { afterAll, beforeAll, beforeEach } from "vitest";
 import { buildApp } from "../src/app.js";
 import prisma from "../src/db/prisma.js";
 import { setTestApp } from "./testApp.js";
 
+/**
+ * Every test TRUNCATEs all tables, so refuse to run against anything that doesn't look like a
+ * disposable test database (name must contain "test"), unless explicitly overridden.
+ */
 const ensureTestEnv = () => {
-  process.env.NODE_ENV = "test";
-  process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret";
-  process.env.SKIP_REDIS = "true";
-  if (!process.env.DATABASE_URL) {
+  const url = process.env.DATABASE_URL;
+  if (!url) {
+    throw new Error("DATABASE_URL must be set for tests (point at a disposable test DB).");
+  }
+  let dbName: string;
+  try {
+    dbName = decodeURIComponent(new URL(url).pathname.replace(/^\//, ""));
+  } catch {
+    throw new Error("DATABASE_URL is not a valid URL.");
+  }
+  if (!/test/i.test(dbName) && process.env.ALLOW_TEST_DB_TRUNCATE !== "1") {
     throw new Error(
-      "DATABASE_URL must be set for tests (point at a disposable test DB).",
+      `Refusing to run tests against database "${dbName}": the suite TRUNCATEs every table. ` +
+        'Use a database whose name contains "test" (e.g. odin_book_test) or set ALLOW_TEST_DB_TRUNCATE=1.',
     );
   }
 };
@@ -23,7 +36,7 @@ beforeAll(async () => {
   ensureTestEnv();
   runMigrations();
   await prisma.$connect();
-  setTestApp(await buildApp());
+  setTestApp(buildApp());
 });
 
 beforeEach(async () => {
@@ -36,5 +49,5 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
-  await prisma.$disconnect();
+  await Promise.all([prisma.$disconnect(), closeSqlPools()]);
 });

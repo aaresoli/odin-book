@@ -1,42 +1,56 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Loader2, Sparkles } from "lucide-react";
+import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { Sparkles } from "lucide-react";
+import { loginSchema } from "@shared/schemas/auth";
 import useAuth from "../features/auth/context/useAuth";
-import { validateLoginForm } from "../utils/loginValidation";
 import useTitle from "../hooks/useTitle";
 import AuthShell from "../components/AuthShell";
+import { Button } from "../components/ui/Button";
+import { PasswordInput } from "../components/ui/PasswordInput";
 
 interface LoginErrors {
-  email: boolean;
-  password: boolean;
+  email?: string;
+  password?: string;
   general?: string;
 }
+
+const DEMO_CREDENTIALS = { email: "demo@example.com", password: "123456789" };
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [errors, setErrors] = useState<LoginErrors>({ email: false, password: false });
-  const { loading, login } = useAuth();
-  const navigate = useNavigate();
-  useTitle("Log in / Odin Book");
+  const [errors, setErrors] = useState<LoginErrors>({});
+  const [submitting, setSubmitting] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const { login } = useAuth();
+  const loading = submitting;
+  useTitle("Sign in");
 
+  // On success the auth route guard sends the user back to where they came from (or /home).
   const submit = async (creds: { email: string; password: string }) => {
-    const { isValid, errors: validationErrors } = validateLoginForm(
-      creds.email,
-      creds.password,
-    );
-    if (!isValid) {
-      setErrors({
-        email: Boolean(validationErrors.email),
-        password: Boolean(validationErrors.password),
-      });
+    if (submitting) return;
+    const parsed = loginSchema.safeParse(creds);
+    if (!parsed.success) {
+      const fields = parsed.error.flatten().fieldErrors;
+      const next: LoginErrors = {
+        email: fields.email ? "Enter a valid email address." : undefined,
+        password: fields.password?.[0] ? (creds.password ? fields.password[0] : "Enter your password.") : undefined,
+      };
+      setErrors(next);
+      (next.email ? emailRef : passwordRef).current?.focus();
       return;
     }
-    const result = await login(creds);
-    if (result.success) {
-      navigate("/home", { replace: true });
-    } else {
-      setErrors({ email: false, password: false, general: result.error });
+    setSubmitting(true);
+    setErrors({});
+    const result = await login(parsed.data);
+    if (!result.success) {
+      setSubmitting(false);
+      setErrors({
+        email: result.fieldErrors.email,
+        password: result.fieldErrors.password,
+        general: result.error,
+      });
     }
   };
 
@@ -47,11 +61,8 @@ export default function Login() {
       footer={
         <>
           Don&apos;t have an account?{" "}
-          <Link
-            to="/sign-up"
-            className="font-semibold text-btn-blue hover:underline"
-          >
-            Sign up
+          <Link to="/sign-up" className="font-semibold text-accent hover:underline">
+            Create one
           </Link>
         </>
       }
@@ -59,78 +70,73 @@ export default function Login() {
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          submit({ email, password });
+          void submit({ email, password });
         }}
-        className="space-y-4"
+        className="space-y-5"
         noValidate
       >
         <div>
-          <label htmlFor="email" className="text-sm text-gray-secondary">
+          <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-fg">
             Email
           </label>
           <input
+            ref={emailRef}
             id="email"
             type="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="you@example.com"
             autoComplete="email"
-            className={`mt-1 w-full rounded-lg border bg-zinc-900/60 px-4 py-3 text-sm text-white outline-none transition focus:border-btn-blue ${
-              errors.email ? "border-red-500" : "border-white/10"
-            }`}
+            inputMode="email"
+            aria-invalid={errors.email ? true : undefined}
+            aria-describedby={errors.email ? "email-error" : undefined}
+            className="field"
           />
           {errors.email && (
-            <p className="mt-1 text-xs text-red-400">Invalid email.</p>
+            <p id="email-error" className="mt-1.5 text-sm text-red-400">
+              {errors.email}
+            </p>
           )}
         </div>
         <div>
-          <label htmlFor="password" className="text-sm text-gray-secondary">
+          <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-fg">
             Password
           </label>
-          <input
+          <PasswordInput
+            ref={passwordRef}
             id="password"
-            type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            placeholder="••••••••"
             autoComplete="current-password"
-            className={`mt-1 w-full rounded-lg border bg-zinc-900/60 px-4 py-3 text-sm text-white outline-none transition focus:border-btn-blue ${
-              errors.password ? "border-red-500" : "border-white/10"
-            }`}
+            aria-invalid={errors.password ? true : undefined}
+            aria-describedby={errors.password ? "password-error" : undefined}
           />
           {errors.password && (
-            <p className="mt-1 text-xs text-red-400">
-              Password must be at least 6 characters.
+            <p id="password-error" className="mt-1.5 text-sm text-red-400">
+              {errors.password}
             </p>
           )}
         </div>
         {errors.general && (
-          <p className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+          <p role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-red-300">
             {errors.general}
           </p>
         )}
-        <button
-          type="submit"
-          className="x-btn-primary w-full justify-center py-3 text-base"
-          disabled={loading}
-        >
-          {loading ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" /> Signing in
-            </>
-          ) : (
-            "Sign in"
-          )}
-        </button>
-        <button
-          type="button"
-          className="x-btn-secondary w-full justify-center py-3 text-base"
-          disabled={loading}
-          onClick={() => submit({ email: "demo@example.com", password: "123456789" })}
-        >
-          <Sparkles size={16} />
-          Try the demo account
-        </button>
+        <div className="space-y-3 pt-1">
+          <Button type="submit" size="lg" block loading={loading} loadingText="Signing in">
+            Sign in
+          </Button>
+          <Button
+            variant="secondary"
+            size="lg"
+            block
+            disabled={loading}
+            leadingIcon={<Sparkles size={16} aria-hidden="true" />}
+            onClick={() => void submit(DEMO_CREDENTIALS)}
+          >
+            Try the demo account
+          </Button>
+        </div>
       </form>
     </AuthShell>
   );

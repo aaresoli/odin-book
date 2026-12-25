@@ -4,13 +4,22 @@ import TrendingTopicsList from "./TrendingTopicsList";
 import { useSuggestedUsersQuery } from "../features/social/hooks/useUsersQuery";
 
 export default function RightSidebar() {
-  const { data, isLoading } = useSuggestedUsersQuery();
+  const { data, isLoading, isError, refetch, isRefetching } = useSuggestedUsersQuery();
 
   return (
-    <aside className="sticky top-0 hidden h-screen w-[350px] shrink-0 overflow-y-auto border-l border-white/10 bg-black text-white xl:block">
+    <aside
+      aria-label="Trends and suggestions"
+      className="sticky top-0 hidden h-[100dvh] w-[300px] shrink-0 overflow-y-auto pb-6 pl-2 text-fg min-[1000px]:block xl:w-[350px] xl:pl-4"
+    >
       <SearchBar />
       <TrendingTopicsList />
-      <WhoToFollowList data={data?.users} isLoading={isLoading} />
+      <WhoToFollowList
+        data={data?.users}
+        isLoading={isLoading}
+        isError={isError}
+        onRetry={() => void refetch()}
+        retrying={isRefetching}
+      />
     </aside>
   );
 }

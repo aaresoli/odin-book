@@ -1,3 +1,4 @@
+# Build context is the repository root; only shared/ and the app being built are needed.
 **/node_modules
 **/dist
 **/.env
@@ -7,6 +8,18 @@
 **/playwright-report
 **/test-results
 **/.git
+**/.github
+**/.vscode
+**/.idea
+**/*.log
 **/*.md
 *:Zone.Identifier
 *Zone.Identifier
+e2e
+docs
+fly.toml
+compose*.yml
+odin-book-backend/tests
+odin-book-frontend/src/tests
+odin-book-frontend/**/*.test.ts
+odin-book-frontend/**/*.test.tsx

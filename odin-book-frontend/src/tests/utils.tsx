@@ -15,10 +15,7 @@ export const createTestQueryClient = () =>
     },
   });
 
-export const renderWithProviders = (
-  ui: ReactElement,
-  options: RenderOptions & WrapperOptions = {},
-) => {
+export const renderWithProviders = (ui: ReactElement, options: RenderOptions & WrapperOptions = {}) => {
   const { initialEntries = ["/"], ...renderOptions } = options;
   const queryClient = createTestQueryClient();
 

@@ -1,84 +1,48 @@
-import * as Dialog from "@radix-ui/react-dialog";
-import { AnimatePresence, motion } from "framer-motion";
-import { X } from "lucide-react";
-import { type ReactNode } from "react";
-import { cn } from "../../shared/lib/cn";
+import { useState, type ReactNode, type RefObject } from "react";
+import type { DialogContentProps } from "@radix-ui/react-dialog";
+import { modalModule } from "./lazyModules";
+import { useLazyModule } from "./useLazyModule";
 
 export interface ModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   children: ReactNode;
-  title?: string;
+  /** Accessible name; always rendered (visually hidden with `hideTitle`). */
+  title: string;
   description?: string;
+  hideTitle?: boolean;
   className?: string;
   hideCloseButton?: boolean;
+  /** Tailwind max-width class used from the `sm` breakpoint up. */
   maxWidth?: string;
+  /**
+   * Phone layout (< 640px): `sheet` docks to the bottom edge, `fullscreen`
+   * takes the whole viewport (composer-style), `center` stays a card.
+   */
+  mobile?: "sheet" | "fullscreen" | "center";
+  /** Element to focus on open. Defaults to the first text field, then the first control. */
+  initialFocusRef?: RefObject<HTMLElement | null>;
+  /** Element to focus on close. Defaults to whatever had focus when the dialog opened. */
+  returnFocusRef?: RefObject<HTMLElement | null>;
+  /** Extra controls rendered in the header row, left of the close button (e.g. a Save button). */
+  headerActions?: ReactNode;
+  role?: "dialog" | "alertdialog";
+  onEscapeKeyDown?: DialogContentProps["onEscapeKeyDown"];
+  onInteractOutside?: DialogContentProps["onInteractOutside"];
 }
 
-export const Modal = ({
-  open,
-  onOpenChange,
-  children,
-  title,
-  description,
-  className,
-  hideCloseButton = false,
-  maxWidth = "max-w-xl",
-}: ModalProps) => (
-  <Dialog.Root open={open} onOpenChange={onOpenChange}>
-    <AnimatePresence>
-      {open && (
-        <Dialog.Portal forceMount>
-          <Dialog.Overlay asChild>
-            <motion.div
-              key="overlay"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.18 }}
-              className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm"
-            />
-          </Dialog.Overlay>
+/**
+ * Accessible dialog (`ModalView`, Radix Dialog). Radix and its focus/scroll-lock helpers stay
+ * off the first page load: the view loads when the browser is idle, or when a dialog opens
+ * before then (it appears as soon as the code arrives). A closed modal renders nothing either way.
+ */
+export const Modal = (props: ModalProps) => {
+  const View = useLazyModule(modalModule, props.open);
+  // Mount the Radix dialog from its first opening on (it then animates closing and returns
+  // focus): never-opened dialogs, such as each post's confirm dialog, stay empty.
+  const [opened, setOpened] = useState(props.open);
+  if (props.open && !opened) setOpened(true);
+  return View && opened ? <View {...props} /> : null;
+};
 
-          <Dialog.Content asChild>
-            <motion.div
-              key="content"
-              initial={{ opacity: 0, scale: 0.96, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 4 }}
-              transition={{ duration: 0.18 }}
-              className={cn(
-                "fixed left-1/2 top-1/2 z-50 w-[92vw] -translate-x-1/2 -translate-y-1/2",
-                "max-h-[88vh] overflow-y-auto rounded-2xl border border-white/10 bg-black",
-                "p-4 text-white shadow-2xl focus:outline-none",
-                maxWidth,
-                className,
-              )}
-            >
-              {title && (
-                <Dialog.Title className="text-lg font-bold">{title}</Dialog.Title>
-              )}
-              {description && (
-                <Dialog.Description className="mt-1 text-sm text-gray-secondary">
-                  {description}
-                </Dialog.Description>
-              )}
-              {!hideCloseButton && (
-                <Dialog.Close asChild>
-                  <button
-                    type="button"
-                    aria-label="Close"
-                    className="absolute right-3 top-3 rounded-full p-1.5 text-white/80 transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-btn-blue"
-                  >
-                    <X size={18} />
-                  </button>
-                </Dialog.Close>
-              )}
-              {children}
-            </motion.div>
-          </Dialog.Content>
-        </Dialog.Portal>
-      )}
-    </AnimatePresence>
-  </Dialog.Root>
-);
+export default Modal;
