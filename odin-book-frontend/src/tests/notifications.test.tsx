@@ -70,9 +70,17 @@ describe("Notifications", () => {
     expect(reads).toBe(1);
   });
 
-  it("filters mentions, replies and quotes in the Mentions tab (Radix tabs)", async () => {
+  it("asks the server for mentions in the Mentions tab, so older ones are found too", async () => {
+    const older = makeNotification({
+      id: "n9",
+      type: "MENTION",
+      post: { id: "m1", content: "Older mention", authorHandler: otherUser.handler },
+    });
     server.use(
-      http.get(apiPath("/api/user/notifications"), () => HttpResponse.json(page({ unreadCount: 0, allRead: true }))),
+      http.get(apiPath("/api/user/notifications"), ({ request }) => {
+        const mentions = new URL(request.url).searchParams.get("filter") === "mentions";
+        return HttpResponse.json(page({ unreadCount: 0, allRead: true, ...(mentions && { notifications: [older] }) }));
+      }),
     );
     const user = userEvent.setup();
     renderWithProviders(<Notifications />, { initialEntries: ["/notifications"] });
@@ -80,7 +88,7 @@ describe("Notifications", () => {
     const tabs = screen.getByRole("tablist", { name: "Notification filters" });
     await user.click(within(tabs).getByRole("tab", { name: "Mentions" }));
     expect(within(tabs).getByRole("tab", { name: "Mentions" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("link", { name: /quoted your post/ })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /Older mention/ })).toHaveAttribute("href", "/grace/status/m1");
     expect(screen.queryByRole("link", { name: /liked your post/ })).not.toBeInTheDocument();
   });
 

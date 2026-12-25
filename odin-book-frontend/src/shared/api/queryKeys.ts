@@ -1,3 +1,5 @@
+import type { NotificationFilter } from "@shared/schemas/users";
+
 /**
  * TanStack Query keys for every domain, one root per domain (FE-02):
  *
@@ -76,7 +78,9 @@ const userKeys = {
 
 const notificationKeys = {
   all: ["notifications"] as const,
-  list: () => ["notifications", "list"] as const,
+  /** Without `filter` this is also the prefix of every filtered list. */
+  list: (filter?: NotificationFilter) =>
+    filter ? (["notifications", "list", filter] as const) : (["notifications", "list"] as const),
   unreadCount: ["notifications", "unread-count"] as const,
 };
 

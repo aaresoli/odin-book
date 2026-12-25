@@ -65,6 +65,12 @@ JWT_SECRET=local-test-secret-at-least-32-characters \
 SKIP_REDIS=true npm test
 ```
 
+To keep tests away from your dev server entirely, use the in-memory test database and port `5433` in `DATABASE_URL` instead:
+
+```bash
+docker compose -f compose.local.yml --profile test up -d --wait postgres-test
+```
+
 ### End-to-end tests
 
 The Playwright suite runs against **production builds**. It registers its own users through the API (one per worker) and starts each browser context logged in via `storageState`, so it needs no seed data and never touches the demo account. Selectors live in `e2e/support/pages.ts`; an automatic fixture fails any test that triggers a Content-Security-Policy violation.

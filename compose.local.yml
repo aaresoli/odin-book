@@ -26,6 +26,25 @@ services:
       timeout: 5s
       retries: 10
 
+  # Throwaway database for the backend tests: kept in memory, so it never touches dev data.
+  # Start it with: docker compose -f compose.local.yml --profile test up -d --wait postgres-test
+  postgres-test:
+    image: postgres:16-alpine
+    profiles: ["test"]
+    environment:
+      POSTGRES_DB: odin_book_test
+      POSTGRES_USER: odin_book
+      POSTGRES_PASSWORD: odin_book
+    ports:
+      - "127.0.0.1:5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odin_book -d odin_book_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
   redis:
     image: redis:7-alpine
     container_name: odin-book-redis

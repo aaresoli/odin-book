@@ -1,13 +1,14 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import type { NotificationFilter } from "@shared/schemas/users";
 import type { CountResponse } from "@shared/types";
 import { queryKeys } from "../../../shared/api/queryKeys";
 import { fetchNotifications, fetchNotificationsUnreadCount } from "../api/notificationsApi";
 
-/** Notifications, newest first (`GET /api/user/notifications`, cursor pages). */
-export const useInfiniteNotificationsQuery = () =>
+/** Notifications, newest first (`GET /api/user/notifications`, cursor pages), filtered by the server. */
+export const useInfiniteNotificationsQuery = (filter?: NotificationFilter) =>
   useInfiniteQuery({
-    queryKey: queryKeys.notifications.list(),
-    queryFn: ({ pageParam, signal }) => fetchNotifications(pageParam, signal),
+    queryKey: queryKeys.notifications.list(filter),
+    queryFn: ({ pageParam, signal }) => fetchNotifications(pageParam, filter, signal),
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     initialPageParam: null as string | null,
     staleTime: 1000 * 15,

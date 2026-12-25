@@ -1,3 +1,4 @@
+import { registerAccount, sendMessageViaApi } from "../support/api";
 import { expect, test } from "../support/fixtures";
 import { AppNav, HomePage, MessagesPage } from "../support/pages";
 
@@ -30,5 +31,18 @@ test.describe("Mobile viewport", () => {
     await nav.link("Messages").click();
     await new MessagesPage(page).goto();
     await expect(page).toHaveURL(/\/messages$/);
+  });
+
+  test("a conversation opens from the inbox and goes back to it", async ({ account, page }) => {
+    const partner = await registerAccount("mobiledm");
+    await sendMessageViaApi(partner, account, `hi from ${partner.handler}`);
+    const messages = new MessagesPage(page);
+    await messages.goto();
+    await expect(messages.input).toBeHidden();
+    await messages.open(partner.username);
+    await expect(messages.input).toBeVisible();
+    await page.getByLabel("Back to messages").click();
+    await expect(page).toHaveURL(/\/messages$/);
+    await expect(messages.conversationWith(partner.username)).toBeVisible();
   });
 });

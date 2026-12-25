@@ -9,7 +9,7 @@ interface Context {
 }
 
 /**
- * `POST /api/user/notifications/read-all`: zeroes the badge immediately and marks the cached list
+ * `POST /api/user/notifications/read-all`: zeroes the badge immediately and marks the cached lists
  * read (the Notifications page keeps its own "new" highlight for the current visit).
  */
 const useMarkNotificationsRead = () => {
@@ -24,18 +24,20 @@ const useMarkNotificationsRead = () => {
       return { previousCount };
     },
     onSuccess: () => {
-      queryClient.setQueryData<InfiniteData<NotificationsResponse>>(queryKeys.notifications.list(), (data) =>
-        data
-          ? {
-              ...data,
-              pages: data.pages.map((page) => ({
-                ...page,
-                unreadCount: 0,
-                allRead: true,
-                notifications: page.notifications.map((n) => ({ ...n, isRead: true })),
-              })),
-            }
-          : data,
+      queryClient.setQueriesData<InfiniteData<NotificationsResponse>>(
+        { queryKey: queryKeys.notifications.list() },
+        (data) =>
+          data
+            ? {
+                ...data,
+                pages: data.pages.map((page) => ({
+                  ...page,
+                  unreadCount: 0,
+                  allRead: true,
+                  notifications: page.notifications.map((n) => ({ ...n, isRead: true })),
+                })),
+              }
+            : data,
       );
     },
     onError: (_error, _variables, context) => {

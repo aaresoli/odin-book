@@ -163,11 +163,11 @@ Legacy (one release): `POST /api/user/edit` (same handler as `PATCH /api/user/me
 
 ## Notifications
 
-| Method & path                              | Response                                                              |
-| ------------------------------------------ | --------------------------------------------------------------------- |
-| `GET /api/user/notifications?cursor&limit` | `{ notifications: Notification[], nextCursor, unreadCount, allRead }` |
-| `GET /api/user/notifications/unread-count` | `{ count }`                                                           |
-| `POST /api/user/notifications/read-all`    | `{ success: true }` (legacy alias: `POST /api/user/notifications`)    |
+| Method & path                                                                                    | Response                                                              |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| `GET /api/user/notifications?cursor&limit&filter` (`filter=mentions`: mentions, replies, quotes) | `{ notifications: Notification[], nextCursor, unreadCount, allRead }` |
+| `GET /api/user/notifications/unread-count`                                                       | `{ count }`                                                           |
+| `POST /api/user/notifications/read-all`                                                          | `{ success: true }` (legacy alias: `POST /api/user/notifications`)    |
 
 Notifications from actors you blocked or muted, or who blocked you, are excluded. Likes and reposts are de-duplicated per actor and post, and follows are throttled to one per pair per 24 h.
 

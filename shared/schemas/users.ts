@@ -43,8 +43,11 @@ export const suggestedUsersQuerySchema = z.object({ limit: limitSchema(3, 20) })
 /** followers / following / muted / blocked lists. */
 export const userListQuerySchema = makePaginationQuerySchema();
 
-/** `GET /api/user/notifications?cursor&limit` */
-export const notificationsQuerySchema = makePaginationQuerySchema();
+/** `GET /api/user/notifications?cursor&limit&filter` (`filter=mentions`: mentions, replies and quotes). */
+export const notificationsQuerySchema = makePaginationQuerySchema().extend({
+  filter: z.enum(["mentions"]).optional(),
+});
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+export type NotificationFilter = NonNullable<z.infer<typeof notificationsQuerySchema>["filter"]>;
 export type UserSearchQuery = z.infer<typeof userSearchQuerySchema>;

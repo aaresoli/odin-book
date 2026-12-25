@@ -7,6 +7,7 @@
  */
 import { sql } from "../../db/sql.js";
 import { Prisma } from "@prisma/client";
+import type { NotificationFilter } from "../../../../shared/schemas/users.js";
 import type { Notification } from "../../../../shared/types.js";
 import prisma from "../../db/prisma.js";
 import { decodeDateIdCursor, encodeDateIdCursor, keysetSqlCondition, sliceWithCursor } from "../../lib/pagination.js";
@@ -17,6 +18,10 @@ const visibleNotificationSql = (viewerId: string): Prisma.Sql => Prisma.sql`
   n."userId" = ${viewerId}
   AND (n."relatedUserId" IS NULL OR (${visibleAuthorSql(viewerId, Prisma.sql`n."relatedUserId"`)}))
   AND (n."postId" IS NULL OR EXISTS (SELECT 1 FROM "Post" np WHERE np.id = n."postId" AND np."deletedAt" IS NULL))`;
+
+/** "Mentions" = posts that address the viewer: mentions, replies and quotes. */
+const filterSql = (filter: NotificationFilter | undefined): Prisma.Sql =>
+  filter === "mentions" ? Prisma.sql`n.type IN ('MENTION', 'REPLY', 'QUOTE')` : Prisma.sql`TRUE`;
 
 const unreadCountSql = (viewerId: string): Prisma.Sql =>
   Prisma.sql`(SELECT count(*)::int FROM "Notification" n WHERE ${visibleNotificationSql(viewerId)} AND n."isRead" = false)`;
@@ -34,11 +39,12 @@ export interface NotificationPage {
   allRead: boolean;
 }
 
-/** One statement: the page (with actor and post) and the unread count. */
+/** One statement: the page (with actor and post) and the unread count, which ignores `filter`. */
 export async function listNotifications(
   viewerId: string,
   cursor: string | undefined,
   limit: number,
+  filter?: NotificationFilter,
 ): Promise<NotificationPage> {
   const after = decodeDateIdCursor(cursor);
   const [row] = await sql<{ unread: number; items: Array<Notification & { sortAt: string }> }>(Prisma.sql`
@@ -46,6 +52,7 @@ export async function listNotifications(
       SELECT n.id, n.type, n."isRead", n."createdAt", n.content, n."relatedUserId", n."postId"
       FROM "Notification" n
       WHERE ${visibleNotificationSql(viewerId)}
+        AND ${filterSql(filter)}
         AND ${keysetSqlCondition(Prisma.sql`n."createdAt"`, Prisma.sql`n.id`, after)}
       ORDER BY n."createdAt" DESC, n.id DESC
       LIMIT ${limitSql(limit + 1)}

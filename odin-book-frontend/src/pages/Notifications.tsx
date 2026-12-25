@@ -2,7 +2,6 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import * as Tabs from "../components/ui/Tabs";
 import { AtSign, Bell, CheckCheck } from "lucide-react";
-import type { NotificationType } from "@shared/types";
 import useTitle from "../hooks/useTitle";
 import Notification from "../components/Notification";
 import InfiniteScrollLoader from "../components/InfiniteScrollLoader";
@@ -16,9 +15,6 @@ import { useInfiniteNotificationsQuery } from "../features/notifications/hooks/u
 import useMarkNotificationsRead from "../features/notifications/hooks/useMarkNotificationsRead";
 
 type NotificationTab = "all" | "mentions";
-
-/** "Mentions" = posts that address you: mentions, replies and quotes. */
-const MENTION_TYPES: ReadonlySet<NotificationType> = new Set(["MENTION", "REPLY", "QUOTE"]);
 
 const useDocumentVisible = () => {
   const [visible, setVisible] = useState(() => document.visibilityState !== "hidden");
@@ -50,7 +46,7 @@ export default function Notifications() {
   const tabsId = useId();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab: NotificationTab = searchParams.get("tab") === "mentions" ? "mentions" : "all";
-  const query = useInfiniteNotificationsQuery();
+  const query = useInfiniteNotificationsQuery(tab === "mentions" ? "mentions" : undefined);
   const markRead = useMarkNotificationsRead();
   const visible = useDocumentVisible();
   // Ids that were unread while this page was open: they stay highlighted after "read-all".
@@ -75,11 +71,6 @@ export default function Notifications() {
     markAllRead();
   }, [visible, unreadCount, marking, markAllRead, attemptKey]);
 
-  const filtered = useMemo(
-    () => (tab === "mentions" ? notifications.filter((n) => MENTION_TYPES.has(n.type)) : notifications),
-    [notifications, tab],
-  );
-
   let body;
   if (query.isError) {
     body = (
@@ -91,7 +82,7 @@ export default function Notifications() {
     );
   } else if (query.isPending) {
     body = <NotificationsSkeleton />;
-  } else if (filtered.length === 0 && !query.hasNextPage) {
+  } else if (notifications.length === 0 && !query.hasNextPage) {
     body =
       tab === "mentions" ? (
         <EmptyState
@@ -110,7 +101,7 @@ export default function Notifications() {
     body = (
       <>
         <ul aria-label={tab === "mentions" ? "Mentions" : "All notifications"}>
-          {filtered.map((n) => (
+          {notifications.map((n) => (
             <li key={n.id}>
               <Notification n={n} highlight={fresh.has(n.id)} />
             </li>
@@ -120,7 +111,7 @@ export default function Notifications() {
           hasNextPage={query.hasNextPage}
           isFetchingNextPage={query.isFetchingNextPage}
           fetchNextPage={() => void query.fetchNextPage()}
-          noPostsText={filtered.length > 0 ? "You're all caught up" : undefined}
+          noPostsText={notifications.length > 0 ? "You're all caught up" : undefined}
         />
       </>
     );

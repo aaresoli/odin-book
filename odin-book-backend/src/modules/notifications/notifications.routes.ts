@@ -8,8 +8,8 @@ import { countUnread, listNotifications, markAllRead } from "./notifications.ser
 const router = express.Router();
 
 const getNotifications = async (req: Request, res: Response): Promise<void> => {
-  const { cursor, limit } = getValidated(res, "query", notificationsQuerySchema);
-  res.json(await listNotifications(req.user.id, cursor, limit));
+  const { cursor, limit, filter } = getValidated(res, "query", notificationsQuerySchema);
+  res.json(await listNotifications(req.user.id, cursor, limit, filter));
 };
 
 const getUnreadCount = async (req: Request, res: Response): Promise<void> => {

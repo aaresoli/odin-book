@@ -64,6 +64,21 @@ describe("GET /api/user/notifications", () => {
     expect((await get(me, "/api/user/notifications?cursor=nope")).status).toBe(400);
   });
 
+  it("filters mentions, replies and quotes across pages, keeping the total unread count", async () => {
+    const [me, actor] = await Promise.all([createTestUser(), createTestUser()]);
+    const types: NotificationType[] = ["MENTION", "LIKE", "REPLY", "FOLLOW", "REPOST", "QUOTE"];
+    for (const [i, type] of types.entries()) {
+      await notify(me.id, actor.id, type, { createdAt: new Date(Date.UTC(2026, 0, 1 + i)) });
+    }
+    const first = await get(me, "/api/user/notifications?filter=mentions&limit=2");
+    expect(first.body.notifications.map((n: { type: string }) => n.type)).toEqual(["QUOTE", "REPLY"]);
+    expect(first.body.unreadCount).toBe(types.length);
+    const second = await get(me, `/api/user/notifications?filter=mentions&limit=2&cursor=${first.body.nextCursor}`);
+    expect(second.body.notifications.map((n: { type: string }) => n.type)).toEqual(["MENTION"]);
+    expect(second.body.nextCursor).toBeNull();
+    expect((await get(me, "/api/user/notifications?filter=likes")).status).toBe(400);
+  });
+
   it("hides notifications from blocked/blocking/muted actors and about deleted posts", async () => {
     const [me, blocked, blocker, muted, ok] = await Promise.all(Array.from({ length: 5 }, () => createTestUser()));
     const deletedPost = await prisma.post.create({
