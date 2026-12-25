@@ -26,7 +26,7 @@ WORKDIR /app/odin-book-frontend
 RUN npm run build \
   && node -e 'console.log(new URL(process.env.VITE_API_URL).origin)' > /tmp/api-origin
 
-FROM nginxinc/nginx-unprivileged:1.29-alpine AS runtime
+FROM nginxinc/nginx-unprivileged:1.31-alpine AS runtime
 # Our server block replaces the stock one; it is rendered from a template at start.
 USER root
 RUN rm -f /etc/nginx/conf.d/default.conf
