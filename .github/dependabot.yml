@@ -1,4 +1,5 @@
 version: 2
+# Packages that only work together are grouped, so each pull request can pass CI.
 updates:
   - package-ecosystem: npm
     directory: /odin-book-backend
@@ -7,6 +8,17 @@ updates:
     groups:
       minor-patch:
         update-types: [minor, patch]
+      eslint:
+        patterns: [eslint, "@eslint/js"]
+    ignore:
+      # Prisma 7 moves the connection URL and the generated client: a migration, not a version bump.
+      - dependency-name: prisma
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/*"
+        update-types: ["version-update:semver-major"]
+      # typescript-eslint supports TypeScript below 6.1.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /odin-book-frontend
     schedule: { interval: weekly }
@@ -14,12 +26,27 @@ updates:
     groups:
       minor-patch:
         update-types: [minor, patch]
+      vite:
+        patterns: [vite, "@vitejs/*"]
+    ignore:
+      # eslint-plugin-react and eslint-plugin-jsx-a11y do not support ESLint 10 yet.
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@eslint/js"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /e2e
     schedule: { interval: monthly }
     groups:
       minor-patch:
         update-types: [minor, patch]
+      eslint:
+        patterns: [eslint, "@eslint/js"]
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /
     schedule: { interval: monthly }
@@ -35,9 +62,17 @@ updates:
     groups:
       minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # The apps require Node 22 ("engines" and .nvmrc).
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directory: /odin-book-frontend
     schedule: { interval: monthly }
     groups:
       minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # The apps require Node 22 ("engines" and .nvmrc).
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
