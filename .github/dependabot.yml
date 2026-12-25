@@ -45,6 +45,9 @@ updates:
       eslint:
         patterns: [eslint, "@eslint/js"]
     ignore:
+      # Types should match the Node 22 we run.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
