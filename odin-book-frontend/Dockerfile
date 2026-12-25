@@ -4,7 +4,7 @@
 #     --build-arg VITE_API_URL=https://api.example.com -t odin-book-web .
 # Runtime env: API_ORIGIN (optional; defaults to the VITE_API_URL origin) — see docs/deployment.md.
 
-FROM node:22.23-alpine AS deps
+FROM node:26.15-alpine AS deps
 WORKDIR /app/odin-book-frontend
 COPY odin-book-frontend/package.json odin-book-frontend/package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
