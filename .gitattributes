@@ -1,0 +1,2 @@
+# Shell scripts and nginx templates run in Linux containers, so every checkout keeps LF, on Windows too.
+* text=auto eol=lf

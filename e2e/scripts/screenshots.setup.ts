@@ -16,5 +16,6 @@ export default function seedDemoDatabase() {
   execFileSync("npm", ["run", "db:seed"], {
     cwd: fileURLToPath(new URL("../../odin-book-backend/", import.meta.url)),
     stdio: "inherit",
+    shell: process.platform === "win32", // npm is a .cmd file there
   });
 }

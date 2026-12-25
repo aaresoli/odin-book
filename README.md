@@ -57,7 +57,7 @@ Details: [API reference](docs/api.md) · [architecture decisions](docs/decisions
 
 | Layer    | Tools                                                                                                                                                           |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Frontend | React 18 (Preact compat in production), TypeScript, Vite 6, TanStack Query 5, React Router 7, Tailwind CSS 3, Radix UI, emoji-mart, Sonner, Inter (self-hosted) |
+| Frontend | React 18 (Preact compat in production), TypeScript, Vite 8, TanStack Query 5, React Router 7, Tailwind CSS 3, Radix UI, emoji-mart, Sonner, Inter (self-hosted) |
 | Backend  | Node 22, Express 4, TypeScript, Prisma 5, PostgreSQL 16, Redis 7, zod 4, pino, bcrypt, Cloudinary, Sentry                                                       |
 | Testing  | Vitest + Supertest (API, against a real Postgres), Vitest + Testing Library + MSW (SPA), Playwright (e2e on production builds)                                  |
 | Delivery | GitHub Actions, Docker (multi-stage, non-root), Fly.io (API), Vercel or nginx (SPA), Dependabot                                                                 |
