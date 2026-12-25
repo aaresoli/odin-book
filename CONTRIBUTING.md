@@ -34,7 +34,7 @@ The backend test suite **TRUNCATEs every table** before each test. Never point i
 | Backend tests | `odin_book_test`                    | `npm test` in `odin-book-backend`                               |
 | E2E           | `odin_book_e2e` (any disposable DB) | the API started by Playwright                                   |
 
-The test databases are created on first use: the test setup runs `prisma migrate deploy`, which creates a missing database.
+The test databases are created on first use: the test setup runs `prisma migrate deploy`, which creates a missing database, and copies it once per parallel worker (`odin_book_test_w1`, …). Set `TEST_WORKERS=1` to run without copies.
 
 ## Run the app
 
