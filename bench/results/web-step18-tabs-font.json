@@ -1,0 +1,200 @@
+{
+  "label": "step18-tabs-font",
+  "at": "2026-12-03T20:50:52.452Z",
+  "network": {
+    "offline": false,
+    "latency": 40,
+    "downloadThroughput": 1572864,
+    "uploadThroughput": 524288
+  },
+  "cpuRate": 4,
+  "runs": 7,
+  "scenarios": [
+    {
+      "name": "home cold",
+      "readyMs": 376,
+      "fcp": 144,
+      "lcp": 428,
+      "tbt": 23,
+      "requests": 23,
+      "bytes": 211884,
+      "byKind": {
+        "document": {
+          "count": 1,
+          "bytes": 1311
+        },
+        "js": {
+          "count": 7,
+          "bytes": 174868
+        },
+        "css": {
+          "count": 1,
+          "bytes": 8544
+        },
+        "preflight": {
+          "count": 6,
+          "bytes": 0
+        },
+        "api": {
+          "count": 7,
+          "bytes": 7747
+        },
+        "font": {
+          "count": 1,
+          "bytes": 19414
+        }
+      }
+    },
+    {
+      "name": "home warm (repeat visit)",
+      "readyMs": 194,
+      "fcp": 108,
+      "lcp": 224,
+      "tbt": 0,
+      "requests": 17,
+      "bytes": 5025,
+      "byKind": {
+        "document": {
+          "count": 1,
+          "bytes": 1311
+        },
+        "js": {
+          "count": 7,
+          "bytes": 0
+        },
+        "css": {
+          "count": 1,
+          "bytes": 0
+        },
+        "font": {
+          "count": 1,
+          "bytes": 0
+        },
+        "api": {
+          "count": 7,
+          "bytes": 3714
+        }
+      }
+    },
+    {
+      "name": "post cold",
+      "readyMs": 369,
+      "fcp": 144,
+      "lcp": 428,
+      "tbt": 19,
+      "requests": 25,
+      "bytes": 211347,
+      "byKind": {
+        "document": {
+          "count": 1,
+          "bytes": 1311
+        },
+        "js": {
+          "count": 7,
+          "bytes": 174868
+        },
+        "css": {
+          "count": 1,
+          "bytes": 8544
+        },
+        "preflight": {
+          "count": 7,
+          "bytes": 0
+        },
+        "api": {
+          "count": 8,
+          "bytes": 7210
+        },
+        "font": {
+          "count": 1,
+          "bytes": 19414
+        }
+      }
+    },
+    {
+      "name": "profile cold",
+      "readyMs": 370,
+      "fcp": 148,
+      "lcp": 424,
+      "tbt": 17,
+      "requests": 24,
+      "bytes": 214065,
+      "byKind": {
+        "document": {
+          "count": 1,
+          "bytes": 1311
+        },
+        "js": {
+          "count": 7,
+          "bytes": 174868
+        },
+        "css": {
+          "count": 1,
+          "bytes": 8544
+        },
+        "preflight": {
+          "count": 7,
+          "bytes": 0
+        },
+        "api": {
+          "count": 7,
+          "bytes": 9928
+        },
+        "font": {
+          "count": 1,
+          "bytes": 19414
+        }
+      }
+    },
+    {
+      "name": "notifications cold",
+      "readyMs": 435,
+      "fcp": 140,
+      "lcp": 460,
+      "tbt": 34,
+      "requests": 22,
+      "bytes": 199096,
+      "byKind": {
+        "document": {
+          "count": 1,
+          "bytes": 1311
+        },
+        "js": {
+          "count": 7,
+          "bytes": 162636
+        },
+        "css": {
+          "count": 1,
+          "bytes": 8544
+        },
+        "preflight": {
+          "count": 5,
+          "bytes": 0
+        },
+        "api": {
+          "count": 7,
+          "bytes": 7191
+        },
+        "font": {
+          "count": 1,
+          "bytes": 19414
+        }
+      }
+    },
+    {
+      "name": "spa nav home→profile",
+      "readyMs": 91,
+      "fcp": 24,
+      "lcp": 100,
+      "tbt": 0,
+      "requests": 2,
+      "bytes": 6647,
+      "byKind": {
+        "api": {
+          "count": 2,
+          "bytes": 6647
+        }
+      }
+    }
+  ]
+}

@@ -18,6 +18,7 @@ import {
 } from "../../../../shared/schemas/posts.js";
 import { uuidParam } from "../../lib/params.js";
 import { recordPostView } from "../../lib/views.js";
+import { currentUser } from "../../middleware/auth.js";
 import { assertNotDemo } from "../../middleware/demoGuard.js";
 import { getValidated } from "../../middleware/validate.js";
 import {
@@ -89,7 +90,8 @@ export const getHomeFeed = async (req: Request, res: Response): Promise<void> =>
 
 export const getPost = async (req: Request, res: Response): Promise<void> => {
   const post = await getVisiblePost(req.user.id, postIdOf(req));
-  void recordPostView(post.id, req.user.id, { authorId: post.authorId });
+  const viewer = await currentUser(req);
+  void recordPostView(post.id, viewer.id, { authorId: post.authorId });
   res.json(post);
 };
 

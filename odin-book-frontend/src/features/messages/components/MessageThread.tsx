@@ -13,7 +13,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, ArrowLeft, Ban, Send } from "lucide-react";
 import type { Message, PublicUserSummary, Relationship } from "@shared/types";
-import { MAX_MESSAGE_LENGTH } from "@shared/schemas/messages";
+import { MAX_MESSAGE_LENGTH } from "@shared/limits";
 import useAuth from "../../auth/context/useAuth";
 import { usePresence, useRealtimeEvent } from "../../realtime";
 import { useMarkThreadReadMutation, useMessageThread, useSendMessageMutation } from "../hooks/useMessages";

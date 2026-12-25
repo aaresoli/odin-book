@@ -19,7 +19,14 @@ import {
   type NotificationInput,
   type RealtimeOutbox,
 } from "../../notifications/notify.js";
-import { postSelect, serializePost } from "../post.serializer.js";
+import { loadPostsByIds } from "../post.serializer.js";
+
+/** The actor's post as returned after a write (one statement). */
+const loadOwnPost = async (actorId: string, postId: string): Promise<Post> => {
+  const [post] = await loadPostsByIds(actorId, [postId]);
+  if (!post) throw AppError.notFound("Post not found");
+  return post;
+};
 
 /** At most this many distinct @handles per post are notified (SEC-21). */
 export const MAX_MENTIONS = 10;
@@ -163,8 +170,7 @@ export async function createPost(actor: Actor, input: CreatePostInput): Promise<
     return post.id;
   });
 
-  const row = await prisma.post.findUniqueOrThrow({ where: { id: postId }, select: postSelect(actor.id) });
-  return serializePost(actor.id, row);
+  return loadOwnPost(actor.id, postId);
 }
 
 /** Edits own live post content; sets `editedAt`; notifies only newly mentioned handles. */
@@ -203,8 +209,7 @@ export async function editPost(actor: Actor, postId: string, content: string): P
     });
   }
 
-  const row = await prisma.post.findUniqueOrThrow({ where: { id: postId }, select: postSelect(actor.id) });
-  return serializePost(actor.id, row);
+  return loadOwnPost(actor.id, postId);
 }
 
 /**

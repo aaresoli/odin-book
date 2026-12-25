@@ -2,24 +2,25 @@
 
 Short records of the choices that shape security, scale and developer experience, with what is actually implemented. The API contract is in [api.md](api.md); deployment is in [deployment.md](deployment.md).
 
-| #                                                                                       | Decision                                                       |
-| --------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| [001](#adr-001-server-sent-events-with-single-use-tickets)                              | Server-sent events with single-use tickets                     |
-| [002](#adr-002-postgres-full-text--trigram-search)                                      | Postgres full-text + trigram search                            |
-| [003](#adr-003-bearer-jwt-in-localstorage-with-server-side-revocation-and-a-strict-csp) | Bearer JWT in localStorage, server-side revocation, strict CSP |
-| [004](#adr-004-redis-is-optional-and-failures-degrade-instead-of-erroring)              | Redis is optional; failures degrade instead of erroring        |
-| [005](#adr-005-shared-zod-contracts-in-shared)                                          | Shared zod contracts in `/shared`                              |
-| [006](#adr-006-soft-delete-for-posts)                                                   | Soft delete for posts                                          |
-| [007](#adr-007-counters-and-hashtags-maintained-by-postgres-triggers)                   | Counters and hashtags maintained by Postgres triggers          |
-| [008](#adr-008-case-insensitive-identity-with-citext)                                   | Case-insensitive identity with `citext`                        |
-| [009](#adr-009-opaque-keyset-cursors)                                                   | Opaque keyset cursors                                          |
-| [010](#adr-010-signed-direct-uploads-to-cloudinary)                                     | Signed direct uploads to Cloudinary                            |
-| [011](#adr-011-idempotent-putdelete-interactions)                                       | Idempotent `PUT`/`DELETE` interactions                         |
-| [012](#adr-012-block-and-mute-semantics)                                                | Block and mute semantics                                       |
-| [013](#adr-013-read-only-demo-account)                                                  | Read-only demo account                                         |
-| [014](#adr-014-own-brand-and-a-token-based-design-system)                               | Own brand and a token-based design system                      |
-| [015](#adr-015-migrations-are-append-only-and-the-message-table-hazard)                 | Migrations are append-only (and the `Message` table hazard)    |
-| [016](#adr-016-deferred-major-upgrades)                                                 | Deferred major upgrades                                        |
+| #                                                                                       | Decision                                                                             |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| [001](#adr-001-server-sent-events-with-single-use-tickets)                              | Server-sent events with single-use tickets                                           |
+| [002](#adr-002-postgres-full-text--trigram-search)                                      | Postgres full-text + trigram search                                                  |
+| [003](#adr-003-bearer-jwt-in-localstorage-with-server-side-revocation-and-a-strict-csp) | Bearer JWT in localStorage, server-side revocation, strict CSP                       |
+| [004](#adr-004-redis-is-optional-and-failures-degrade-instead-of-erroring)              | Redis is optional; failures degrade instead of erroring                              |
+| [005](#adr-005-shared-zod-contracts-in-shared)                                          | Shared zod contracts in `/shared`                                                    |
+| [006](#adr-006-soft-delete-for-posts)                                                   | Soft delete for posts                                                                |
+| [007](#adr-007-counters-and-hashtags-maintained-by-postgres-triggers)                   | Counters and hashtags maintained by Postgres triggers                                |
+| [008](#adr-008-case-insensitive-identity-with-citext)                                   | Case-insensitive identity with `citext`                                              |
+| [009](#adr-009-opaque-keyset-cursors)                                                   | Opaque keyset cursors                                                                |
+| [010](#adr-010-signed-direct-uploads-to-cloudinary)                                     | Signed direct uploads to Cloudinary                                                  |
+| [011](#adr-011-idempotent-putdelete-interactions)                                       | Idempotent `PUT`/`DELETE` interactions                                               |
+| [012](#adr-012-block-and-mute-semantics)                                                | Block and mute semantics                                                             |
+| [013](#adr-013-read-only-demo-account)                                                  | Read-only demo account                                                               |
+| [014](#adr-014-own-brand-and-a-token-based-design-system)                               | Own brand and a token-based design system                                            |
+| [015](#adr-015-migrations-are-append-only-and-the-message-table-hazard)                 | Migrations are append-only (and the `Message` table hazard)                          |
+| [016](#adr-016-deferred-major-upgrades)                                                 | Deferred major upgrades                                                              |
+| [017](#adr-017-performance-architecture)                                                | Performance architecture: one-statement reads, speculative auth, waterfall-free boot |
 
 ## ADR-001: Server-sent events with single-use tickets
 
@@ -33,7 +34,7 @@ Short records of the choices that shape security, scale and developer experience
 
 **Context.** Post and user search must stay cheap and self-hosted.
 
-**Decision.** Use Postgres instead of a hosted search service. Posts are matched with `to_tsvector('simple', …)` full-text plus `pg_trgm` similarity. Users are matched with trigram indexes on `username` and `handler::text`. The queries are written to hit those exact index expressions. Each search runs with `SET LOCAL statement_timeout = 2s` and is capped (query 2–100 characters, offset ≤ 500). A timeout returns a friendly `400`. Trends come from the trigger-maintained `PostHashtag` table (last 7 days, ranked by distinct authors).
+**Decision.** Use Postgres instead of a hosted search service. Posts are matched with `to_tsvector('simple', …)` full-text plus `pg_trgm` similarity. Users are matched with trigram indexes on `username` and `handler::text`. The queries are written to hit those exact index expressions. The post document is a stored generated column (`Post.searchVector`, GIN-indexed), so neither the filter nor the ranking re-parses content. Only the newest 600 matches are ranked (relevance + engagement + recency), which bounds the work per request however common the term is. Searches run as one statement on a small dedicated connection pool whose connections carry `statement_timeout = 2s` (a bulkhead: slow searches can't starve feeds), and are capped (query 2–100 characters, offset ≤ 500). A timeout returns a friendly `400`. Trends come from the trigger-maintained `PostHashtag` table (last 7 days, ranked by distinct authors).
 
 **Consequences.** No extra service or cost. Ranking and typo tolerance are weaker than Algolia/Meilisearch, which is acceptable at this scale. Indexes Prisma can't express live in SQL migrations, and the rest are declared in `schema.prisma` so the drift check (`npm run db:check-drift`) stays empty.
 
@@ -57,12 +58,12 @@ Short records of the choices that shape security, scale and developer experience
 
 **Decision.** `REDIS_URL` is optional. When Redis is missing or down:
 
-| Feature               | With Redis                                                       | Without                                        |
-| --------------------- | ---------------------------------------------------------------- | ---------------------------------------------- |
-| rate limits           | shared Redis store                                               | per-process memory; store errors fail **open** |
-| realtime fan-out      | pub/sub across instances                                         | in-process delivery                            |
-| SSE tickets, presence | Redis                                                            | process memory                                 |
-| view counts           | per-viewer hourly dedupe, flushed by a 1-minute job under a lock | not counted                                    |
+| Feature               | With Redis                                                        | Without                                        |
+| --------------------- | ----------------------------------------------------------------- | ---------------------------------------------- |
+| rate limits           | shared Redis store                                                | per-process memory; store errors fail **open** |
+| realtime fan-out      | pub/sub across instances                                          | in-process delivery                            |
+| SSE tickets, presence | Redis                                                             | process memory                                 |
+| view counts           | per-viewer hourly dedupe, flushed every 5 s by a job under a lock | not counted                                    |
 
 The client reconnects with backoff and resubscribes. `/health/ready` reports `redis` so the platform can see it, while `/health` (liveness) stays green.
 
@@ -86,7 +87,7 @@ The client reconnects with backoff and resubscribes. `/health/ready` reports `re
 
 **Decision.** `Post.likeCount`, `repostCount`, `replyCount`, `bookmarkCount` and `quoteCount` are maintained by triggers on Like/Repost/Bookmark inserts and deletes, and on reply/quote insert, soft-delete and restore. `PostHashtag` rows are maintained by a trigger on post content. Application code never writes these columns. The API maps them to the familiar `_count` object.
 
-**Consequences.** Counts stay exact whatever writes them: the app, the seed, scripts or cascades. Feeds don't need `COUNT(*)` joins. Follower and following counts use indexed queries and are not denormalized.
+**Consequences.** Counts stay exact whatever writes them: the app, the seed, scripts or cascades. Feeds don't need `COUNT(*)` joins. `User.followerCount` / `followingCount` are maintained the same way (statement-level triggers on `Follows`); profiles, user lists and "who to follow" ranking read them instead of counting.
 
 ## ADR-008: Case-insensitive identity with `citext`
 
@@ -108,7 +109,9 @@ The client reconnects with backoff and resubscribes. `/health/ready` reports `re
 
 **Decision.** Like, repost, bookmark, follow, mute and block are `PUT` (on) and `DELETE` (off), and the response is the resulting state and count. Concurrent duplicates are safe (no `500` on unique violations). Legacy toggle `POST` routes remain for one release.
 
-**Consequences.** Retries and double clicks can't flip state, and optimistic UI can reconcile with the returned count.
+Like/repost/bookmark run as one call to the `odin_set_interaction` SQL function (visibility check, user-pair lock, block re-check, idempotent write, notification, counter), so each costs one database round trip instead of ~10.
+
+**Consequences.** Retries and double clicks can't flip state, and optimistic UI can reconcile with the returned count. The interaction rules live in SQL (migration `20261203000400_interaction_function`); changing them means a new migration.
 
 ## ADR-012: Block and mute semantics
 
@@ -163,3 +166,23 @@ These major versions are deliberately not adopted yet. Each needs its own migrat
 | redis (node client) | 5.x                       | 6        |
 
 Dependabot (`.github/dependabot.yml`) proposes grouped minor and patch updates.
+
+## ADR-017: Performance architecture
+
+**Context.** The API benchmark uses about 5,000 users and 270,000 post rows, including replies and quotes, with 1 ms of injected database latency each way. The browser benchmark uses a 40 ms RTT, a 12 Mbps download link and 4× CPU throttling. Most of the original delay came from roughly 15 queries per feed page, a blocking database lookup before each handler, a Redis round trip for rate-limit checks, and a chain of JavaScript downloads before the browser could start the first page request.
+
+**Decision.**
+
+- **SQL reads.** Feeds, profiles, user lists, notifications, DMs and search build their JSON in Postgres (`json_build_object`/`json_agg`, `post.serializer.ts`, `lib/serializers/user.ts`) and run on a `pg` pool (`db/sql.ts`). Most hot reads use a single data statement. Prisma handles general writes, transactions and migrations.
+- **Concurrent auth on reads.** For `GET`/`HEAD` the JWT is verified, then the handler runs concurrently with the user lookup. The response is held until the lookup succeeds and replaced by the auth error if it fails (`middleware/auth.ts`). Writes wait for the lookup. Post reads wait for auth before recording a view.
+- **Deferred coarse rate limits.** The per-IP API limiter and the per-user "any write" cap decide from the last count they saw and update Redis in the background. Sensitive and specific limiters (login, register, posting, DMs…) still wait for the store. Realtime events are published after commit without the response waiting for Redis's acknowledgement.
+- **Writes as one round trip.** Like/repost/bookmark run in one plpgsql function (`odin_set_interaction`: visibility and block checks, the row, the counter and the notification under the same advisory lock as the JS paths).
+- **Timelines pick their plan by fan-out.** A single owner (a profile) reads by equality. A following feed reads each followed account's newest posts with a `LATERAL` index probe when it follows ≤100 accounts, and walks the global time index with a hashed membership test above that; one-time filters on the source count switch branches at run time (`feed.service.ts`).
+- **Planner settings for short queries.** The `pg` pools turn JIT off (it compiled the timeline's never-run branches for ~50 ms because their estimated cost crossed `jit_above_cost`) and use named prepared statements keyed by a hash of the SQL (`DB_PREPARE=0` disables them), which skips re-parsing and cut ~25 ms from the summed API p50s.
+- **Search reads only what it ranks.** Post search ranks the newest 600 matches with `ts_rank` (`ts_rank_cd` cost as much as finding the candidates). User search reads candidates in similarity order from GiST trigram indexes (KNN `<->`) instead of scoring every match.
+- **Read tunnel for cross-origin reads.** Browsers preflight every new URL that carries an `Authorization` header. The SPA sends its in-app reads through `POST /api/read {path}` (rewritten in place into the `GET`, `middleware/readTunnel.ts`), so one preflight, cached for 2 h and warmed at idle, covers all of them. The client keeps its own `ETag` cache for those reads, so unchanged data is still a bodyless `304`. First-load requests stay plain `GET`s: they preflight in parallel with the bundle download anyway, and repeat visits revalidate them through the HTTP cache. Same-origin deployments don't tunnel.
+- **Early data and route code.** `src/boot.ts` starts the session and page requests as soon as the HTML arrives, including when `/` redirects to `/home`. `apiFetch` adopts those responses. The signed-in shell and frequent pages load with the entry bundle. The boot script can also preload the current lazy route using the build's chunk map. Declarative React Router renders routes, with code and data prefetch on navigation or link intent. A static boot screen is painted from `index.html`.
+- **Less JavaScript at startup.** Zod loads with forms. Radix menus, dialogs and the account drawer load on idle or interaction. Sonner loads on the first toast. Assets are precompressed with gzip and Brotli. Layout regions render and fetch data only at widths that show them, so a phone skips both sidebars. The production build uses Preact via `preact/compat` and React Router's production bundle. Development and unit tests still use React, and `SPA_RUNTIME=react` is available for production-build comparisons.
+- **Less first-render work.** `InfiniteList` starts with six rows on timelines. A thread starts with its focal post, composer and first reply, then renders the rest of the replies. Lists use an intersection sentinel to fetch the next page. Plain tab panels avoid Radix's per-panel `Presence` style recalculations. The en-US date and count paths avoid initialising `Intl` for common formats. Inter is split into a 19 KiB core and a Latin remainder loaded via `unicode-range`.
+
+**Consequences.** For-you feed p50 fell from 58.5 ms to 6.5 ms, and the sum of 24 API median latencies fell from 1,188 ms to 140 ms, with 2.6× the throughput. The browser results are recorded in [the benchmark report](../bench/README.md). Read queries are maintained in SQL. Read handlers need to call `currentUser(req)` before using profile fields or triggering side effects. Keep the boot request list in sync with the routes it mirrors. Tunnelled reads rely on the client's in-memory `ETag` cache. Long scrolls keep loaded rows in the DOM, and transaction-mode connection poolers need `DB_PREPARE=0` when they lack prepared-statement tracking.

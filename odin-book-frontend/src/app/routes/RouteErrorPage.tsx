@@ -1,9 +1,9 @@
-import { isRouteErrorResponse, useNavigate, useRouteError } from "react-router-dom";
+import { isRouteErrorResponse, useNavigate } from "react-router-dom";
 import { LogoMark } from "../../components/ui/Logo";
 import { Button } from "../../components/ui/Button";
 
-function RouteErrorPage() {
-  const error = useRouteError();
+/** Shown by `RouteErrorBoundary` when a page fails to render or its code fails to load. */
+function RouteErrorPage({ error }: { error: unknown }) {
   const navigate = useNavigate();
 
   const message = (() => {

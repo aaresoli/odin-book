@@ -24,6 +24,11 @@ Odin Book ships as two pieces:
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | no          | media uploads; without them uploads are disabled                                                           |
 | `RATE_LIMITS`                                                          | no          | `off` disables rate limiting **only** when `NODE_ENV` is not `production` (e2e)                            |
 | `SKIP_REDIS`                                                           | no          | `true` ignores `REDIS_URL` (tests)                                                                         |
+| `DB_READ_POOL_SIZE`                                                    | no          | connections of the lean read pool (default `20`), in addition to Prisma's pool (`connection_limit`)        |
+| `DB_SEARCH_POOL_SIZE`                                                  | no          | connections reserved for search (default `3`, each with a 2 s statement timeout)                           |
+| `DB_PREPARE`                                                           | no          | `0` turns off named prepared statements on the read pools (needed behind a transaction-mode pooler)        |
+
+Each API instance opens up to Prisma's `connection_limit` (default: 2 × CPUs + 1) + `DB_READ_POOL_SIZE` + `DB_SEARCH_POOL_SIZE` Postgres connections; keep the total across instances under the server's `max_connections` (or put PgBouncer in front).
 
 ### SPA (build time — baked into the bundle)
 
@@ -98,7 +103,7 @@ docker build -f odin-book-frontend/Dockerfile \
 docker run -d -p 8080:8080 odin-book-web          # optional: -e API_ORIGIN=https://api.example.com
 ```
 
-The image is `nginxinc/nginx-unprivileged` (runs as uid 101, listens on **8080**), hides the nginx version, gzips text assets, uses the same caching rules as Vercel, and has a `HEALTHCHECK` on `/healthz`. Put it behind a TLS-terminating proxy, and let that proxy add HSTS.
+The image is `nginxinc/nginx-unprivileged` (runs as uid 101, listens on **8080**), hides the nginx version, serves the precompressed (gzip -9) text assets the build writes (`gzip_static`), uses the same caching rules as Vercel, and has a `HEALTHCHECK` on `/healthz`. Put it behind a TLS-terminating proxy, and let that proxy add HSTS.
 
 ## Content-Security-Policy
 

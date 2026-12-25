@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Ban, Flag, Link2, MoreHorizontal, Volume2, VolumeX } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/shared/lib/toast";
 import type { ProfileUser } from "@shared/types";
 import { IconButton } from "../../../components/ui/IconButton";
+import { LazyMenu } from "../../../components/ui/LazyMenu";
 import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
 import { useBlockMutation, useMuteMutation } from "../hooks/useSafetyMutation";
 import ReportUserDialog from "./ReportUserDialog";
@@ -36,8 +36,14 @@ const ProfileActionsMenu = ({ profile }: { profile: ProfileUser }) => {
 
   return (
     <>
-      <DropdownMenu.Root>
-        <DropdownMenu.Trigger asChild>
+      <LazyMenu
+        contentProps={{
+          align: "end",
+          sideOffset: 6,
+          className:
+            "z-overlay min-w-[240px] rounded-2xl border border-border bg-black p-1.5 shadow-elevated data-[state=open]:animate-fade-in",
+        }}
+        trigger={
           <IconButton
             ref={triggerRef}
             label={`More actions for @${profile.handler}`}
@@ -45,13 +51,10 @@ const ProfileActionsMenu = ({ profile }: { profile: ProfileUser }) => {
             size="md"
             className="border border-border-strong"
           />
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Portal>
-          <DropdownMenu.Content
-            align="end"
-            sideOffset={6}
-            className="z-overlay min-w-[240px] rounded-2xl border border-border bg-black p-1.5 shadow-elevated data-[state=open]:animate-fade-in"
-          >
+        }
+      >
+        {(DropdownMenu) => (
+          <>
             <DropdownMenu.Item className={itemClass} onSelect={() => void copyLink()}>
               <Link2 size={18} aria-hidden="true" /> Copy link to profile
             </DropdownMenu.Item>
@@ -74,9 +77,9 @@ const ProfileActionsMenu = ({ profile }: { profile: ProfileUser }) => {
             <DropdownMenu.Item className={`${itemClass} text-danger`} onSelect={() => setReportOpen(true)}>
               <Flag size={18} aria-hidden="true" /> Report @{profile.handler}
             </DropdownMenu.Item>
-          </DropdownMenu.Content>
-        </DropdownMenu.Portal>
-      </DropdownMenu.Root>
+          </>
+        )}
+      </LazyMenu>
 
       <ConfirmDialog
         open={confirmBlock}

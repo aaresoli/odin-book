@@ -15,7 +15,7 @@ import { renderPosts } from "./render";
 vi.mock("../../features/auth/context/useAuth", () => ({
   default: () => ({ user: regularUser, status: "authenticated" }),
 }));
-vi.mock("sonner", () => ({
+vi.mock("@/shared/lib/toast", () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
 }));
 
@@ -155,7 +155,7 @@ describe("PostComposer", () => {
 
   it("explains instead of opening the GIF picker when no Giphy key is configured (SEC-23)", async () => {
     const user = userEvent.setup();
-    const { toast } = await import("sonner");
+    const { toast } = await import("@/shared/lib/toast");
     renderPosts(<CreatePost />);
     // The name keeps the visible "GIF" text; the reason is the description (review R2-03).
     const button = screen.getByRole("button", { name: "Add a GIF" });

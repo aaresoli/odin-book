@@ -5,7 +5,7 @@ import {
   userListQuerySchema,
   userSearchQuerySchema,
 } from "../../../../shared/schemas/users.js";
-import { getProfileUserByHandler } from "../../lib/serializers/user.js";
+import { getProfileUserByHandler, getProfileUserById } from "../../lib/serializers/user.js";
 import { param, uuidParam } from "../../lib/params.js";
 import { getValidated } from "../../middleware/validate.js";
 import prisma from "../../db/prisma.js";
@@ -18,14 +18,13 @@ const targetId = (req: Request) => uuidParam(req, "userId", "User not found");
 
 /** `GET /api/user/:handler` → `ProfileUser`. */
 export const getProfile = async (req: Request, res: Response): Promise<void> => {
-  const handle = param(req, "handler");
-  await users.resolveHandle(handle); // consistent 404 for malformed handles
+  const handle = users.normalizeHandle(param(req, "handler")); // consistent 404 for malformed handles
   res.json(await getProfileUserByHandler(req.user.id, handle));
 };
 
 /** `GET /api/user/me` → the viewer's own `ProfileUser`. */
 export const getOwnProfile = async (req: Request, res: Response): Promise<void> => {
-  res.json(await getProfileUserByHandler(req.user.id, req.user.handler));
+  res.json(await getProfileUserById(req.user.id, req.user.id));
 };
 
 // ---- Follow ----

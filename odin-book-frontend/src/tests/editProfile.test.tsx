@@ -12,7 +12,7 @@ const auth = vi.hoisted(() => ({ user: null as AuthUser | null, setUser: vi.fn()
 vi.mock("../features/auth/context/useAuth", () => ({
   default: () => ({ user: auth.user, status: "authenticated", setUser: auth.setUser }),
 }));
-vi.mock("sonner", () => ({
+vi.mock("@/shared/lib/toast", () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }),
 }));
 

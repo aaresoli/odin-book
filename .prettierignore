@@ -5,6 +5,7 @@
 **/playwright-report/
 **/test-results/
 **/package-lock.json
+bench/.out/
 odin-book-backend/prisma/migrations/
 # Binary-ish / non-source
 docs/screenshots/

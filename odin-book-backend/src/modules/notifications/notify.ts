@@ -60,12 +60,13 @@ export class RealtimeOutbox {
 /**
  * Runs `work` in a Prisma interactive transaction and publishes the events it
  * queued only after the transaction commits. On error nothing is published
- * and the error is rethrown.
+ * and the error is rethrown. The publishes are sent (in order) before this
+ * resolves, but the response does not wait for Redis to acknowledge them.
  */
 export async function runWithRealtime<T>(work: (tx: Db, outbox: RealtimeOutbox) => Promise<T>): Promise<T> {
   const outbox = new RealtimeOutbox();
   const result = await prisma.$transaction((tx) => work(tx, outbox));
-  await outbox.flush();
+  void outbox.flush();
   return result;
 }
 
@@ -76,7 +77,7 @@ export async function runWithRealtime<T>(work: (tx: Db, outbox: RealtimeOutbox) 
 export async function publishAfterCommit<T>(work: (outbox: RealtimeOutbox) => Promise<T>): Promise<T> {
   const outbox = new RealtimeOutbox();
   const result = await work(outbox);
-  await outbox.flush();
+  void outbox.flush(); // never throws; see runWithRealtime
   return result;
 }
 

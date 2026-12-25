@@ -1,4 +1,5 @@
 import { execSync } from "node:child_process";
+import { closeSqlPools } from "../src/db/sql.js";
 import { afterAll, beforeAll, beforeEach } from "vitest";
 import { buildApp } from "../src/app.js";
 import prisma from "../src/db/prisma.js";
@@ -48,5 +49,5 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
-  await prisma.$disconnect();
+  await Promise.all([prisma.$disconnect(), closeSqlPools()]);
 });

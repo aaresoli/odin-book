@@ -7,6 +7,7 @@ import { AppError } from "../../lib/AppError.js";
 import { publishRealtimeEvent } from "../../lib/realtime.js";
 import logger from "../../lib/logger.js";
 import { isUniqueViolation } from "../../lib/prismaErrors.js";
+import { currentUser } from "../../middleware/auth.js";
 import { assertNotDemo } from "../../middleware/demoGuard.js";
 import type { AuthUserPayload } from "../../types/express.js";
 import { signAccessToken } from "./tokens.js";
@@ -121,8 +122,8 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 };
 
 /** `GET /api/auth/verify-token` and `GET /api/auth/me`: the current user (bare AuthUser). */
-export const getUser = (req: Request, res: Response): void => {
-  res.json(toAuthUser(req.user));
+export const getUser = async (req: Request, res: Response): Promise<void> => {
+  res.json(toAuthUser(await currentUser(req)));
 };
 
 /** `POST /api/auth/password`: verifies the current password, revokes every other session. */

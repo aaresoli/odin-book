@@ -1,0 +1,47 @@
+{
+  "label": "post-task-candidate",
+  "at": "2026-12-04T00:35:23.311Z",
+  "network": {
+    "offline": false,
+    "latency": 40,
+    "downloadThroughput": 1572864,
+    "uploadThroughput": 524288
+  },
+  "cpuRate": 4,
+  "sameOrigin": true,
+  "runs": 7,
+  "scenarios": [
+    {
+      "name": "post cold",
+      "readyMs": 276,
+      "threadReadyMs": 324,
+      "fcp": 144,
+      "lcp": 316,
+      "tbt": 10,
+      "requests": 15,
+      "bytes": 154090,
+      "byKind": {
+        "document": {
+          "count": 1,
+          "bytes": 1527
+        },
+        "js": {
+          "count": 6,
+          "bytes": 118352
+        },
+        "css": {
+          "count": 1,
+          "bytes": 8560
+        },
+        "api": {
+          "count": 6,
+          "bytes": 6237
+        },
+        "font": {
+          "count": 1,
+          "bytes": 19414
+        }
+      }
+    }
+  ]
+}

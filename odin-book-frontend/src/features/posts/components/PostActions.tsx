@@ -1,7 +1,7 @@
 import { forwardRef, memo, useState, type ReactNode } from "react";
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Bookmark, Heart, MessageCircle, Quote, Repeat2, Share } from "lucide-react";
 import type { Post } from "@shared/types";
+import { LazyMenu } from "../../../components/ui/LazyMenu";
 import { cn } from "../../../shared/lib/cn";
 import { useComposerActions } from "../context/ComposerContext";
 import { usePostInteraction } from "../hooks/usePostMutations";
@@ -89,8 +89,10 @@ const PostActions = ({ post, size = "md" }: PostActionsProps) => {
         onClick={() => openComposer({ replyTo: post })}
       />
 
-      <DropdownMenu.Root modal={false}>
-        <DropdownMenu.Trigger asChild>
+      <LazyMenu
+        modal={false}
+        contentProps={{ align: "start", sideOffset: 4, className: menuContentClass, loop: true }}
+        trigger={
           <ActionButton
             label={`${reposted ? "Reposted" : "Repost"}, ${pluralize(counts.reposts, "repost")}`}
             icon={<Repeat2 size={iconSize + 1} />}
@@ -98,9 +100,10 @@ const PostActions = ({ post, size = "md" }: PostActionsProps) => {
             tone="repost"
             active={reposted}
           />
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Portal>
-          <DropdownMenu.Content align="start" sideOffset={4} className={menuContentClass} loop>
+        }
+      >
+        {(DropdownMenu) => (
+          <>
             <DropdownMenu.Item className={menuItemClass} onSelect={() => toggle(post, "repost")}>
               <Repeat2 size={18} aria-hidden="true" />
               {reposted ? "Undo repost" : "Repost"}
@@ -109,9 +112,9 @@ const PostActions = ({ post, size = "md" }: PostActionsProps) => {
               <Quote size={18} aria-hidden="true" />
               Quote
             </DropdownMenu.Item>
-          </DropdownMenu.Content>
-        </DropdownMenu.Portal>
-      </DropdownMenu.Root>
+          </>
+        )}
+      </LazyMenu>
 
       <ActionButton
         label={`Like, ${pluralize(counts.likes, "like")}`}

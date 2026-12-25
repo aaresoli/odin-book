@@ -7,6 +7,7 @@ import type { TrendingTopic } from "../../../../../shared/types.js";
 import prisma from "../../../db/prisma.js";
 import logger from "../../../lib/logger.js";
 import { getReadyCommandClient } from "../../../lib/redis.js";
+import { limitSql } from "../../../lib/sql.js";
 
 export const TRENDS_CACHE_KEY = "trends:global:v2";
 const TRENDS_CACHE_SECONDS = 60;
@@ -23,7 +24,7 @@ export async function computeTrends(): Promise<TrendingTopic[]> {
       AND p."deletedAt" IS NULL
     GROUP BY h."tag"
     ORDER BY COUNT(DISTINCT p."authorId") DESC, COUNT(*) DESC, h."tag" ASC
-    LIMIT ${TRENDS_LIMIT}`;
+    LIMIT ${limitSql(TRENDS_LIMIT)}`;
   return rows.map((row) => ({ tag: row.tag, count: row.count }));
 }
 

@@ -30,7 +30,9 @@ const assertNotSelf = (actorId: string, targetId: string, verb: string) => {
   if (actorId === targetId) throw AppError.badRequest(`You cannot ${verb} yourself`);
 };
 
-const countFollowers = (db: Db, userId: string) => db.follows.count({ where: { followingId: userId } });
+/** Trigger-maintained `User.followerCount` (read after the write, inside the transaction). */
+const countFollowers = async (db: Db, userId: string) =>
+  (await db.user.findUnique({ where: { id: userId }, select: { followerCount: true } }))?.followerCount ?? 0;
 
 export interface FollowState {
   following: boolean;

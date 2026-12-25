@@ -158,6 +158,35 @@ describe("session tokens", () => {
     const gone = await app().get("/api/auth/me").set(authHeader(user.token));
     expect(gone.status).toBe(401);
   });
+
+  // Reads run their handler while the user lookup is in flight (middleware/auth.ts): the
+  // response is held until the lookup succeeds, and a failed lookup replaces it entirely.
+  it("never sends a read's data for a revoked or deleted session", async () => {
+    const author = await createTestUser();
+    await prisma.post.create({ data: { authorId: author.id, content: "visible to valid sessions" } });
+
+    const reader = await createTestUser();
+    const ok = await app().get("/api/post?feedType=for-you").set(authHeader(reader.token));
+    expect(ok.status).toBe(200);
+    expect(ok.body.posts.length).toBeGreaterThan(0);
+
+    await prisma.user.update({ where: { id: reader.id }, data: { tokenVersion: { increment: 1 } } });
+    for (const path of ["/api/post?feedType=for-you", `/api/user/${author.handler}`, "/api/post/trends"]) {
+      const revoked = await app().get(path).set(authHeader(reader.token));
+      expect(revoked.status, path).toBe(401);
+      expect(revoked.body.code).toBe("unauthorized");
+      expect(revoked.body).not.toHaveProperty("posts");
+      expect(revoked.body).not.toHaveProperty("handler");
+      // Headers the data response set are dropped (an ETag, if any, is the error body's own).
+      expect(revoked.headers["cache-control"]).toBeUndefined();
+      expect(Number(revoked.headers["content-length"])).toBe(Buffer.byteLength(JSON.stringify(revoked.body)));
+    }
+
+    await prisma.user.delete({ where: { id: author.id } });
+    const deleted = await app().get("/api/post?feedType=for-you").set(authHeader(author.token));
+    expect(deleted.status).toBe(401);
+    expect(deleted.body).not.toHaveProperty("posts");
+  });
 });
 
 describe("password change and logout everywhere", () => {

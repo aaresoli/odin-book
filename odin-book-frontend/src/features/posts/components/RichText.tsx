@@ -1,6 +1,6 @@
 import { Fragment, memo, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { MAX_HASHTAG_LENGTH } from "@shared/schemas/common";
+import { MAX_HASHTAG_LENGTH } from "@shared/limits";
 import { cn } from "../../../shared/lib/cn";
 
 /**

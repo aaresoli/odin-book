@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type RefObject } from "react";
 import type { Post } from "@shared/types";
-import { MAX_POST_LENGTH } from "@shared/schemas/common";
+import { MAX_POST_LENGTH } from "@shared/limits";
 import { Modal } from "../../../components/ui/Modal";
 import { Button } from "../../../components/ui/Button";
 import { getErrorMessage } from "../../../shared/api/ApiError";

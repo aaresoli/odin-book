@@ -139,12 +139,6 @@ export interface Post {
   viewCount: number;
   _count: PostCounts;
   viewer: PostViewerState;
-  /** legacy: only the viewer's own rows. */
-  likes?: { userId: string }[];
-  /** legacy: only the viewer's own rows. */
-  reposts?: { userId: string }[];
-  /** legacy: only the viewer's own rows. */
-  bookmarks?: { userId: string }[];
 }
 
 export interface FeedItem extends Post {

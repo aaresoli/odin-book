@@ -1,6 +1,7 @@
 import prisma from "../../db/prisma.js";
 import logger from "../../lib/logger.js";
 import { publishToUsers } from "../../lib/realtime.js";
+import { limitSql } from "../../lib/sql.js";
 
 export const MAX_PRESENCE_AUDIENCE = 50;
 
@@ -25,7 +26,7 @@ export const getPresenceAudience = async (userId: string): Promise<string[]> => 
            OR (b."blockerId" = t.other AND b."blockedUserId" = ${userId})
       )
     ORDER BY t.last_at DESC
-    LIMIT ${MAX_PRESENCE_AUDIENCE}`;
+    LIMIT ${limitSql(MAX_PRESENCE_AUDIENCE)}`;
   return rows.map((row) => row.other);
 };
 

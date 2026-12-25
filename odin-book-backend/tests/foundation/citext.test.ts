@@ -44,6 +44,21 @@ describe("case-insensitive identity (citext)", () => {
         `EXPLAIN SELECT id FROM "User" WHERE "handler"::text ILIKE '%ali%'`,
       );
     });
-    expect(plan.map((r) => r["QUERY PLAN"]).join("\n")).toContain("User_handler_trgm_idx");
+    // GIN or GiST trigram index, whichever the planner prefers.
+    expect(plan.map((r) => r["QUERY PLAN"]).join("\n")).toMatch(/User_handler_trgm(_gist)?_idx/);
+  });
+
+  it("user search reads candidates in similarity order from the GiST index (KNN)", async () => {
+    // The test table is tiny; rule out the scan + sort plan the planner would pick for it.
+    const plan = await prisma.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe("SET LOCAL enable_seqscan = off");
+      await tx.$executeRawUnsafe("SET LOCAL enable_sort = off");
+      return tx.$queryRawUnsafe<{ "QUERY PLAN": string }[]>(
+        `EXPLAIN SELECT id FROM "User" WHERE "handler"::text % 'ali' ORDER BY "handler"::text <-> 'ali' LIMIT 200`,
+      );
+    });
+    const text = plan.map((r) => r["QUERY PLAN"]).join("\n");
+    expect(text).toContain("User_handler_trgm_gist_idx");
+    expect(text).toContain("Order By");
   });
 });

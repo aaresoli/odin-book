@@ -48,7 +48,7 @@ The REST + SSE API served by `odin-book-backend`. Request schemas live in `share
 | login + register                          | IP              | 30 / 15 min                                 |
 | register                                  | IP              | 10 / hour                                   |
 | login                                     | account (email) | 10 / 15 min                                 |
-| any write (`POST`/`PUT`/`PATCH`/`DELETE`) | user            | 600 / 15 min                                |
+| any write (`POST`/`PUT`/`PATCH`/`DELETE`) | user            | 600 / 15 min (deferred, see below)          |
 | create post                               | user            | 30 / 10 min                                 |
 | send DM                                   | user            | 60 / 10 min                                 |
 | typing                                    | user            | 60 / min (plus a silent 1 per 2 s per pair) |
@@ -57,6 +57,10 @@ The REST + SSE API served by `odin-book-backend`. Request schemas live in `share
 | search (posts, users)                     | user            | 60 / min                                    |
 | upload signatures                         | user            | 100 / hour                                  |
 | realtime tickets                          | user            | 30 / min                                    |
+
+The two coarse limiters (all `/api`, any write) are _deferred_: they decide from the last count they saw and update Redis in the background, so they never add a round trip; a burst can overshoot them by a few requests. The others wait for the store.
+
+**Read tunnel.** `POST /api/read` with `{ "path": "/api/…" }` answers exactly like `GET <path>`, with the same auth, validation, status, body, `ETag` and `304` for a matching `If-None-Match`. The path must start with `/api/` (query string allowed, ≤ 2048 characters, no whitespace, `#` or `\`) and can't be `/api/read` itself; otherwise the answer is `400`. It exists for cross-origin clients: browsers cache CORS preflights per URL, so every new `GET` URL with an `Authorization` header costs a preflight round trip, while one tunnel URL is preflighted once. The SPA uses it for in-app reads when the API is on another origin, and plain `GET`s for its first-load requests (those keep HTTP-cache revalidation on repeat visits). CORS allows `If-None-Match` and exposes `ETag`.
 
 ## Shapes
 
@@ -85,7 +89,7 @@ Notification      = { id, type: "LIKE" | "REPOST" | "FOLLOW" | "REPLY" | "MENTIO
 - `_count` comes from counter columns kept exact by Postgres triggers.
 - `quoteUnavailable: true` (with `quotedPost: null`) means the quoted post was deleted or is hidden from the viewer.
 - Notification `content` is legacy text; clients render from `type` + `actor`.
-- For one release, responses also carry legacy fields the old UI used (`likes`/`reposts`/`bookmarks` arrays containing only the viewer's own row, viewer-only `followers`/`following` arrays). New code shouldn't read them.
+- For one release, user lists also carry the legacy viewer-only `followers`/`following` arrays the old UI used. New code shouldn't read them. (Posts no longer carry the legacy `likes`/`reposts`/`bookmarks` arrays: use `viewer`.)
 
 ## Auth & platform
 

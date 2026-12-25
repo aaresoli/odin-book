@@ -1,5 +1,5 @@
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@/shared/lib/toast";
 import { getErrorMessage, isAbortError, isApiError, isUnauthorizedError } from "./ApiError";
 
 const MAX_QUERY_RETRIES = 2;

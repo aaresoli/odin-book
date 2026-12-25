@@ -27,7 +27,7 @@ export const assertNotDemo = (req: Request, message?: string): void => {
 
 /** Mount after `verifyToken`. */
 export const demoGuard: RequestHandler = (req, _res, next) => {
-  if (req.user?.isDemo && isDemoBlocked(req)) {
+  if (isDemoBlocked(req) && req.user?.isDemo) {
     next(AppError.demoReadOnly());
     return;
   }

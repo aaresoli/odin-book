@@ -24,7 +24,7 @@ import {
   recordPostView,
 } from "../../src/lib/views.js";
 import { consumeTicket, issueTicket } from "../../src/modules/realtime/tickets.js";
-import { createTestUser } from "../helpers.js";
+import { authHeader, createTestUser } from "../helpers.js";
 import { waitUntil } from "./sse.js";
 
 /**
@@ -67,6 +67,20 @@ describe.runIf(enabled)("with Redis", () => {
   });
 
   describe("view counting", () => {
+    it("records post reads only after validating the viewer's session", async () => {
+      const { post } = await createPost();
+      const viewer = await createTestUser();
+      const revoked = await createTestUser();
+      await prisma.user.update({ where: { id: revoked.id }, data: { tokenVersion: { increment: 1 } } });
+
+      const app = buildApp();
+      const url = `/api/post/${post.id}`;
+      expect((await request(app).get(url).set(authHeader(revoked.token))).status).toBe(401);
+      expect((await request(app).get(url).set(authHeader(viewer.token))).status).toBe(200);
+      await waitUntil(async () => (await redis().hGet(PENDING_VIEWS_KEY, post.id)) === "1");
+      expect(await redis().exists(`view:${post.id}:${revoked.id}`)).toBe(0);
+    });
+
     it("dedupes per viewer per hour and skips the author", async () => {
       const { author, post } = await createPost();
       const viewer = await createTestUser();
@@ -203,6 +217,31 @@ describe.runIf(enabled)("with Redis", () => {
       expect((await request(two).get("/")).status).toBe(200);
       expect((await request(one).get("/")).status).toBe(429);
       expect((await redis().keys("rl:shared-test:*")).length).toBe(1);
+    });
+
+    it("a deferred limiter stops a parallel burst at the limit and shares its count", async () => {
+      const makeApp = () => {
+        const app = express();
+        app.set("trust proxy", "loopback");
+        app.use(createRateLimiter({ name: "deferred-test", windowMs: 60_000, limit: 3, deferred: true }));
+        app.get("/", (_req, res) => {
+          res.json({ ok: true });
+        });
+        return app;
+      };
+      const hit = (app: express.Express) => request(app).get("/").set("X-Forwarded-For", "192.0.2.10");
+      const key = "rl:deferred-test:ip:192.0.2.10";
+      const one = makeApp();
+      const burst = await Promise.all(Array.from({ length: 10 }, () => hit(one)));
+      expect(burst.filter((res) => res.status === 200)).toHaveLength(3);
+      expect(burst.filter((res) => res.status === 429)).toHaveLength(7);
+      // Another instance learns the shared count once its first Redis increment resolves.
+      // The HTTP response on its own does not guarantee that has happened yet.
+      const two = makeApp();
+      await waitUntil(async () => (await redis().get(key)) === "10");
+      expect((await hit(two)).status).toBe(200);
+      await waitUntil(async () => (await redis().get(key)) === "11");
+      expect((await hit(two)).status).toBe(429);
     });
   });
 

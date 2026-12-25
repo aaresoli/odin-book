@@ -5,6 +5,7 @@
  * 40px avatar or a 600px feed image never downloads the multi-megabyte original. Other hosts
  * (Giphy, Unsplash seed images) are returned unchanged.
  */
+import { isEnUS, lazy } from "../../../shared/lib/locale";
 
 const CLOUDINARY_UPLOAD = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.*)$/;
 /** A transformation segment already present (e.g. `c_fill,w_200/`), as opposed to `v123/` or a folder. */
@@ -22,10 +23,13 @@ export const cloudinarySrcSet = (url: string, widths: number[]): string | undefi
   return widths.map((w) => `${cloudinaryUrl(url, w)} ${w}w`).join(", ");
 };
 
-const compactFormatter = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
+const compactFormatter = lazy(
+  () => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }),
+);
 
-/** "1.2K" style counts. */
-export const formatCount = (value: number): string => compactFormatter.format(value);
+/** "1.2K" style counts (en-US prints small integers as-is, without creating a formatter). */
+export const formatCount = (value: number): string =>
+  isEnUS && Number.isInteger(value) && Math.abs(value) < 1000 ? String(value) : compactFormatter().format(value);
 
 /** "1 like" / "3 likes". */
 export const pluralize = (count: number, singular: string, plural = `${singular}s`): string =>

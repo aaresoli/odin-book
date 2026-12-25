@@ -8,7 +8,7 @@ import { getReadyCommandClient } from "./redis.js";
  * Post view counting (K7, OPS-21, BE-25, SEC-21):
  * - `recordPostView` counts at most one view per viewer per post per hour (author excluded by
  *   the caller passing `authorId`). Pending counts live in the Redis hash `post:views:pending`.
- * - `flushPendingViews` runs every minute under a Redis lock (single runner): it atomically
+ * - `flushPendingViews` runs every few seconds under a Redis lock (single runner): it atomically
  *   RENAMEs the pending hash to a private key, applies it in one SQL UPDATE, then deletes it.
  *   On SQL failure the counts are merged back. Orphaned `flushing` keys from a crashed run are
  *   picked up by the next run.
@@ -45,7 +45,7 @@ export const recordPostView = async (
   }
 };
 
-/** Pending (not yet flushed) view counts, for adding to `viewCount` in responses. */
+/** Pending (not yet flushed) view counts. Reads don't merge these; the flush job runs every 5 s. */
 export const getPendingViewCounts = async (postIds: string[]): Promise<Map<string, number>> => {
   const counts = new Map<string, number>();
   if (postIds.length === 0) return counts;
@@ -101,7 +101,7 @@ const flushKey = async (key: string): Promise<number> => {
 
 /** Flushes pending views into Postgres. Returns the number of views applied (0 when skipped). */
 export const flushPendingViews = async (): Promise<number> => {
-  const outcome = await withRedisLock("views:flush", 55_000, async () => {
+  const outcome = await withRedisLock("views:flush", 30_000, async () => {
     const client = getReadyCommandClient();
     if (!client) return 0;
 

@@ -5,64 +5,26 @@
  * (and not counted as unread), as are notifications about soft-deleted posts. Clients render
  * the text from `type` + `actor` (D16); `content` is compatibility only.
  */
-import type { Prisma } from "@prisma/client";
+import { sql } from "../../db/sql.js";
+import { Prisma } from "@prisma/client";
 import type { Notification } from "../../../../shared/types.js";
 import prisma from "../../db/prisma.js";
-import {
-  CREATED_AT_ID_DESC,
-  createdAtIdKeysetWhere,
-  decodeDateIdCursor,
-  encodeDateIdCursor,
-  sliceWithCursor,
-} from "../../lib/pagination.js";
-import { userVisibilityWhere } from "../../lib/relationships.js";
-import { publicUserSummarySelect, toPublicUserSummary } from "../../lib/serializers/user.js";
+import { decodeDateIdCursor, encodeDateIdCursor, keysetSqlCondition, sliceWithCursor } from "../../lib/pagination.js";
+import { isoSql, limitSql, userSummaryJsonSql, visibleAuthorSql } from "../../lib/sql.js";
 
-/** Notifications the viewer may see. */
-export const visibleNotificationsWhere = (viewerId: string): Prisma.NotificationWhereInput => ({
-  userId: viewerId,
-  AND: [
-    {
-      OR: [
-        { relatedUserId: null },
-        {
-          actor: {
-            ...userVisibilityWhere(viewerId),
-            mutedByUsers: { none: { muterId: viewerId } },
-          },
-        },
-      ],
-    },
-    { OR: [{ postId: null }, { post: { deletedAt: null } }] },
-  ],
-});
+/** Notifications the viewer may see (alias `n`). */
+const visibleNotificationSql = (viewerId: string): Prisma.Sql => Prisma.sql`
+  n."userId" = ${viewerId}
+  AND (n."relatedUserId" IS NULL OR (${visibleAuthorSql(viewerId, Prisma.sql`n."relatedUserId"`)}))
+  AND (n."postId" IS NULL OR EXISTS (SELECT 1 FROM "Post" np WHERE np.id = n."postId" AND np."deletedAt" IS NULL))`;
 
-const notificationSelect = {
-  id: true,
-  type: true,
-  isRead: true,
-  createdAt: true,
-  content: true,
-  actor: { select: publicUserSummarySelect },
-  post: { select: { id: true, content: true, author: { select: { handler: true } } } },
-} satisfies Prisma.NotificationSelect;
+const unreadCountSql = (viewerId: string): Prisma.Sql =>
+  Prisma.sql`(SELECT count(*)::int FROM "Notification" n WHERE ${visibleNotificationSql(viewerId)} AND n."isRead" = false)`;
 
-type NotificationRow = Prisma.NotificationGetPayload<{ select: typeof notificationSelect }>;
-
-export const toNotification = (row: NotificationRow): Notification => ({
-  id: row.id,
-  type: row.type,
-  isRead: row.isRead,
-  createdAt: row.createdAt.toISOString(),
-  actor: row.actor ? toPublicUserSummary(row.actor) : null,
-  post: row.post ? { id: row.post.id, content: row.post.content, authorHandler: row.post.author.handler } : null,
-  content: row.content,
-});
-
-export const countUnread = (viewerId: string): Promise<number> =>
-  prisma.notification.count({
-    where: { AND: [visibleNotificationsWhere(viewerId), { isRead: false }] },
-  });
+export const countUnread = async (viewerId: string): Promise<number> => {
+  const [row] = await sql<{ count: number }>(Prisma.sql`SELECT ${unreadCountSql(viewerId)} AS count`);
+  return row?.count ?? 0;
+};
 
 export interface NotificationPage {
   notifications: Notification[];
@@ -72,24 +34,45 @@ export interface NotificationPage {
   allRead: boolean;
 }
 
+/** One statement: the page (with actor and post) and the unread count. */
 export async function listNotifications(
   viewerId: string,
   cursor: string | undefined,
   limit: number,
 ): Promise<NotificationPage> {
   const after = decodeDateIdCursor(cursor);
-  const [rows, unreadCount] = await Promise.all([
-    prisma.notification.findMany({
-      where: { AND: [visibleNotificationsWhere(viewerId), createdAtIdKeysetWhere(after)] },
-      orderBy: CREATED_AT_ID_DESC,
-      take: limit + 1,
-      select: notificationSelect,
-    }),
-    countUnread(viewerId),
-  ]);
-  const page = sliceWithCursor(rows, limit, (n) => encodeDateIdCursor({ date: n.createdAt, id: n.id }));
+  const [row] = await sql<{ unread: number; items: Array<Notification & { sortAt: string }> }>(Prisma.sql`
+    WITH page AS (
+      SELECT n.id, n.type, n."isRead", n."createdAt", n.content, n."relatedUserId", n."postId"
+      FROM "Notification" n
+      WHERE ${visibleNotificationSql(viewerId)}
+        AND ${keysetSqlCondition(Prisma.sql`n."createdAt"`, Prisma.sql`n.id`, after)}
+      ORDER BY n."createdAt" DESC, n.id DESC
+      LIMIT ${limitSql(limit + 1)}
+    )
+    SELECT ${unreadCountSql(viewerId)} AS unread,
+           COALESCE((
+             SELECT json_agg(json_build_object(
+                      'id', page.id,
+                      'type', page.type,
+                      'isRead', page."isRead",
+                      'createdAt', ${isoSql(Prisma.sql`page."createdAt"`)},
+                      'actor', CASE WHEN a.id IS NULL THEN NULL ELSE ${userSummaryJsonSql("a")} END,
+                      'post', CASE WHEN p.id IS NULL THEN NULL
+                                   ELSE json_build_object('id', p.id, 'content', p.content, 'authorHandler', pa.handler) END,
+                      'content', page.content,
+                      'sortAt', ${isoSql(Prisma.sql`page."createdAt"`)})
+                    ORDER BY page."createdAt" DESC, page.id DESC)
+             FROM page
+             LEFT JOIN "User" a ON a.id = page."relatedUserId"
+             LEFT JOIN "Post" p ON p.id = page."postId"
+             LEFT JOIN "User" pa ON pa.id = p."authorId"), '[]'::json) AS items`);
+  const unreadCount = row?.unread ?? 0;
+  const page = sliceWithCursor(row?.items ?? [], limit, (n) =>
+    encodeDateIdCursor({ date: new Date(n.sortAt), id: n.id }),
+  );
   return {
-    notifications: page.items.map(toNotification),
+    notifications: page.items.map(({ sortAt: _sortAt, ...notification }) => notification),
     nextCursor: page.nextCursor,
     unreadCount,
     allRead: unreadCount === 0,

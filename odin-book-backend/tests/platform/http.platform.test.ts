@@ -105,7 +105,7 @@ describe("health and disclosure", () => {
     expect(res.status).toBe(204);
     expect(res.headers["access-control-allow-origin"]).toBe("http://localhost:5173");
     expect(res.headers["access-control-allow-credentials"]).toBeUndefined();
-    expect(res.headers["access-control-max-age"]).toBe("600");
+    expect(res.headers["access-control-max-age"]).toBe("7200");
     expect(res.headers["access-control-allow-headers"]).toContain("Authorization");
 
     const other = await app().get("/health").set("Origin", "https://evil.example");

@@ -19,6 +19,8 @@ type Rule = {
   windowMs: number;
   limit: number;
   message: string;
+  /** Decide without waiting for Redis (see `RateLimiterOptions.deferred`). */
+  deferred?: boolean;
 };
 
 const ID = "[^/]+";
@@ -71,6 +73,8 @@ export const USER_RATE_LIMIT_RULES: Rule[] = [
     windowMs: MINUTE,
     limit: 60,
     message: "Too many searches. Slow down a little.",
+    // A cost guard (the search pool is the real bulkhead), and in-flight counting stops bursts.
+    deferred: true,
   },
   {
     name: "uploads-sign",
@@ -142,16 +146,19 @@ export const createRateLimiters = (enabled: boolean): RateLimiters => {
       key: "user",
       message: rule.message,
       enabled,
+      deferred: rule.deferred,
     }),
   }));
 
-  // Generic per-user cap on all writes (likes, reposts, bookmarks, edits, ...).
+  // Generic per-user cap on all writes (likes, reposts, bookmarks, edits, ...). Coarse, so
+  // deferred: it never adds a Redis round trip to a write (the specific rules above stay exact).
   const anyWrite = createRateLimiter({
     name: "user:writes",
     windowMs: 15 * MINUTE,
     limit: 600,
     key: "user",
     enabled,
+    deferred: true,
   });
 
   const userWrites: RequestHandler = (req, res, next) => {
@@ -174,7 +181,8 @@ export const createRateLimiters = (enabled: boolean): RateLimiters => {
   };
 
   return {
-    api: createRateLimiter({ name: "api", windowMs: 15 * MINUTE, limit: 1000, enabled }),
+    // Coarse per-IP guard on every request: deferred, so it never adds a Redis round trip.
+    api: createRateLimiter({ name: "api", windowMs: 15 * MINUTE, limit: 1000, enabled, deferred: true }),
     auth: createRateLimiter({
       name: "auth",
       windowMs: 15 * MINUTE,

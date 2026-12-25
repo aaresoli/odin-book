@@ -3,7 +3,10 @@ import { flushPendingViews } from "./views.js";
 
 type Job = { name: string; intervalMs: number; run: () => Promise<unknown> };
 
-const JOBS: Job[] = [{ name: "views:flush", intervalMs: 60_000, run: flushPendingViews }];
+/** Views reach `Post.viewCount` within this interval (reads don't merge pending Redis counts). */
+export const VIEW_FLUSH_INTERVAL_MS = 5_000;
+
+const JOBS: Job[] = [{ name: "views:flush", intervalMs: VIEW_FLUSH_INTERVAL_MS, run: flushPendingViews }];
 
 const timers = new Set<NodeJS.Timeout>();
 const running = new Map<string, Promise<unknown>>();

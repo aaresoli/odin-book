@@ -32,6 +32,7 @@ const [
   { startJobs, stopJobs },
   { closeAllRealtimeStreams },
   { resetLocalRealtimeState },
+  { closeSqlPools },
 ] = await Promise.all([
   import("./app.js"),
   import("./db/prisma.js"),
@@ -39,6 +40,7 @@ const [
   import("./lib/jobs.js"),
   import("./modules/realtime/streams.js"),
   import("./lib/realtime.js"),
+  import("./db/sql.js"),
 ]);
 
 initRedis();
@@ -76,7 +78,7 @@ const shutdown = async (signal: string, exitCode = 0) => {
   await serverClosed;
 
   resetLocalRealtimeState();
-  await Promise.allSettled([prisma.$disconnect(), disconnectRedis(), Sentry.close(2_000)]);
+  await Promise.allSettled([prisma.$disconnect(), closeSqlPools(), disconnectRedis(), Sentry.close(2_000)]);
   clearTimeout(hardExit);
   logger.info("Shutdown complete");
   process.exit(exitCode);

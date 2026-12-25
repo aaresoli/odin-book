@@ -1,0 +1,216 @@
+{
+  "label": "verified-same-origin",
+  "at": "2026-12-04T00:31:53.969Z",
+  "network": {
+    "offline": false,
+    "latency": 40,
+    "downloadThroughput": 1572864,
+    "uploadThroughput": 524288
+  },
+  "cpuRate": 4,
+  "sameOrigin": true,
+  "runs": 7,
+  "scenarios": [
+    {
+      "name": "home cold",
+      "readyMs": 273,
+      "fcp": 140,
+      "lcp": 324,
+      "tbt": 3,
+      "requests": 15,
+      "bytes": 154487,
+      "byKind": {
+        "document": {
+          "count": 1,
+          "bytes": 1535
+        },
+        "js": {
+          "count": 6,
+          "bytes": 118295
+        },
+        "css": {
+          "count": 1,
+          "bytes": 8560
+        },
+        "api": {
+          "count": 6,
+          "bytes": 6683
+        },
+        "font": {
+          "count": 1,
+          "bytes": 19414
+        }
+      }
+    },
+    {
+      "name": "home cold via /",
+      "readyMs": 309,
+      "fcp": 136,
+      "lcp": 348,
+      "tbt": 0,
+      "requests": 17,
+      "bytes": 156591,
+      "byKind": {
+        "document": {
+          "count": 1,
+          "bytes": 1535
+        },
+        "js": {
+          "count": 6,
+          "bytes": 118295
+        },
+        "css": {
+          "count": 1,
+          "bytes": 8560
+        },
+        "api": {
+          "count": 8,
+          "bytes": 8787
+        },
+        "font": {
+          "count": 1,
+          "bytes": 19414
+        }
+      }
+    },
+    {
+      "name": "home warm (repeat visit)",
+      "readyMs": 184,
+      "fcp": 72,
+      "lcp": 208,
+      "tbt": 0,
+      "requests": 14,
+      "bytes": 4276,
+      "byKind": {
+        "document": {
+          "count": 1,
+          "bytes": 1535
+        },
+        "api": {
+          "count": 5,
+          "bytes": 2741
+        },
+        "js": {
+          "count": 6,
+          "bytes": 0
+        },
+        "css": {
+          "count": 1,
+          "bytes": 0
+        },
+        "font": {
+          "count": 1,
+          "bytes": 0
+        }
+      }
+    },
+    {
+      "name": "post cold",
+      "readyMs": 297,
+      "fcp": 140,
+      "lcp": 352,
+      "tbt": 28,
+      "requests": 15,
+      "bytes": 154041,
+      "byKind": {
+        "document": {
+          "count": 1,
+          "bytes": 1535
+        },
+        "js": {
+          "count": 6,
+          "bytes": 118295
+        },
+        "css": {
+          "count": 1,
+          "bytes": 8560
+        },
+        "api": {
+          "count": 6,
+          "bytes": 6237
+        },
+        "font": {
+          "count": 1,
+          "bytes": 19414
+        }
+      }
+    },
+    {
+      "name": "profile cold",
+      "readyMs": 265,
+      "fcp": 140,
+      "lcp": 316,
+      "tbt": 0,
+      "requests": 18,
+      "bytes": 158684,
+      "byKind": {
+        "document": {
+          "count": 1,
+          "bytes": 1535
+        },
+        "js": {
+          "count": 6,
+          "bytes": 118295
+        },
+        "css": {
+          "count": 1,
+          "bytes": 8560
+        },
+        "api": {
+          "count": 9,
+          "bytes": 10880
+        },
+        "font": {
+          "count": 1,
+          "bytes": 19414
+        }
+      }
+    },
+    {
+      "name": "notifications cold",
+      "readyMs": 288,
+      "fcp": 144,
+      "lcp": 316,
+      "tbt": 0,
+      "requests": 18,
+      "bytes": 140126,
+      "byKind": {
+        "document": {
+          "count": 1,
+          "bytes": 1535
+        },
+        "js": {
+          "count": 6,
+          "bytes": 102382
+        },
+        "css": {
+          "count": 1,
+          "bytes": 8560
+        },
+        "api": {
+          "count": 9,
+          "bytes": 8235
+        },
+        "font": {
+          "count": 1,
+          "bytes": 19414
+        }
+      }
+    },
+    {
+      "name": "spa nav home→profile",
+      "readyMs": 69,
+      "fcp": null,
+      "lcp": null,
+      "tbt": 0,
+      "requests": 2,
+      "bytes": 6645,
+      "byKind": {
+        "api": {
+          "count": 2,
+          "bytes": 6645
+        }
+      }
+    }
+  ]
+}

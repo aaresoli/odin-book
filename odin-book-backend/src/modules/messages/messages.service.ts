@@ -7,22 +7,17 @@
  *   message. Reading a thread has no side effects; read receipts go through `markRead`.
  * - A block in either direction hides the conversation and forbids DMs/typing (D8).
  */
+import { sql } from "../../db/sql.js";
 import { Prisma } from "@prisma/client";
 import type { Message, PublicUserSummary } from "../../../../shared/types.js";
 import prisma from "../../db/prisma.js";
 import { AppError } from "../../lib/AppError.js";
 import { throttle } from "../../lib/locks.js";
-import {
-  decodeDateIdCursor,
-  encodeDateIdCursor,
-  keysetSqlCondition,
-  createdAtIdKeysetWhere,
-  CREATED_AT_ID_DESC,
-  sliceWithCursor,
-} from "../../lib/pagination.js";
+import { decodeDateIdCursor, encodeDateIdCursor, keysetSqlCondition, sliceWithCursor } from "../../lib/pagination.js";
 import { publishRealtimeEvent } from "../../lib/realtime.js";
 import { assertCanInteract, assertUserExists, isBlockedEitherWay, lockUserPairs } from "../../lib/relationships.js";
 import { publicUserSummarySelect, toPublicUserSummary } from "../../lib/serializers/user.js";
+import { isoSql, limitSql, notBlockedSql, userSummaryJsonSql } from "../../lib/sql.js";
 import { runWithRealtime } from "../notifications/notify.js";
 
 /** At most one `message:typing` event per (sender, recipient) per window. */
@@ -56,12 +51,15 @@ const assertNotSelf = (viewerId: string, otherId: string) => {
   if (viewerId === otherId) throw AppError.badRequest("You cannot message yourself");
 };
 
-/** SQL condition: no block between `viewerId` and the user id in `otherColumn`. */
-const notBlockedSql = (viewerId: string, otherColumn: Prisma.Sql) => Prisma.sql`NOT EXISTS (
-  SELECT 1 FROM "Block" b
-  WHERE (b."blockerId" = ${viewerId} AND b."blockedUserId" = ${otherColumn})
-     OR (b."blockerId" = ${otherColumn} AND b."blockedUserId" = ${viewerId})
-)`;
+/** JSON for a `Message` from a "Message" alias and its sender/recipient "User" aliases. */
+const messageJsonSql = (m: string, s: string, r: string, withSortKey = false): Prisma.Sql => {
+  const M = Prisma.raw(m);
+  return Prisma.sql`json_build_object(
+    'id', ${M}.id, 'content', ${M}.content, 'senderId', ${M}."senderId", 'recipientId', ${M}."recipientId",
+    'createdAt', ${isoSql(Prisma.sql`${M}."createdAt"`)}, 'isRead', ${M}."isRead",
+    'sender', ${userSummaryJsonSql(s)}, 'recipient', ${userSummaryJsonSql(r)}
+    ${withSortKey ? Prisma.sql`, 'sortAt', ${isoSql(Prisma.sql`${M}."createdAt"`)}` : Prisma.empty})`;
+};
 
 export interface Conversation {
   user: PublicUserSummary;
@@ -76,7 +74,13 @@ export async function listConversations(
 ): Promise<{ conversations: Conversation[]; nextCursor: string | null }> {
   const after = decodeDateIdCursor(cursor);
 
-  const rows = await prisma.$queryRaw<{ other: string; id: string; createdAt: Date; unread: number }[]>`
+  const rows = await sql<{
+    id: string;
+    createdAt: Date;
+    unread: number;
+    user: PublicUserSummary;
+    lastMessage: Message;
+  }>(Prisma.sql`
     WITH latest AS (
       SELECT DISTINCT ON (t.other) t.other, t."id", t."createdAt"
       FROM (
@@ -87,43 +91,43 @@ export async function listConversations(
       ) t
       WHERE t.other <> ${viewerId}
       ORDER BY t.other, t."createdAt" DESC, t."id" DESC
+    ),
+    page AS (
+      SELECT l.other, l."id", l."createdAt"
+      FROM latest l
+      WHERE ${keysetSqlCondition(Prisma.sql`l."createdAt"`, Prisma.sql`l."id"`, after)}
+        AND ${notBlockedSql(viewerId, Prisma.sql`l.other`)}
+      ORDER BY l."createdAt" DESC, l."id" DESC
+      LIMIT ${limitSql(limit + 1)}
     )
-    SELECT l.other, l."id", l."createdAt",
-      (
-        SELECT count(*)::int FROM "Message" u
-        WHERE u."recipientId" = ${viewerId} AND u."senderId" = l.other AND u."isRead" = false
-      ) AS unread
-    FROM latest l
-    WHERE ${keysetSqlCondition(Prisma.sql`l."createdAt"`, Prisma.sql`l."id"`, after)}
-      AND ${notBlockedSql(viewerId, Prisma.sql`l.other`)}
-    ORDER BY l."createdAt" DESC, l."id" DESC
-    LIMIT ${limit + 1}`;
+    SELECT page."id", page."createdAt",
+           (SELECT count(*)::int FROM "Message" u
+             WHERE u."recipientId" = ${viewerId} AND u."senderId" = page.other AND u."isRead" = false) AS unread,
+           ${userSummaryJsonSql("o")} AS "user",
+           ${messageJsonSql("m", "s", "r")} AS "lastMessage"
+    FROM page
+    JOIN "Message" m ON m.id = page."id"
+    JOIN "User" s ON s.id = m."senderId"
+    JOIN "User" r ON r.id = m."recipientId"
+    JOIN "User" o ON o.id = page.other
+    ORDER BY page."createdAt" DESC, page."id" DESC`);
 
   const page = sliceWithCursor(rows, limit, (r) => encodeDateIdCursor({ date: r.createdAt, id: r.id }));
-
-  const messages = await prisma.message.findMany({
-    where: { id: { in: page.items.map((r) => r.id) } },
-    select: messageSelect,
-  });
-  const byId = new Map(messages.map((m) => [m.id, m]));
-
-  const conversations = page.items.flatMap((r): Conversation[] => {
-    const message = byId.get(r.id);
-    if (!message) return [];
-    const user = message.senderId === viewerId ? message.recipient : message.sender;
-    return [{ user: toPublicUserSummary(user), lastMessage: toMessage(message), unreadCount: r.unread }];
-  });
-
+  const conversations = page.items.map((r): Conversation => ({
+    user: r.user,
+    lastMessage: r.lastMessage,
+    unreadCount: r.unread,
+  }));
   return { conversations, nextCursor: page.nextCursor };
 }
 
 /** Unread messages from users not in a block relationship with the viewer. */
 export async function countUnreadMessages(viewerId: string): Promise<number> {
-  const [row] = await prisma.$queryRaw<{ count: number }[]>`
+  const [row] = await sql<{ count: number }>(Prisma.sql`
     SELECT count(*)::int AS count
     FROM "Message" m
     WHERE m."recipientId" = ${viewerId} AND m."isRead" = false
-      AND ${notBlockedSql(viewerId, Prisma.sql`m."senderId"`)}`;
+      AND ${notBlockedSql(viewerId, Prisma.sql`m."senderId"`)}`);
   return row?.count ?? 0;
 }
 
@@ -138,28 +142,37 @@ export async function getThread(
   limit: number,
 ): Promise<{ messages: Message[]; nextCursor: string | null }> {
   assertNotSelf(viewerId, otherId);
-  await assertCanInteract(viewerId, otherId);
   const before = decodeDateIdCursor(cursor);
 
-  const rows = await prisma.message.findMany({
-    where: {
-      AND: [
-        {
-          OR: [
-            { senderId: viewerId, recipientId: otherId },
-            { senderId: otherId, recipientId: viewerId },
-          ],
-        },
-        createdAtIdKeysetWhere(before),
-      ],
-    },
-    orderBy: CREATED_AT_ID_DESC,
-    take: limit + 1,
-    select: messageSelect,
-  });
+  const [row] = await sql<{
+    found: boolean;
+    blocked: boolean;
+    messages: Array<Message & { sortAt: string }>;
+  }>(Prisma.sql`
+    WITH page AS (
+      SELECT m.* FROM "Message" m
+      WHERE ((m."senderId" = ${viewerId} AND m."recipientId" = ${otherId})
+          OR (m."senderId" = ${otherId} AND m."recipientId" = ${viewerId}))
+        AND ${keysetSqlCondition(Prisma.sql`m."createdAt"`, Prisma.sql`m.id`, before)}
+      ORDER BY m."createdAt" DESC, m.id DESC
+      LIMIT ${limitSql(limit + 1)}
+    )
+    SELECT EXISTS (SELECT 1 FROM "User" WHERE id = ${otherId}) AS found,
+           NOT ${notBlockedSql(viewerId, Prisma.sql`${otherId}`)} AS blocked,
+           COALESCE((
+             SELECT json_agg(${messageJsonSql("page", "s", "r", true)} ORDER BY page."createdAt" DESC, page.id DESC)
+             FROM page
+             JOIN "User" s ON s.id = page."senderId"
+             JOIN "User" r ON r.id = page."recipientId"), '[]'::json) AS messages`);
 
-  const page = sliceWithCursor(rows, limit, (m) => encodeDateIdCursor({ date: m.createdAt, id: m.id }));
-  return { messages: [...page.items].reverse().map(toMessage), nextCursor: page.nextCursor };
+  // Same outcomes as assertCanInteract: 404 unknown user, 403 block either way.
+  if (!row?.found) throw AppError.notFound("User not found");
+  if (row.blocked) throw AppError.forbidden("You can't interact with this account");
+  const page = sliceWithCursor(row.messages, limit, (m) => encodeDateIdCursor({ date: new Date(m.sortAt), id: m.id }));
+  return {
+    messages: page.items.reverse().map(({ sortAt: _sortAt, ...message }) => message),
+    nextCursor: page.nextCursor,
+  };
 }
 
 export async function sendMessage(senderId: string, recipientId: string, content: string): Promise<Message> {

@@ -13,6 +13,7 @@ import { createRateLimiters } from "./middleware/rateLimits.js";
 import { requestId } from "./middleware/requestId.js";
 import { createRequestLogger } from "./middleware/requestLogger.js";
 import { createApiRouter } from "./routes/index.js";
+import { READ_TUNNEL_PATH, readTunnel } from "./middleware/readTunnel.js";
 
 export type BuildAppOptions = {
   /** Override the RATE_LIMITS env switch (tests). */
@@ -51,16 +52,35 @@ export function buildApp(options: BuildAppOptions = {}): Express {
 
   app.use(requestId);
   app.use(createRequestLogger(options.logger ?? defaultLogger));
-  app.use(helmet({ crossOriginEmbedderPolicy: false }));
+  // JSON-only API: keep the headers that matter for non-document responses (nosniff, HSTS and a
+  // CSP that forbids rendering/framing a response); helmet's document-oriented defaults (COOP,
+  // CORP, Origin-Agent-Cluster, X-Frame-Options, Referrer-Policy, …) cost ~600 bytes per
+  // response and protect nothing here.
+  app.use(
+    helmet({
+      contentSecurityPolicy: { useDefaults: false, directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+      crossOriginEmbedderPolicy: false,
+      crossOriginOpenerPolicy: false,
+      crossOriginResourcePolicy: false,
+      originAgentCluster: false,
+      referrerPolicy: false,
+      xDnsPrefetchControl: false,
+      xDownloadOptions: false,
+      xFrameOptions: false,
+      xPermittedCrossDomainPolicies: false,
+      xXssProtection: false,
+    }),
+  );
   app.use(compression());
   app.use(
     cors({
       origin: env.clientOrigins.length === 1 ? env.clientOrigins[0] : env.clientOrigins,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-      allowedHeaders: ["Authorization", "Content-Type", "X-Request-Id"],
-      exposedHeaders: ["X-Request-Id", "Retry-After", "RateLimit", "RateLimit-Policy"],
+      allowedHeaders: ["Authorization", "Content-Type", "X-Request-Id", "If-None-Match"],
+      exposedHeaders: ["X-Request-Id", "Retry-After", "ETag"],
       credentials: false,
-      maxAge: 600,
+      // Preflight cache (per URL). Chrome caps this at 2 h, Firefox at 24 h.
+      maxAge: 7200,
     }),
   );
   app.use(express.json({ limit: "1mb" }));
@@ -84,6 +104,8 @@ export function buildApp(options: BuildAppOptions = {}): Express {
   const rateLimitsEnabled = options.rateLimits ?? env.rateLimitsEnabled;
   const limiters = createRateLimiters(rateLimitsEnabled);
 
+  // Rewrites `POST /api/read {path}` into `GET path` before anything below sees it.
+  app.post(READ_TUNNEL_PATH, readTunnel);
   app.use("/api", limiters.api);
   app.use("/api", createApiRouter(limiters));
 

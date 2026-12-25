@@ -1,4 +1,4 @@
-import type { Request, RequestHandler } from "express";
+import type { Request, RequestHandler, Response } from "express";
 import rateLimit, {
   ipKeyGenerator,
   MemoryStore,
@@ -32,6 +32,13 @@ export type RateLimiterOptions = {
   /** Don't count requests that end with status < 400 (e.g. failed-login limiter). */
   skipSuccessfulRequests?: boolean;
   enabled?: boolean;
+  /**
+   * Don't wait for the store: decide from the count the previous request for this key saw plus
+   * this process's increments still in flight, and update the (shared) store in the background.
+   * Removes a Redis round trip from every request. Exact within one process; across instances
+   * the slack at the boundary is the requests other instances have in flight.
+   */
+  deferred?: boolean;
 };
 
 const noop: RequestHandler = (_req, _res, next) => next();
@@ -110,8 +117,72 @@ const resolveKey = (key: RateLimitKey, req: Request): string => {
   return custom ? `k:${custom}` : ipKey(req);
 };
 
+const sendRateLimited = (req: Request, res: Response, message: string, retryAfterSeconds: number) => {
+  res.setHeader("Retry-After", String(Math.max(1, retryAfterSeconds)));
+  const requestId = getRequestId(req);
+  res.status(429).json({ message, code: "rate_limited", ...(requestId ? { requestId } : {}) });
+};
+
+/** Bound the number of recently seen keys without scanning the cache on each eviction. */
+const MAX_TRACKED_KEYS = 50_000;
+
+const createDeferredRateLimiter = (opts: RateLimiterOptions): RequestHandler => {
+  const keySource = opts.key ?? "ip";
+  const message = opts.message ?? "Too many requests, please try again later";
+  const store: Store = isRedisConfigured() ? new FallbackStore(`rl:${opts.name}:`) : new MemoryStore();
+  void store.init?.({ windowMs: opts.windowMs } as Options);
+  const seen = new Map<string, { hits: number; resetAt: number }>();
+
+  const remember = (key: string, info: IncrementResponse) => {
+    const resetAt = info.resetTime?.getTime() ?? Date.now() + opts.windowMs;
+    const prev = seen.get(key);
+    // Answers can arrive out of order: within a window the count only grows.
+    const hits = prev && prev.resetAt > Date.now() ? Math.max(prev.hits, info.totalHits) : info.totalHits;
+    seen.delete(key);
+    if (seen.size >= MAX_TRACKED_KEYS) seen.delete(seen.keys().next().value as string);
+    seen.set(key, { hits, resetAt });
+  };
+
+  // Increments this process has sent but not heard back from: a burst from one client is
+  // counted at once instead of passing while the store's answers are in flight.
+  const inFlight = new Map<string, number>();
+
+  return (req, res, next) => {
+    const key = resolveKey(keySource, req);
+    const now = Date.now();
+    const last = seen.get(key);
+    const pending = (inFlight.get(key) ?? 0) + 1;
+    inFlight.set(key, pending);
+    const settle = () => {
+      const left = (inFlight.get(key) ?? 1) - 1;
+      if (left > 0) inFlight.set(key, left);
+      else inFlight.delete(key);
+    };
+    void Promise.resolve(store.increment(key)).then(
+      (info) => {
+        remember(key, info);
+        settle();
+      },
+      (error: unknown) => {
+        settle();
+        logger.debug({ err: error }, "Deferred rate-limit increment failed");
+      },
+    );
+    // This request is at least hit `last.hits + pending` (the store's last answer plus every
+    // increment still in flight, this one included).
+    const known = last && last.resetAt > now ? last.hits : 0;
+    if (known + pending > opts.limit) {
+      const resetAt = last && last.resetAt > now ? last.resetAt : now + opts.windowMs;
+      sendRateLimited(req, res, message, Math.ceil((resetAt - now) / 1000));
+      return;
+    }
+    next();
+  };
+};
+
 export const createRateLimiter = (opts: RateLimiterOptions): RequestHandler => {
   if (opts.enabled === false) return noop;
+  if (opts.deferred) return createDeferredRateLimiter(opts);
 
   const keySource = opts.key ?? "ip";
   const message = opts.message ?? "Too many requests, please try again later";
@@ -119,7 +190,9 @@ export const createRateLimiter = (opts: RateLimiterOptions): RequestHandler => {
   return rateLimit({
     windowMs: opts.windowMs,
     limit: opts.limit,
-    standardHeaders: "draft-7",
+    // Only `Retry-After` on 429s (set below): the SPA reads nothing else, and the draft
+    // `RateLimit*` headers cost ~70 bytes on every response.
+    standardHeaders: false,
     legacyHeaders: false,
     passOnStoreError: true,
     skipSuccessfulRequests: opts.skipSuccessfulRequests ?? false,
@@ -130,11 +203,9 @@ export const createRateLimiter = (opts: RateLimiterOptions): RequestHandler => {
     handler: (req, res, _next, options) => {
       const info = (req as Request & { rateLimit?: { resetTime?: Date } }).rateLimit;
       const retryAfter = info?.resetTime
-        ? Math.max(1, Math.ceil((info.resetTime.getTime() - Date.now()) / 1000))
+        ? Math.ceil((info.resetTime.getTime() - Date.now()) / 1000)
         : Math.ceil(options.windowMs / 1000);
-      res.setHeader("Retry-After", String(retryAfter));
-      const requestId = getRequestId(req);
-      res.status(429).json({ message, code: "rate_limited", ...(requestId ? { requestId } : {}) });
+      sendRateLimited(req, res, message, retryAfter);
     },
   });
 };
