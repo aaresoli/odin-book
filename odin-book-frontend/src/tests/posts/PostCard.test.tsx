@@ -81,10 +81,14 @@ describe("PostCard", () => {
     const user = userEvent.setup();
     const post = makePost();
     let calls = 0;
+    let respond = () => {};
+    const pending = new Promise<void>((resolve) => {
+      respond = resolve;
+    });
     server.use(
       http.put(apiPath("/api/post/:id/like"), async () => {
         calls += 1;
-        await delay(30);
+        await pending;
         return HttpResponse.json<LikeStateResponse>({ liked: true, likeCount: 7 });
       }),
     );
@@ -100,6 +104,7 @@ describe("PostCard", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: /^like/i })).toHaveAttribute("aria-pressed", "true"));
     // double activation while pending is ignored
     await user.keyboard("{Enter}");
+    respond();
     await waitFor(() => expect(screen.getByRole("button", { name: "Like, 7 likes" })).toBeInTheDocument());
     expect(calls).toBe(1);
     expect(location()).toBe("/");
