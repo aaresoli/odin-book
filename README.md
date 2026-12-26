@@ -45,7 +45,7 @@ flowchart LR
   API -- "sign / destroy" --> CDN
 ```
 
-- **API** (`odin-book-backend`): Express 4 + TypeScript in modules (auth, posts, users, profile, notifications, messages, uploads, realtime). Prisma 5 on Postgres, Redis for pub/sub and shared state, pino logs with request ids, optional Sentry.
+- **API** (`odin-book-backend`): Express 5 + TypeScript in modules (auth, posts, users, profile, notifications, messages, uploads, realtime). Prisma 5 on Postgres, Redis for pub/sub and shared state, pino logs with request ids, optional Sentry.
 - **SPA** (`odin-book-frontend`): React 18 + Vite, shipped on Preact (`preact/compat`) in production builds. TanStack Query (one cache, optimistic updates with rollback), React Router 7, Tailwind with design tokens, Radix primitives, Sonner, optional Sentry.
 - **Contracts** (`shared/`): zod 4 request schemas and response types that both apps import.
 - **Data model**: post, follower and following counters and hashtags maintained by Postgres triggers, soft-deleted posts, `citext` emails and handles, and keyset cursors everywhere.
@@ -58,7 +58,7 @@ Details: [API reference](docs/api.md) · [architecture decisions](docs/decisions
 | Layer    | Tools                                                                                                                                                           |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Frontend | React 18 (Preact compat in production), TypeScript, Vite 8, TanStack Query 5, React Router 7, Tailwind CSS 3, Radix UI, emoji-mart, Sonner, Inter (self-hosted) |
-| Backend  | Node 22, Express 4, TypeScript, Prisma 5, PostgreSQL 16, Redis 7, zod 4, pino, bcrypt, Cloudinary, Sentry                                                       |
+| Backend  | Node 22, Express 5, TypeScript, Prisma 5, PostgreSQL 16, Redis 7, zod 4, pino, bcrypt, Cloudinary, Sentry                                                       |
 | Testing  | Vitest + Supertest (API, against a real Postgres), Vitest + Testing Library + MSW (SPA), Playwright (e2e on production builds)                                  |
 | Delivery | GitHub Actions, Docker (multi-stage, non-root), Fly.io (API), Vercel or nginx (SPA), Dependabot                                                                 |
 
