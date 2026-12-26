@@ -32,6 +32,9 @@ updates:
       vite:
         patterns: [vite, "@vitejs/*"]
     ignore:
+      # Vitest up to 5.1.2 cannot read this version's Blobs (vitest-dev/vitest#12288).
+      - dependency-name: jsdom
+        versions: ["31.3.0"]
       # eslint-plugin-react and eslint-plugin-jsx-a11y do not support ESLint 10 yet.
       - dependency-name: eslint
         update-types: ["version-update:semver-major"]
