@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import type { Media } from "@shared/types";
 
 export interface MediaLightboxProps {
@@ -16,10 +16,7 @@ const MediaLightboxDialog = lazy(() => import("./MediaLightboxDialog"));
  */
 export const MediaLightbox = (props: MediaLightboxProps) => {
   const [requested, setRequested] = useState(props.open);
-
-  useEffect(() => {
-    if (props.open) setRequested(true);
-  }, [props.open]);
+  if (props.open && !requested) setRequested(true);
 
   if (!requested || props.media.length === 0) return null;
 

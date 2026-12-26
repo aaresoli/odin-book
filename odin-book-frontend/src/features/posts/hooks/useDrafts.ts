@@ -57,10 +57,14 @@ export const useDrafts = () => {
   const { user } = useAuth();
   const userId = user?.id ?? "";
   const [drafts, setDrafts] = useState<Draft[]>(() => (userId ? readDrafts(userId) : []));
+  const [loadedFor, setLoadedFor] = useState(userId);
+  if (loadedFor !== userId) {
+    setLoadedFor(userId);
+    setDrafts(userId ? readDrafts(userId) : []);
+  }
 
   useEffect(() => {
     if (!userId) return undefined;
-    setDrafts(readDrafts(userId));
     const onStorage = (event: StorageEvent) => {
       if (event.key === keyFor(userId)) setDrafts(readDrafts(userId));
     };

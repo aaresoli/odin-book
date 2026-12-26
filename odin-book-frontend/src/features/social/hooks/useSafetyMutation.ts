@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useSessionMutation } from "../../../shared/api/useSessionMutation";
 import { toast } from "@/shared/lib/toast";
@@ -73,7 +73,10 @@ export const useMuteMutation = () => {
       });
     },
   });
-  mutateRef.current = mutation.mutate;
+  const { mutate } = mutation;
+  useLayoutEffect(() => {
+    mutateRef.current = mutate;
+  }, [mutate]);
   return mutation;
 };
 

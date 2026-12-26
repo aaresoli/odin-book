@@ -33,12 +33,10 @@ export default function SignUp() {
     handler: "",
   });
   const [errors, setErrors] = useState<FormErrors>({});
-  const refs = {
-    handler: useRef<HTMLInputElement>(null),
-    username: useRef<HTMLInputElement>(null),
-    email: useRef<HTMLInputElement>(null),
-    password: useRef<HTMLInputElement>(null),
-  };
+  const handlerRef = useRef<HTMLInputElement>(null);
+  const usernameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
   const [submitting, setSubmitting] = useState(false);
   const { register } = useAuth();
   const loading = submitting;
@@ -56,8 +54,9 @@ export default function SignUp() {
   };
 
   const focusFirstInvalid = (next: FormErrors) => {
+    const inputs = { handler: handlerRef, username: usernameRef, email: emailRef, password: passwordRef };
     const firstInvalid = FIELD_ORDER.find((field) => next[field]);
-    if (firstInvalid) refs[firstInvalid].current?.focus();
+    if (firstInvalid) inputs[firstInvalid].current?.focus();
   };
 
   /** Validates with the shared `registerSchema` (same rules as the API, incl. reserved handles). */
@@ -147,7 +146,7 @@ export default function SignUp() {
                 @
               </span>
               <input
-                ref={refs.handler}
+                ref={handlerRef}
                 id="handler"
                 name="handler"
                 value={formData.handler}
@@ -167,7 +166,7 @@ export default function SignUp() {
               Display name
             </label>
             <input
-              ref={refs.username}
+              ref={usernameRef}
               id="username"
               name="username"
               value={formData.username}
@@ -186,7 +185,7 @@ export default function SignUp() {
             Email
           </label>
           <input
-            ref={refs.email}
+            ref={emailRef}
             id="email"
             name="email"
             type="email"
@@ -206,7 +205,7 @@ export default function SignUp() {
             Password
           </label>
           <PasswordInput
-            ref={refs.password}
+            ref={passwordRef}
             id="password"
             name="password"
             value={formData.password}

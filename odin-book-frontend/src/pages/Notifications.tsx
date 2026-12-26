@@ -55,10 +55,8 @@ export default function Notifications() {
   const notifications = useMemo(() => query.data?.pages.flatMap((page) => page.notifications) ?? [], [query.data]);
   const unreadCount = query.data?.pages[0]?.unreadCount ?? 0;
 
-  useEffect(() => {
-    const unread = notifications.filter((n) => !n.isRead && !fresh.has(n.id));
-    if (unread.length) setFresh((prev) => new Set([...prev, ...unread.map((n) => n.id)]));
-  }, [notifications, fresh]);
+  const newlyUnread = notifications.filter((n) => !n.isRead && !fresh.has(n.id));
+  if (newlyUnread.length) setFresh(new Set([...fresh, ...newlyUnread.map((n) => n.id)]));
 
   // Viewing the page reads everything — also notifications that arrive while it's open.
   // One attempt per distinct state, so a failing request doesn't loop.

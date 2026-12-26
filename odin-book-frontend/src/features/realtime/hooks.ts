@@ -1,6 +1,7 @@
 import { useContext, useEffect, useMemo, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { PresenceResponse, RealtimeEventName } from "@shared/types";
+import { useLatest } from "../../hooks/useLatest";
 import { apiFetch } from "../../shared/api/authenticatedFetch";
 import { queryKeys } from "../../shared/api/queryKeys";
 import { RealtimeContext } from "./RealtimeContext";
@@ -19,15 +20,14 @@ export const useRealtimeEvent = <E extends RealtimeEventName>(
   handler: RealtimeHandler<E> | undefined,
 ): void => {
   const context = useContext(RealtimeContext);
-  const handlerRef = useRef(handler);
-  handlerRef.current = handler;
+  const handlerRef = useLatest(handler);
   const subscribe = context?.subscribe;
   const enabled = Boolean(handler);
 
   useEffect(() => {
     if (!subscribe || !enabled) return undefined;
     return subscribe(event, (payload) => handlerRef.current?.(payload));
-  }, [subscribe, event, enabled]);
+  }, [subscribe, event, enabled, handlerRef]);
 };
 
 /** Connection state: `idle | connecting | open | reconnecting`. */

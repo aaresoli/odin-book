@@ -118,6 +118,7 @@ export const AccountDrawer = ({
         <AccountAvatar user={user} size={avatarSize} />
       </button>
       {View && (
+        // eslint-disable-next-line react-hooks/static-components -- `View` is one stable component, read from a module store
         <View open={open} onOpenChange={setOpen} returnFocusRef={triggerRef} onOpenShortcuts={onOpenShortcuts} />
       )}
     </>

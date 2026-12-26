@@ -19,20 +19,20 @@ import { getErrorMessage, getFieldErrors, isApiError } from "../shared/api/ApiEr
 type FieldName = "username" | "about" | "avatar" | "banner";
 type Errors = Partial<Record<FieldName | "general", string>>;
 
-/** Object URL for a picked file, revoked when it changes or unmounts. */
-const usePreview = (change: ProfileImageChange, current: string | null): string | null => {
-  const [url, setUrl] = useState<string | null>(null);
+/** A pending image change and what to show for it. A picked file's object URL is revoked when replaced or unmounted. */
+const useImageChange = (current: string | null) => {
+  const [change, setChange] = useState<ProfileImageChange>(undefined);
+  const [fileUrl, setFileUrl] = useState<string | null>(null);
   useEffect(() => {
-    if (!(change instanceof File)) {
-      setUrl(null);
-      return undefined;
-    }
-    const next = URL.createObjectURL(change);
-    setUrl(next);
-    return () => URL.revokeObjectURL(next);
-  }, [change]);
-  if (change === null) return null;
-  return change instanceof File ? url : current;
+    if (!fileUrl) return undefined;
+    return () => URL.revokeObjectURL(fileUrl);
+  }, [fileUrl]);
+
+  const update = (next: ProfileImageChange) => {
+    setChange(next);
+    setFileUrl(next instanceof File ? URL.createObjectURL(next) : null);
+  };
+  return { change, update, preview: change === null ? null : (fileUrl ?? current) };
 };
 
 interface ImagePickerButtonsProps {
@@ -106,15 +106,13 @@ const EditProfileDialog = ({ user, open, onOpenChange }: EditProfileFormProps & 
   const formId = useId();
   const [username, setUsername] = useState(user.username);
   const [about, setAbout] = useState(user.about ?? "");
-  const [avatar, setAvatar] = useState<ProfileImageChange>(undefined);
-  const [banner, setBanner] = useState<ProfileImageChange>(undefined);
+  const { change: avatar, update: setAvatar, preview: avatarPreview } = useImageChange(user.avatar);
+  const { change: banner, update: setBanner, preview: bannerPreview } = useImageChange(user.banner);
   const [errors, setErrors] = useState<Errors>({});
   const [stage, setStage] = useState<"uploading" | "saving" | null>(null);
   const [uploadsDisabled, setUploadsDisabled] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const mutation = useEditUserProfile();
-  const avatarPreview = usePreview(avatar, user.avatar);
-  const bannerPreview = usePreview(banner, user.banner);
 
   const isDemo = user.isDemo;
   const busy = mutation.isPending;

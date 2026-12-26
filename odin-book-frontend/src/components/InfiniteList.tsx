@@ -1,5 +1,6 @@
-import { Fragment, startTransition, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { NavigationType, useNavigationType } from "react-router-dom";
+import { useLatest } from "../hooks/useLatest";
 import Spinner from "./Spinner";
 
 interface InfiniteListProps<T> {
@@ -68,13 +69,12 @@ export default function InfiniteList<T>({
 
   const sentinelRef = useRef<HTMLDivElement>(null);
   const nearEnd = useRef(false);
-  const latest = useRef({ hasNextPage, isFetchingNextPage, fetchNextPage });
-  latest.current = { hasNextPage, isFetchingNextPage, fetchNextPage };
+  const latestRef = useLatest({ hasNextPage, isFetchingNextPage, fetchNextPage });
 
-  const loadMoreIfNeeded = () => {
-    const { hasNextPage: more, isFetchingNextPage: busy, fetchNextPage: load } = latest.current;
+  const loadMoreIfNeeded = useCallback(() => {
+    const { hasNextPage: more, isFetchingNextPage: busy, fetchNextPage: load } = latestRef.current;
     if (nearEnd.current && more && !busy) load();
-  };
+  }, [latestRef]);
 
   const hasItems = items.length > 0;
   // Observed only once every row is rendered (a partial list would look like its own end).
@@ -91,10 +91,10 @@ export default function InfiniteList<T>({
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [hasItems, allRows]);
+  }, [hasItems, allRows, loadMoreIfNeeded]);
 
   // A page that did not fill the screen leaves the end in range: no new intersection fires.
-  useEffect(loadMoreIfNeeded, [items.length, isFetchingNextPage, hasNextPage]);
+  useEffect(loadMoreIfNeeded, [loadMoreIfNeeded, items.length, isFetchingNextPage, hasNextPage]);
 
   if (!hasItems && !isFetchingNextPage) {
     if (!emptyText) return null;
