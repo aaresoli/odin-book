@@ -69,6 +69,13 @@ describe("register / login contract", () => {
     expect(tooLong.status).toBe(400);
   });
 
+  it("names the missing fields when the request has no body", async () => {
+    const res = await app().post("/api/auth/login");
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe("validation_error");
+    expect(Object.keys(res.body.details.fieldErrors).sort()).toEqual(["email", "password"]);
+  });
+
   it("returns the same 401 for an unknown email and a wrong password, in comparable time", async () => {
     await register();
 

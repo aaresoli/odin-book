@@ -46,7 +46,9 @@ const [
 initRedis();
 
 const app = buildApp();
-const server: Server = app.listen(env.PORT, () => {
+const server: Server = app.listen(env.PORT, (error) => {
+  // Express 5 reports listen failures (e.g. EADDRINUSE) here; rethrow so the process exits.
+  if (error) throw error;
   logger.info({ port: env.PORT, env: env.NODE_ENV }, "Server listening");
 });
 // Keep-alive longer than typical proxy idle timeouts (Fly: 60 s) to avoid 502 races.

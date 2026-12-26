@@ -42,6 +42,7 @@ export const Modal = (props: ModalProps) => {
   // focus): never-opened dialogs, such as each post's confirm dialog, stay empty.
   const [opened, setOpened] = useState(props.open);
   if (props.open && !opened) setOpened(true);
+  // eslint-disable-next-line react-hooks/static-components -- `View` is one stable component, read from a module store
   return View && opened ? <View {...props} /> : null;
 };
 

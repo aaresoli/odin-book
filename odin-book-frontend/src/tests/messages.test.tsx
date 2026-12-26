@@ -68,6 +68,29 @@ describe("MessageThread", () => {
     expect(screen.getByText(/This is the start of your conversation/)).toBeInTheDocument();
   });
 
+  it("shows one separator per day", async () => {
+    serveThread({
+      "": {
+        messages: [
+          makeMessage({ id: "m1", content: "monday", createdAt: "2026-03-02T12:00:00.000Z" }),
+          mine("m2", "monday again", { createdAt: "2026-03-02T12:05:00.000Z" }),
+          mine("m3", "tuesday", { createdAt: "2026-03-03T12:00:00.000Z" }),
+        ],
+        nextCursor: null,
+      },
+    });
+    renderThread();
+    await within(await screen.findByRole("log")).findByText("tuesday");
+    const rows = within(log()).getAllByText(/^(monday|monday again|tuesday)$/);
+    const separators = within(log()).getAllByRole("separator");
+    expect(separators).toHaveLength(2);
+    const follows = (a: Element, b: Element) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(separators[0], rows[0])).toBe(true);
+    expect(follows(rows[1], separators[1])).toBe(true);
+    expect(follows(separators[1], rows[2])).toBe(true);
+  });
+
   it("merges complete live messages into a paginated thread without reloading its pages", async () => {
     let finishOlderPage = () => {};
     const olderPageGate = new Promise<void>((resolve) => {

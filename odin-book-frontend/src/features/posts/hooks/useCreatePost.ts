@@ -8,6 +8,7 @@ import { ApiError } from "../../../shared/api/ApiError";
 import { queryKeys } from "../../../shared/api/queryKeys";
 import { uploadFile, type UploadedAsset } from "../../../shared/api/uploadsApi";
 import { prependToList, toFeedItem, updatePostEverywhere } from "../../../shared/lib/postCache";
+import { useLatest } from "../../../hooks/useLatest";
 import useAuth from "../../auth/context/useAuth";
 
 export interface ComposerMediaInput {
@@ -58,8 +59,7 @@ export const useCreatePost = ({ onProgress }: Options = {}) => {
   const { user } = useAuth();
   const abortRef = useRef<AbortController | null>(null);
   const uploadedRef = useRef(new Map<string, UploadedAsset>());
-  const progressRef = useRef(onProgress);
-  progressRef.current = onProgress;
+  const progressRef = useLatest(onProgress);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 

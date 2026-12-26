@@ -10,7 +10,7 @@ import logger from "./logger.js";
  *   per call when Redis is down. Nothing in the request path may throw because Redis is down.
  */
 
-export type RedisClient = ReturnType<typeof createClient>;
+export type RedisClient = ReturnType<typeof makeClient>;
 
 type RedisState = {
   url: string;
@@ -40,7 +40,7 @@ export const reconnectDelay = (retries: number): number => {
   return base + Math.floor(Math.random() * 250);
 };
 
-const makeClient = (url: string, role: string): RedisClient => {
+const makeClient = (url: string, role: string) => {
   const client = createClient({
     url,
     disableOfflineQueue: true,

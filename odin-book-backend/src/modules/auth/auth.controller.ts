@@ -58,7 +58,8 @@ export const toAuthUser = (user: Pick<AuthUserPayload, keyof AuthUserResponse>):
 });
 
 const parse = <S extends z.ZodType>(schema: S, input: unknown): z.infer<S> => {
-  const result = schema.safeParse(input);
+  // Express 5 leaves `req.body` undefined when a request has no body.
+  const result = schema.safeParse(input ?? {});
   if (!result.success) {
     throw AppError.validation(result.error.issues[0]?.message || "Invalid input", result.error.flatten());
   }

@@ -224,11 +224,8 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
   const remaining = MAX_MESSAGE_LENGTH - draft.trim().length;
 
   // Day separators across server and pending messages.
-  let previousDay = "";
-  const separator = (createdAt: string) => {
-    const key = dayKey(createdAt);
-    if (key === previousDay) return null;
-    previousDay = key;
+  const separator = (createdAt: string, previous: { createdAt: string } | undefined) => {
+    if (previous && dayKey(previous.createdAt) === dayKey(createdAt)) return null;
     return (
       <div role="separator" aria-label={dayLabel(createdAt)} className="flex justify-center py-3">
         <span aria-hidden="true" className="rounded-full bg-surface px-3 py-1 text-xs font-medium text-muted">
@@ -320,7 +317,7 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
                   (pending[0] && me ? { senderId: me.id, createdAt: pending[0].createdAt } : undefined);
                 return (
                   <Fragment key={message.id}>
-                    {separator(message.createdAt)}
+                    {separator(message.createdAt, messages[index - 1])}
                     <Bubble
                       outgoing={outgoing}
                       content={message.content}
@@ -337,9 +334,9 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
                   </Fragment>
                 );
               })}
-              {pending.map((p) => (
+              {pending.map((p, index) => (
                 <Fragment key={p.clientId}>
-                  {separator(p.createdAt)}
+                  {separator(p.createdAt, pending[index - 1] ?? messages.at(-1))}
                   <Bubble
                     outgoing
                     pending={p}

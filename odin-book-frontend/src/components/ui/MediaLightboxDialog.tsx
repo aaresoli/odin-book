@@ -8,10 +8,13 @@ const controlClass =
 
 const MediaLightboxDialog = ({ open, onOpenChange, media, initialIndex = 0 }: MediaLightboxProps) => {
   const [index, setIndex] = useState(initialIndex);
-
-  useEffect(() => {
-    if (open) setIndex(initialIndex);
-  }, [initialIndex, open]);
+  // The item this opening started from (null while closed): each opening starts at `initialIndex`.
+  const [openedAt, setOpenedAt] = useState<number | null>(null);
+  const startAt = open ? initialIndex : null;
+  if (openedAt !== startAt) {
+    setOpenedAt(startAt);
+    if (startAt !== null) setIndex(startAt);
+  }
 
   const goPrev = useCallback(() => {
     setIndex((current) => (current === 0 ? media.length - 1 : current - 1));

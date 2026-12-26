@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { useNavigate } from "react-router-dom";
 import { useComposer } from "../features/posts/context/ComposerContext";
 import useAuth from "../features/auth/context/useAuth";
+import { useLatest } from "./useLatest";
 
 /* ------------------------------------------------------------------------ */
 /* Preference: single-key shortcuts can be switched off (WCAG 2.1.4).        */
@@ -97,8 +98,7 @@ const useKeyboardShortcuts = (): KeyboardShortcutsState => {
   // (which used to cancel the reset timer and leave "g" armed forever).
   const prefixRef = useRef<string | null>(null);
   const timerRef = useRef<number | undefined>(undefined);
-  const handlerRef = useRef(user?.handler);
-  handlerRef.current = user?.handler;
+  const handlerRef = useLatest(user?.handler);
 
   const openHelp = useCallback(() => setHelpOpen(true), []);
   const closeHelp = useCallback(() => setHelpOpen(false), []);
@@ -167,7 +167,7 @@ const useKeyboardShortcuts = (): KeyboardShortcutsState => {
       window.removeEventListener("keydown", onKeydown);
       clearPrefix();
     };
-  }, [enabled, navigate, open]);
+  }, [enabled, navigate, open, handlerRef]);
 
   return { helpOpen, openHelp, closeHelp, setHelpOpen, enabled };
 };

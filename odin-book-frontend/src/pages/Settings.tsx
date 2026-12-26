@@ -47,10 +47,18 @@ const ChangePasswordSection = ({ disabled }: { disabled: boolean }) => {
     confirmPassword: "",
   });
   const [errors, setErrors] = useState<PasswordErrors>({});
-  const refs = {
-    currentPassword: useRef<HTMLInputElement>(null),
-    newPassword: useRef<HTMLInputElement>(null),
-    confirmPassword: useRef<HTMLInputElement>(null),
+  const currentPasswordRef = useRef<HTMLInputElement>(null);
+  const newPasswordRef = useRef<HTMLInputElement>(null);
+  const confirmPasswordRef = useRef<HTMLInputElement>(null);
+
+  const focusFirstInvalid = (next: PasswordErrors) => {
+    const inputs = {
+      currentPassword: currentPasswordRef,
+      newPassword: newPasswordRef,
+      confirmPassword: confirmPasswordRef,
+    };
+    const first = FIELD_ORDER.find((field) => next[field]);
+    if (first) inputs[first].current?.focus();
   };
 
   const mutation = useSessionMutation({
@@ -66,8 +74,7 @@ const ChangePasswordSection = ({ disabled }: { disabled: boolean }) => {
       if (isApiError(error) && error.code === "invalid_password") next.currentPassword = error.message;
       if (!FIELD_ORDER.some((field) => next[field])) next.general = getErrorMessage(error);
       setErrors(next);
-      const first = FIELD_ORDER.find((field) => next[field]);
-      if (first) refs[first].current?.focus();
+      focusFirstInvalid(next);
     },
   });
 
@@ -92,8 +99,7 @@ const ChangePasswordSection = ({ disabled }: { disabled: boolean }) => {
     if (values.confirmPassword !== values.newPassword) next.confirmPassword = "Passwords don't match.";
     if (Object.keys(next).length > 0 || !parsed.success) {
       setErrors(next);
-      const first = FIELD_ORDER.find((field) => next[field]);
-      if (first) refs[first].current?.focus();
+      focusFirstInvalid(next);
       return;
     }
     mutation.mutate(parsed.data);
@@ -128,7 +134,7 @@ const ChangePasswordSection = ({ disabled }: { disabled: boolean }) => {
               Current password
             </label>
             <PasswordInput
-              ref={refs.currentPassword}
+              ref={currentPasswordRef}
               id="currentPassword"
               name="currentPassword"
               autoComplete="current-password"
@@ -143,7 +149,7 @@ const ChangePasswordSection = ({ disabled }: { disabled: boolean }) => {
               New password
             </label>
             <PasswordInput
-              ref={refs.newPassword}
+              ref={newPasswordRef}
               id="newPassword"
               name="newPassword"
               autoComplete="new-password"
@@ -161,7 +167,7 @@ const ChangePasswordSection = ({ disabled }: { disabled: boolean }) => {
               Confirm new password
             </label>
             <PasswordInput
-              ref={refs.confirmPassword}
+              ref={confirmPasswordRef}
               id="confirmPassword"
               name="confirmPassword"
               autoComplete="new-password"

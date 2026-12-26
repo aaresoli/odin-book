@@ -31,14 +31,11 @@ export const readTunnel: RequestHandler = (req, _res, next) => {
     return;
   }
 
-  const queryAt = path.indexOf("?");
-  const parseQuery = req.app.get("query parser fn") as (query: string) => Record<string, unknown>;
+  // `req.query` needs no rewrite: Express 5 parses it from `req.url` on each access.
   req.method = "GET";
   req.url = path;
   req.originalUrl = path;
   req.body = undefined;
-  // Express parsed the (empty) query of the POST already; parse the tunnelled one.
-  (req as { query: unknown }).query = parseQuery(queryAt === -1 ? "" : path.slice(queryAt + 1));
   delete req.headers["content-type"];
   delete req.headers["content-length"];
   next();
