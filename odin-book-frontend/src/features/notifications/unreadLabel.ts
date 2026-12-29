@@ -6,4 +6,4 @@ export const formatUnread = (count: number): string => (count > 99 ? "99+" : Str
  * name reads correctly even when the suffix lives in a separate sr-only element (browsers pad
  * absolutely positioned elements with spaces when computing accessible names).
  */
-export const unreadLabel = (count: number): string => (count > 0 ? ` (${count} unread)` : "");
+export const unreadLabel = (count: number): string => (count > 0 ? ` (${formatUnread(count)} unread)` : "");

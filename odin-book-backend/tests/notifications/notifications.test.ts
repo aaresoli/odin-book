@@ -102,6 +102,38 @@ describe("GET /api/user/notifications", () => {
 });
 
 describe("unread count and read-all", () => {
+  it("stops counting at 100, skipping hidden notifications first", async () => {
+    const [me, actor, muted] = await Promise.all([createTestUser(), createTestUser(), createTestUser()]);
+    await prisma.mute.create({ data: { muterId: me.id, mutedUserId: muted.id } });
+    const add = async (relatedUserId: string, count: number) => {
+      const posts = await prisma.post.createManyAndReturn({
+        data: Array.from({ length: count }, () => ({ authorId: relatedUserId, content: "@me" })),
+        select: { id: true },
+      });
+      await prisma.notification.createMany({
+        data: posts.map(({ id }) => ({
+          userId: me.id,
+          relatedUserId,
+          postId: id,
+          type: "MENTION" as const,
+          content: "x",
+        })),
+      });
+    };
+    const unread = async () => (await get(me, "/api/user/notifications/unread-count")).body.count as number;
+
+    await add(muted.id, 150);
+    await add(actor.id, 99);
+    expect(await unread()).toBe(99);
+    await add(actor.id, 30);
+    expect(await unread()).toBe(100);
+    const list = await get(me, "/api/user/notifications?limit=1");
+    expect(list.body).toMatchObject({ unreadCount: 100, allRead: false });
+
+    await post(me, "/api/user/notifications/read-all");
+    expect(await unread()).toBe(0);
+  });
+
   it("counts unread, marks all read (and via the legacy alias)", async () => {
     const [me, actor, other] = await Promise.all([createTestUser(), createTestUser(), createTestUser()]);
     await notify(me.id, actor.id, "FOLLOW");

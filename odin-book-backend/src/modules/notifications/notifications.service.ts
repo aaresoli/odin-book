@@ -11,21 +11,38 @@ import type { NotificationFilter } from "../../../../shared/schemas/users.js";
 import type { Notification } from "../../../../shared/types.js";
 import prisma from "../../db/prisma.js";
 import { decodeDateIdCursor, encodeDateIdCursor, keysetSqlCondition, sliceWithCursor } from "../../lib/pagination.js";
-import { isoSql, limitSql, userSummaryJsonSql, visibleAuthorSql } from "../../lib/sql.js";
+import { isoSql, limitSql, userSummaryJsonSql } from "../../lib/sql.js";
+
+/**
+ * Users the viewer blocks, is blocked by, or mutes. Independent of the notification, so Postgres
+ * builds the set once instead of checking the block both ways for every row it skips.
+ */
+const hiddenUsersSql = (viewerId: string): Prisma.Sql => Prisma.sql`
+  SELECT "blockedUserId" FROM "Block" WHERE "blockerId" = ${viewerId}
+  UNION ALL SELECT "blockerId" FROM "Block" WHERE "blockedUserId" = ${viewerId}
+  UNION ALL SELECT "mutedUserId" FROM "Mute" WHERE "muterId" = ${viewerId}`;
 
 /** Notifications the viewer may see (alias `n`). */
 const visibleNotificationSql = (viewerId: string): Prisma.Sql => Prisma.sql`
   n."userId" = ${viewerId}
-  AND (n."relatedUserId" IS NULL OR (${visibleAuthorSql(viewerId, Prisma.sql`n."relatedUserId"`)}))
+  AND (n."relatedUserId" IS NULL OR n."relatedUserId" NOT IN (${hiddenUsersSql(viewerId)}))
   AND (n."postId" IS NULL OR EXISTS (SELECT 1 FROM "Post" np WHERE np.id = n."postId" AND np."deletedAt" IS NULL))`;
 
 /** "Mentions" = posts that address the viewer: mentions, replies and quotes. */
 const filterSql = (filter: NotificationFilter | undefined): Prisma.Sql =>
   filter === "mentions" ? Prisma.sql`n.type IN ('MENTION', 'REPLY', 'QUOTE')` : Prisma.sql`TRUE`;
 
-const unreadCountSql = (viewerId: string): Prisma.Sql =>
-  Prisma.sql`(SELECT count(*)::int FROM "Notification" n WHERE ${visibleNotificationSql(viewerId)} AND n."isRead" = false)`;
+/** Unread counts stop here: clients show "99+" above 99, and counting on would read every unread row. */
+export const MAX_UNREAD_COUNT = 100;
 
+const unreadCountSql = (viewerId: string): Prisma.Sql => Prisma.sql`(
+  SELECT count(*)::int FROM (
+    SELECT 1 FROM "Notification" n
+    WHERE ${visibleNotificationSql(viewerId)} AND n."isRead" = false
+    LIMIT ${limitSql(MAX_UNREAD_COUNT)}
+  ) unread)`;
+
+/** Visible unread notifications, at most {@link MAX_UNREAD_COUNT}. */
 export const countUnread = async (viewerId: string): Promise<number> => {
   const [row] = await sql<{ count: number }>(Prisma.sql`SELECT ${unreadCountSql(viewerId)} AS count`);
   return row?.count ?? 0;
@@ -34,6 +51,7 @@ export const countUnread = async (viewerId: string): Promise<number> => {
 export interface NotificationPage {
   notifications: Notification[];
   nextCursor: string | null;
+  /** At most {@link MAX_UNREAD_COUNT}. */
   unreadCount: number;
   /** True when the viewer has no unread (visible) notifications at all. */
   allRead: boolean;

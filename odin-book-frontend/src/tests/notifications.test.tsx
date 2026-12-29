@@ -4,11 +4,20 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { CountResponse, NotificationsResponse } from "@shared/types";
 import Notifications from "../pages/Notifications";
+import { unreadLabel } from "../features/notifications/unreadLabel";
 import { queryKeys } from "../shared/api/queryKeys";
 import { renderWithProviders } from "./utils";
 import { server } from "./mocks/server";
 import { apiPath, regularUser, TOKEN_KEY } from "./mocks/fixtures";
 import { makeNotification, otherUser } from "./mocks/socialHandlers";
+
+describe("unread labels", () => {
+  it("say 99+ above 99, as the server stops counting at 100", () => {
+    expect(unreadLabel(0)).toBe("");
+    expect(unreadLabel(99)).toBe(" (99 unread)");
+    expect(unreadLabel(100)).toBe(" (99+ unread)");
+  });
+});
 
 const page = (overrides: Partial<NotificationsResponse> = {}): NotificationsResponse => ({
   notifications: [

@@ -279,6 +279,7 @@ export interface BlockStateResponse {
 }
 export interface NotificationsResponse extends Paginated {
   notifications: Notification[];
+  /** At most 100, like the notification `CountResponse`: show anything above 99 as "99+". */
   unreadCount: number;
   allRead: boolean;
 }
