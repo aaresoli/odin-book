@@ -26,7 +26,7 @@ Every image is a real capture of the seeded app, regenerated with one command (`
 - **Timelines**: _For you_ and _Following_ (including reposts with "X reposted"), profile tabs (posts, replies, media and an owner-only likes tab), hashtag feeds, trends (last 7 days, ranked by distinct authors) and search. Everything is infinite-scrolling and virtualized, with keyset pagination.
 - **Real time over SSE**: live notifications and DMs, unread badges (sidebar, mobile tabs and the document title), typing indicators, read receipts and online presence.
 - **Social graph and safety**: follow, mute (with undo), block (with confirmation; hides everything both ways), muted and blocked lists in Settings, and owner-only likes.
-- **Account**: change password (signs out other sessions), log out everywhere, a keyboard-shortcuts toggle a light and a dark theme (or whichever the device uses), and a read-only demo account.
+- **Account**: change password (signs out other sessions), log out everywhere, a keyboard-shortcuts toggle, a light and a dark theme (or whichever the device uses), and a read-only demo account.
 - **Accessibility and UX**: keyboard shortcuts (`?` lists them), visible focus rings, Radix dialogs, menus and tabs with focus management, live regions, reduced motion, skeletons with empty and error states, and confirmations for destructive actions. Layout is responsive from 320 px phones (bottom tabs, full-screen composer) to wide desktops.
 
 ## Architecture
