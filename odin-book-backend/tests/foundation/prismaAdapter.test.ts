@@ -3,11 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { connectionString, prismaPoolSettings } from "../../src/db/connection.js";
 import prisma from "../../src/db/prisma.js";
 import { isStatementTimeout, rethrowSearchError, sql } from "../../src/db/sql.js";
-import {
-  isRecordNotFound,
-  isUniqueViolation,
-  postgresErrorCode,
-} from "../../src/lib/prismaErrors.js";
+import { isRecordNotFound, isUniqueViolation, postgresErrorCode } from "../../src/lib/prismaErrors.js";
 import { createTestUser } from "../helpers.js";
 
 const failure = async (work: Promise<unknown>): Promise<unknown> => {
