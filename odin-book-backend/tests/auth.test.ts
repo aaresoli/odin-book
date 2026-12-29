@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
+import prisma from "../src/db/prisma.js";
 import { getTestApp } from "./testApp.js";
 
 describe("POST /api/auth/register", () => {
@@ -45,6 +46,23 @@ describe("POST /api/auth/register", () => {
       handler: "dupe",
     });
     expect(dup.status).toBe(409);
+  });
+
+  // All requests pass the "already taken?" lookup before the first insert, so the unique index decides.
+  it.each([
+    ["email", "Email already in use", (n: number) => ({ email: "race@example.com", handler: `race_${n}` })],
+    ["handle", "Handle already taken", (n: number) => ({ email: `race${n}@example.com`, handler: "race" })],
+  ])("lets one of several concurrent sign-ups with the same %s win", async (_field, message, identity) => {
+    const responses = await Promise.all(
+      Array.from({ length: 5 }, (_, n) =>
+        request(getTestApp())
+          .post("/api/auth/register")
+          .send({ ...identity(n), password: "secret123", username: "Racer" }),
+      ),
+    );
+    const rejected = responses.filter((res) => res.status !== 201);
+    expect(rejected.map((res) => [res.status, res.body.message])).toEqual(Array(4).fill([409, message]));
+    expect(await prisma.user.count()).toBe(1);
   });
 
   it("rejects invalid passwords", async () => {
