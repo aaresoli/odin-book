@@ -19,7 +19,10 @@ import {
 
 /** Any text Postgres can store. The base of every free-text field that has no stricter character rule. */
 export const storableTextSchema = (label = "Text") =>
-  z.string().refine((value) => !UNSTORABLE_CHARS.test(value), { error: `${label} contains invalid characters` });
+  z
+    .string()
+    .refine((value) => !UNSTORABLE_CHARS.test(value), { error: `${label} contains invalid characters` })
+    .meta({ description: "No NUL characters or lone surrogates." });
 
 /** Trimmed single-line display text with no control/format characters. */
 export const displayTextSchema = (max: number, label = "Text") =>
@@ -30,7 +33,8 @@ export const displayTextSchema = (max: number, label = "Text") =>
     .max(max, { error: `${label} must be ${max} characters or fewer` })
     .refine((value) => !CONTROL_OR_FORMAT_CHARS.test(value), {
       error: `${label} contains invalid characters`,
-    });
+    })
+    .meta({ description: "Trimmed; no control or format characters." });
 
 /** Trimmed multi-line text (newlines allowed), possibly empty. */
 export const multilineTextSchema = (max: number, label = "Text") =>
@@ -40,12 +44,17 @@ export const multilineTextSchema = (max: number, label = "Text") =>
     .max(max, { error: `${label} must be ${max} characters or fewer` })
     .refine((value) => !CONTROL_OR_FORMAT_CHARS_EXCEPT_NEWLINES.test(value), {
       error: `${label} contains invalid characters`,
-    });
+    })
+    .meta({ description: "Trimmed; line breaks and tabs allowed, no other control or format characters." });
 
 export const uuidSchema = z.uuid({ error: "Invalid id" });
 
 /** Opaque keyset cursor (D7). Clients pass back exactly what they received. */
-export const cursorSchema = z.string().min(1).max(MAX_CURSOR_LENGTH);
+export const cursorSchema = z
+  .string()
+  .min(1)
+  .max(MAX_CURSOR_LENGTH)
+  .meta({ description: "The previous page's `nextCursor`, unchanged." });
 
 /** `limit` query param: integer 1–50 with an endpoint-specific default. */
 export const limitSchema = (defaultLimit = DEFAULT_PAGE_LIMIT, max = MAX_PAGE_LIMIT) =>
@@ -88,7 +97,10 @@ export const hashtagSchema = z
       .string()
       .regex(/^[a-z0-9_]*[a-z][a-z0-9_]*$/, { error: "Invalid hashtag" })
       .max(MAX_HASHTAG_LENGTH),
-  );
+  )
+  .meta({
+    description: `1–${MAX_HASHTAG_LENGTH} letters, digits or underscores with at least one letter. A leading "#" and case are ignored.`,
+  });
 
 export type PaginationQuery = z.infer<typeof paginationQuerySchema>;
 export type ReportInput = z.infer<typeof reportSchema>;

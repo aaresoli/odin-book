@@ -51,7 +51,7 @@ flowchart LR
 - **Data model**: post, follower and following counters and hashtags maintained by Postgres triggers, soft-deleted posts, `citext` emails and handles, and keyset cursors everywhere.
 - **Performance**: hot reads build their JSON in Postgres while authentication runs in parallel. The SPA starts its first API requests while the bundle downloads. In the benchmark, the cold home page is ready in under 300 ms (down from 900 ms), with 57% fewer bytes. The sum of 24 API medians fell from 1,188 ms to 140 ms. [Architecture](docs/decisions.md#adr-017-performance-architecture) · [Benchmarks](bench/README.md)
 
-Details: [API reference](docs/api.md) · [architecture decisions](docs/decisions.md) · [deployment](docs/deployment.md).
+Details: [API reference](docs/api.md) (OpenAPI 3.1 at `GET /api/openapi.json`) · [architecture decisions](docs/decisions.md) · [deployment](docs/deployment.md).
 
 ## Tech stack
 
@@ -134,7 +134,6 @@ The API ships as a Docker image to **Fly.io**; its release command runs migratio
 - Highlighting over-limit text in the composer.
 - Light theme, hover cards, link-preview unfurls, account deletion.
 - Major upgrades held back on purpose (Prisma 6+, TypeScript 7, …): see [ADR-016](docs/decisions.md#adr-016-deferred-major-upgrades).
-- An OpenAPI document generated from the shared zod schemas.
 
 ## License
 

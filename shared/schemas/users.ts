@@ -19,7 +19,13 @@ export const usernameSchema = displayTextSchema(MAX_USERNAME_LENGTH, "Display na
 export const aboutSchema = multilineTextSchema(MAX_ABOUT_LENGTH, "Bio");
 
 /** Cloudinary public id returned by a signed upload; `null` removes the image. */
-const profileImagePublicIdSchema = z.string().trim().min(1).max(255).nullable();
+const profileImagePublicIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(255)
+  .nullable()
+  .meta({ description: "`public_id` of your own upload for this purpose; `null` removes the image." });
 
 /** `PATCH /api/user/me` */
 export const updateProfileSchema = z.object({

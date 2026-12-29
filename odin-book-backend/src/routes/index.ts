@@ -2,6 +2,7 @@ import express from "express";
 import verifyToken from "../middleware/auth.js";
 import demoGuard from "../middleware/demoGuard.js";
 import type { RateLimiters } from "../middleware/rateLimits.js";
+import { serveOpenApiDocument } from "../openapi.js";
 import { createAuthRouter } from "../modules/auth/auth.routes.js";
 import messagesRoutes from "../modules/messages/messages.routes.js";
 import postsRoutes from "../modules/posts/posts.routes.js";
@@ -17,6 +18,8 @@ import usersRoutes from "../modules/users/users.routes.js";
  */
 export const createApiRouter = (limiters: RateLimiters) => {
   const router = express.Router();
+
+  router.get("/openapi.json", serveOpenApiDocument);
 
   router.use(
     "/auth",

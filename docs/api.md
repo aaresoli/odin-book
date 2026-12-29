@@ -1,6 +1,6 @@
 # API reference
 
-The REST + SSE API served by `odin-book-backend`. Request schemas live in `shared/schemas/*` and response types in `shared/types.ts`; both apps import them, so this page and those files should always agree. The Express routers are in `odin-book-backend/src/modules/*/*.routes.ts`.
+The REST + SSE API served by `odin-book-backend`. Request and response schemas live in `shared/schemas/*` (response types in `shared/types.ts` are inferred from them); both apps import them, so this page and those files should always agree. The Express routers are in `odin-book-backend/src/modules/*/*.routes.ts`. A machine-readable [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0) document, generated from the same schemas, is served at `GET /api/openapi.json` (public, cached for an hour).
 
 - [Conventions](#conventions): auth, errors, pagination, rate limits
 - [Shapes](#shapes)
@@ -98,6 +98,7 @@ Notification      = { id, type: "LIKE" | "REPOST" | "FOLLOW" | "REPLY" | "MENTIO
 | --------------------------- | ------------ | ---------------------------------------- | -------------------------------------------------------- |
 | `GET /health`               | –            |                                          | `{ status: "ok" }` (liveness)                            |
 | `GET /health/ready`         | –            |                                          | `200 { status, db, redis }` or `503` (readiness)         |
+| `GET /api/openapi.json`     | –            |                                          | the OpenAPI 3.1 document                                 |
 | `POST /api/auth/register`   | –            | `{ email, password, username, handler }` | `201 { success, token, user: AuthUser }`                 |
 | `POST /api/auth/login`      | –            | `{ email, password }`                    | `{ token, user }`; `401` "Invalid email or password"     |
 | `GET /api/auth/me`          | ✓            |                                          | `AuthUser`                                               |
