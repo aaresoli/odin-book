@@ -14,7 +14,7 @@ RUNS=7 bench/run-web.sh current
 SAME_ORIGIN=1 RUNS=7 bench/run-web.sh current-same-origin
 ```
 
-The benchmark uses dedicated Postgres and Redis instances with about 5,000 users and 270,000 post rows. Keep the seeded database between runs when comparing variants. Use `SCENARIO='post cold'` to time one browser scenario or `trace-web.mjs` to print a single load's request waterfall.
+The benchmark uses dedicated Postgres and Redis instances with about 5,000 users and 270,000 post rows. Postgres keeps its data in memory (tmpfs), so stopping the container empties the database: run `bench/reset-db.sh` after every start. Leave the container running between runs when comparing variants, so they use the same data. Use `SCENARIO='post cold'` to time one browser scenario or `trace-web.mjs` to print a single load's request waterfall.
 
 ## API
 

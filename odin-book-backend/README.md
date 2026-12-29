@@ -37,7 +37,7 @@ Production build: `npm run build && npm start`. `start` loads Sentry first with 
 | -------------- | ------------------------------------------------------------------------------------------------------------ |
 | `REDIS_URL`    | single-instance mode: in-memory rate limits, tickets and presence; in-process realtime; view counts disabled |
 | `CLOUDINARY_*` | `POST /api/uploads/sign` returns `503 uploads_disabled` (the UI disables media)                              |
-| `SENTRY_DSN`   | no error reporting                                                                                           |
+| `SENTRY_DSN`   | no error reporting; the other `SENTRY_*` variables have no effect                                            |
 
 ## Layout
 

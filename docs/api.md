@@ -38,7 +38,7 @@ The REST + SSE API served by `odin-book-backend`. Request and response schemas l
 | 503    | `uploads_disabled`       | Cloudinary isn't configured                                                                      |
 | 500    | `internal_error`         | anything else (stack traces only when `NODE_ENV=development`)                                    |
 
-**Pagination.** List endpoints take `cursor` (opaque string, ≤ 200 chars) and `limit` (1–50, endpoint default ~20), and return `nextCursor: string | null`. Cursors are base64url-encoded keyset positions: pages never overlap or skip rows when new items arrive. Treat them as opaque.
+**Pagination.** List endpoints take `cursor` (opaque string, ≤ 200 chars) and `limit` (1–50, endpoint default ~20), and return `nextCursor: string | null`. Cursors are base64url-encoded keyset positions: pages never overlap or skip rows when new items arrive. The exception is `GET /api/post/search`, which is ranked by relevance: its cursor is an offset (at most 500), so results can shift between pages. Treat all cursors as opaque.
 
 **Rate limits** (off when `RATE_LIMITS=off` outside production; Redis-backed when `REDIS_URL` is set, in-memory otherwise; a Redis failure lets requests through rather than failing them):
 
@@ -97,13 +97,15 @@ Notification      = { id, type: "LIKE" | "REPOST" | "FOLLOW" | "REPLY" | "MENTIO
 | Method & path               | Auth         | Body / query                             | Response                                                 |
 | --------------------------- | ------------ | ---------------------------------------- | -------------------------------------------------------- |
 | `GET /health`               | –            |                                          | `{ status: "ok" }` (liveness)                            |
-| `GET /health/ready`         | –            |                                          | `200 { status, db, redis }` or `503` (readiness)         |
+| `GET /health/ready`         | –            |                                          | `{ status, db, redis }` (readiness), see below           |
 | `GET /api/openapi.json`     | –            |                                          | the OpenAPI 3.1 document                                 |
 | `POST /api/auth/register`   | –            | `{ email, password, username, handler }` | `201 { success, token, user: AuthUser }`                 |
 | `POST /api/auth/login`      | –            | `{ email, password }`                    | `{ token, user }`; `401` "Invalid email or password"     |
 | `GET /api/auth/me`          | ✓            |                                          | `AuthUser`                                               |
 | `POST /api/auth/password`   | ✓ (not demo) | `{ currentPassword, newPassword }`       | `{ token }`: a new token; every other session is revoked |
 | `POST /api/auth/logout-all` | ✓ (not demo) |                                          | `204`: revokes every token, including this one           |
+
+`/health/ready` answers `200` with `status: "ok"`, or `200` with `status: "degraded"` when Redis is configured but failing (the API keeps working without it). It answers `503` with `status: "error"` only when the database is unreachable.
 
 Registration rules: password 8–72 **bytes**; username 1–30 characters, trimmed, no control characters; handle 2–15 of `[A-Za-z0-9_]` (a leading `@` is stripped), not a reserved word, unique case-insensitively. Email and handle are `citext`, so lookups ignore case.
 
@@ -204,6 +206,6 @@ A block in either direction makes loading the thread, sending and typing return 
 | `presence`       | `{ userId, online }`                                 | the user's ≤ 50 most recent DM partners and their own tabs (reference-counted across tabs) |
 | `shutdown`       | `{}`                                                 | every stream when the server drains (deploys)                                              |
 
-A comment line (`: ping`) is sent every 15 s as a heartbeat. `GET /api/realtime/presence?ids=a,b` (≤ 100 UUIDs, bearer auth) → `{ online: string[] }` gives the initial presence state.
+A comment line (`: ping`) is sent every 15 s as a heartbeat. `GET /api/realtime/presence?ids=a,b` (≤ 100 UUIDs, bearer auth) → `{ online: string[] }` gives the initial presence state. It only answers for you and people you share a DM conversation with, minus anyone in a block relationship with you. Other ids are left out of `online`, the same as someone who is offline.
 
 Events published on one API instance reach streams on every instance through Redis pub/sub. Without Redis, delivery is in-process, which is fine for a single machine.
