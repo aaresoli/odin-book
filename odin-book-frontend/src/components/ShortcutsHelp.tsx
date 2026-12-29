@@ -9,7 +9,7 @@ interface ShortcutsHelpProps {
 }
 
 const Key = ({ children }: { children: string }) => (
-  <kbd className="inline-grid h-7 min-w-7 place-items-center rounded-md border border-border-strong bg-white/[0.06] px-2 font-sans text-xs font-semibold text-fg shadow-[inset_0_-1px_0_rgba(255,255,255,0.08)]">
+  <kbd className="inline-grid h-7 min-w-7 place-items-center rounded-md border border-border-strong bg-white/6 px-2 font-sans text-xs font-semibold text-fg shadow-[inset_0_-1px_0_rgba(255,255,255,0.08)]">
     {children}
   </kbd>
 );

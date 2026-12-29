@@ -1,10 +1,202 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@theme {
+  --breakpoint-*: initial;
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 900px;
+  --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1536px;
+
+  --color-bg: rgb(0 0 0);
+  --color-fg: rgb(231 233 234);
+  --color-muted: rgb(139 152 165);
+  --color-surface: rgb(13 13 13);
+  --color-surface-hover: rgb(24 24 24);
+  --color-surface-raised: rgb(32 35 39);
+  --color-border: rgb(47 51 54);
+  --color-border-strong: rgb(91 96 102);
+  --color-accent: rgb(245 184 61);
+  --color-accent-fg: rgb(20 16 6);
+  --color-accent-soft: rgb(42 31 9);
+  --color-danger: rgb(244 33 46);
+  /* Solid danger fills behind white text (#DC1E28, 4.9:1 with white; --color-danger is 4.1:1). */
+  --color-danger-strong: rgb(220 30 40);
+  --color-danger-soft: rgb(32 9 12);
+  --color-success: rgb(0 186 124);
+  --color-warning: rgb(255 173 51);
+  --color-like: rgb(249 24 128);
+  --color-like-soft: rgb(32 9 20);
+  --color-repost: rgb(0 186 124);
+  --color-repost-soft: rgb(7 26 20);
+
+  --font-sans:
+    "Inter Variable", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+
+  --text-2xs: 0.8125rem;
+  --text-2xs--line-height: 1rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.25rem;
+
+  --radius-card: 1rem;
+
+  --shadow-elevated: 0 8px 40px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.06);
+
+  --z-index-overlay: 50;
+  --z-index-toast: 60;
+  --z-index-skip: 70;
+
+  --animate-fade-in: fade-in 200ms ease-out;
+  --animate-fade-out: fade-out 150ms ease-in forwards;
+  --animate-slide-up: slide-up 240ms ease-out;
+  --animate-dialog-in: dialog-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-dialog-out: dialog-out 140ms ease-in forwards;
+  --animate-sheet-in: sheet-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-sheet-out: sheet-out 160ms ease-in forwards;
+  --animate-drawer-in: drawer-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-drawer-out: drawer-out 160ms ease-in forwards;
+  --animate-mark-pulse: mark-pulse 1.4s ease-in-out infinite;
+
+  /* Animate `transform`: Tailwind centres and scales with the separate `translate`/`scale` properties, so the two compose. */
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes slide-up {
+    from {
+      opacity: 0;
+      transform: translate(0, 8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes dialog-out {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+    to {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  @keyframes sheet-in {
+    from {
+      opacity: 0.6;
+      transform: translate(0, 24px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes sheet-out {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+    to {
+      opacity: 0;
+      transform: translate(0, 24px);
+    }
+  }
+  @keyframes drawer-in {
+    from {
+      transform: translate(-100%, 0);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes drawer-out {
+    from {
+      transform: none;
+    }
+    to {
+      transform: translate(-100%, 0);
+    }
+  }
+  @keyframes mark-pulse {
+    0%,
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+    50% {
+      opacity: 0.55;
+      transform: scale(0.94);
+    }
+  }
+}
+
+@utility btn {
+  /* Buttons — prefer the <Button> component; these classes exist for links and
+     legacy markup that can't use it. */
+  @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility btn-primary {
+  @apply btn bg-accent px-5 py-2 text-sm text-accent-fg hover:bg-accent/90;
+}
+
+@utility btn-contrast {
+  @apply btn bg-fg px-5 py-2 text-sm text-black hover:bg-fg/90;
+}
+
+@utility btn-secondary {
+  @apply btn border border-border-strong bg-transparent px-5 py-2 text-sm text-fg hover:bg-white/6;
+}
+
+@utility btn-danger {
+  @apply btn border border-danger/50 px-5 py-2 text-sm text-red-400 hover:bg-danger/10;
+}
+
+@utility card {
+  @apply rounded-2xl border border-border bg-black;
+}
+
+@utility divider {
+  @apply border-border;
+}
+
+@utility field {
+  /* Text input surface with a 3:1 boundary (WCAG 1.4.11). */
+  @apply w-full rounded-lg border border-border-strong bg-white/4 px-3 py-3 text-sm text-fg outline-hidden transition-colors placeholder:text-muted focus:border-accent aria-invalid:border-danger;
+}
+
+@utility link-inline {
+  /* Inline links inside running text can't rely on colour alone (WCAG 1.4.1). */
+  @apply text-accent underline decoration-accent/40 decoration-1 underline-offset-2 hover:decoration-accent;
+}
 
 /*
  * Odin Book design tokens.
- * Colours are RGB channels so Tailwind can apply alpha (`bg-accent/10`).
+ * The tokens live in `@theme` above; Tailwind applies alpha itself (`bg-accent/10`).
  * Contrast notes (on #000 unless stated):
  *   fg 17.2:1 · muted 7.1:1 (6.6 on surface, 5.4 on surface-raised)
  *   accent 11.8:1 · accent-fg on accent 11.4:1 · border-strong 3.3:1 (input boundary)
@@ -12,32 +204,23 @@
  */
 @layer base {
   :root {
-    --color-bg: 0 0 0;
-    --color-fg: 231 233 234;
-    --color-muted: 139 152 165;
-    --color-surface: 13 13 13;
-    --color-surface-hover: 24 24 24;
-    --color-surface-raised: 32 35 39;
-    --color-border: 47 51 54;
-    --color-border-strong: 91 96 102;
-    --color-accent: 245 184 61;
-    --color-accent-fg: 20 16 6;
-    --color-accent-soft: 42 31 9;
-    --color-danger: 244 33 46;
-    /* Solid danger fills behind white text (#DC1E28, 4.9:1 with white; --color-danger is 4.1:1). */
-    --color-danger-strong: 220 30 40;
-    --color-danger-soft: 32 9 12;
-    --color-success: 0 186 124;
-    --color-warning: 255 173 51;
-    --color-like: 249 24 128;
-    --color-like-soft: 32 9 20;
-    --color-repost: 0 186 124;
-    --color-repost-soft: 7 26 20;
-    --radius-card: 1rem;
-    --shadow-elevated: 0 8px 40px rgba(0, 0, 0, 0.65);
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
     color-scheme: dark;
+  }
+
+  /* Tailwind 4 defaults borders to currentcolor and buttons to the arrow cursor; keep the earlier look. */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
   }
 
   html {
@@ -48,61 +231,19 @@
   }
 
   body {
-    background-color: rgb(var(--color-bg));
-    color: rgb(var(--color-fg));
+    background-color: var(--color-bg);
+    color: var(--color-fg);
   }
 
   /* One focus style everywhere. Outlines follow the element's own radius. */
   :focus-visible {
-    outline: 2px solid rgb(var(--color-accent));
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 
   ::selection {
-    background-color: rgb(var(--color-accent) / 0.35);
-    color: rgb(var(--color-fg));
-  }
-}
-
-@layer components {
-  /* Buttons — prefer the <Button> component; these classes exist for links and
-     legacy markup that can't use it. */
-  .btn {
-    @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50;
-  }
-
-  .btn-primary {
-    @apply btn bg-accent px-5 py-2 text-sm text-accent-fg hover:bg-accent/90;
-  }
-
-  .btn-contrast {
-    @apply btn bg-fg px-5 py-2 text-sm text-black hover:bg-fg/90;
-  }
-
-  .btn-secondary {
-    @apply btn border border-border-strong bg-transparent px-5 py-2 text-sm text-fg hover:bg-white/[0.06];
-  }
-
-  .btn-danger {
-    @apply btn border border-danger/50 px-5 py-2 text-sm text-red-400 hover:bg-danger/10;
-  }
-
-  .card {
-    @apply rounded-2xl border border-border bg-black;
-  }
-
-  .divider {
-    @apply border-border;
-  }
-
-  /* Text input surface with a 3:1 boundary (WCAG 1.4.11). */
-  .field {
-    @apply w-full rounded-lg border border-border-strong bg-white/[0.04] px-3 py-3 text-sm text-fg outline-none transition-colors placeholder:text-muted focus:border-accent aria-[invalid=true]:border-danger;
-  }
-
-  /* Inline links inside running text can't rely on colour alone (WCAG 1.4.1). */
-  .link-inline {
-    @apply text-accent underline decoration-accent/40 decoration-1 underline-offset-2 hover:decoration-accent;
+    background-color: --alpha(var(--color-accent) / 35%);
+    color: var(--color-fg);
   }
 }
 

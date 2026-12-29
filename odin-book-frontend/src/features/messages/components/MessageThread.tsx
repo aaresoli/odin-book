@@ -236,7 +236,7 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
   };
 
   return (
-    <div className="flex h-[calc(100dvh-3.5rem-var(--safe-bottom))] flex-col sm:h-[100dvh]">
+    <div className="flex h-[calc(100dvh-3.5rem-var(--safe-bottom))] flex-col sm:h-dvh">
       <div className="flex h-[53px] shrink-0 items-center gap-3 border-b border-border bg-black/80 px-2 backdrop-blur-md">
         <IconButton
           label="Back to messages"
@@ -369,7 +369,7 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
               onChange={(event) => onDraftChange(event.target.value)}
               onKeyDown={onKeyDown}
               placeholder="Start a new message"
-              className="max-h-40 w-full resize-none bg-transparent text-[15px] leading-5 text-fg outline-none placeholder:text-muted"
+              className="max-h-40 w-full resize-none bg-transparent text-[15px] leading-5 text-fg outline-hidden placeholder:text-muted"
             />
             <span id="dm-hint" className="sr-only">
               Enter sends, Shift+Enter adds a new line.
@@ -438,7 +438,7 @@ const Bubble = ({
       <span className="sr-only">{outgoing ? "You:" : "Them:"}</span>
       <p
         className={cn(
-          "max-w-[85%] whitespace-pre-wrap break-words rounded-3xl px-4 py-2.5 text-[15px] leading-5 sm:max-w-[75%]",
+          "max-w-[85%] whitespace-pre-wrap wrap-break-word rounded-3xl px-4 py-2.5 text-[15px] leading-5 sm:max-w-[75%]",
           outgoing ? "rounded-br-md bg-accent text-accent-fg" : "rounded-bl-md bg-surface-raised text-fg",
           pending?.status === "sending" && "opacity-70",
           failed && "bg-danger-soft text-fg ring-1 ring-danger/60",

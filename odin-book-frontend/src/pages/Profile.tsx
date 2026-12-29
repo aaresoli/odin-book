@@ -239,7 +239,7 @@ const ProfileView = ({ profile, tab }: { profile: ProfileUser; tab: ProfileTab }
           >
             <Tabs.List
               aria-label={`${profile.username}'s posts`}
-              className="sticky top-[53px] z-[5] flex border-b border-border bg-black/80 backdrop-blur-md"
+              className="sticky top-[53px] z-5 flex border-b border-border bg-black/80 backdrop-blur-md"
             >
               {tabs.map(({ id, label }) => (
                 <Tabs.Trigger
@@ -256,7 +256,7 @@ const ProfileView = ({ profile, tab }: { profile: ProfileUser; tab: ProfileTab }
                 </Tabs.Trigger>
               ))}
             </Tabs.List>
-            <TabPanel base={tabsId} value={tab} className="outline-none" tabIndex={-1}>
+            <TabPanel base={tabsId} value={tab} className="outline-hidden" tabIndex={-1}>
               <ProfilePosts profile={profile} tab={tab} />
             </TabPanel>
           </Tabs.Root>
@@ -272,7 +272,7 @@ const ProfileHeader = ({ profile, onEdit }: { profile: ProfileUser; onEdit: () =
 
   return (
     <section aria-label="Profile" className="border-b border-border pb-4">
-      <div className="aspect-[3/1] bg-surface-raised">
+      <div className="aspect-3/1 bg-surface-raised">
         {profile.banner && !hidden && (
           <img
             {...imageSources(profile.banner, profileBannerWidths, "(min-width: 640px) 600px, 100vw")}
@@ -284,7 +284,7 @@ const ProfileHeader = ({ profile, onEdit }: { profile: ProfileUser; onEdit: () =
       </div>
       <div className="px-4">
         <div className="flex items-start justify-between gap-2">
-          <div className="-mt-[12%] h-20 w-20 shrink-0 overflow-hidden rounded-full border-4 border-black bg-black min-[420px]:h-28 min-[420px]:w-28 sm:h-[134px] sm:w-[134px]">
+          <div className="mt-[-12%] h-20 w-20 shrink-0 overflow-hidden rounded-full border-4 border-black bg-black min-[420px]:h-28 min-[420px]:w-28 sm:h-[134px] sm:w-[134px]">
             {profile.avatar && !hidden ? (
               <img
                 {...imageSources(
@@ -315,7 +315,7 @@ const ProfileHeader = ({ profile, onEdit }: { profile: ProfileUser; onEdit: () =
                     to={`/messages/${profile.handler}`}
                     aria-label={`Message @${profile.handler}`}
                     title="Message"
-                    className="inline-grid h-9 w-9 place-items-center rounded-full border border-border-strong text-fg transition-colors hover:bg-white/[0.08]"
+                    className="inline-grid h-9 w-9 place-items-center rounded-full border border-border-strong text-fg transition-colors hover:bg-white/8"
                   >
                     <Mail size={18} aria-hidden="true" />
                   </Link>
@@ -327,7 +327,7 @@ const ProfileHeader = ({ profile, onEdit }: { profile: ProfileUser; onEdit: () =
         </div>
 
         <div className="mt-2 min-w-0">
-          <h2 className="break-words text-xl font-extrabold leading-6 text-fg">{profile.username}</h2>
+          <h2 className="wrap-break-word text-xl font-extrabold leading-6 text-fg">{profile.username}</h2>
           <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
             <span className="truncate text-[15px] text-muted">{formatHandle(profile.handler)}</span>
             {!isSelf && followedBy && !hidden && <FollowsYouBadge />}
@@ -335,7 +335,7 @@ const ProfileHeader = ({ profile, onEdit }: { profile: ProfileUser; onEdit: () =
         </div>
 
         {profile.about && !hidden && (
-          <p className="mt-3 whitespace-pre-line break-words text-[15px] text-fg">{profile.about}</p>
+          <p className="mt-3 whitespace-pre-line wrap-break-word text-[15px] text-fg">{profile.about}</p>
         )}
 
         <p className="mt-3 flex items-center gap-1 text-[15px] text-muted">

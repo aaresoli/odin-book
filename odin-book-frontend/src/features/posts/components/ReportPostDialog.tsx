@@ -56,7 +56,7 @@ const ReportPostDialog = ({ postId, open, onOpenChange, returnFocusRef }: Report
           {REASONS.map((item) => (
             <label
               key={item.id}
-              className="flex cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 hover:bg-surface-hover has-[:checked]:bg-surface"
+              className="flex cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 hover:bg-surface-hover has-checked:bg-surface"
             >
               <input
                 type="radio"

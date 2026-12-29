@@ -32,7 +32,7 @@ interface LeftSidebarProps {
 }
 
 const menuItemClass =
-  "flex cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-semibold text-fg outline-none data-[highlighted]:bg-white/[0.08]";
+  "flex cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-semibold text-fg outline-hidden data-highlighted:bg-white/8";
 
 export default function LeftSidebar({ onOpenShortcuts }: LeftSidebarProps) {
   const { logout, user } = useAuth();
@@ -43,13 +43,13 @@ export default function LeftSidebar({ onOpenShortcuts }: LeftSidebarProps) {
   if (!user) return null;
 
   return (
-    <header className="sticky top-0 hidden h-[100dvh] w-[88px] shrink-0 flex-col justify-between overflow-y-auto px-3 sm:flex xl:w-[275px] xl:px-4">
+    <header className="sticky top-0 hidden h-dvh w-[88px] shrink-0 flex-col justify-between overflow-y-auto px-3 sm:flex xl:w-[275px] xl:px-4">
       <div className="flex flex-col items-center xl:items-stretch">
         <Link
           to="/home"
           aria-label="Odin Book home"
           title="Odin Book"
-          className="mt-2 flex h-[52px] w-[52px] items-center justify-center gap-2.5 rounded-full transition-colors hover:bg-white/[0.08] xl:w-auto xl:justify-start xl:self-start xl:px-3"
+          className="mt-2 flex h-[52px] w-[52px] items-center justify-center gap-2.5 rounded-full transition-colors hover:bg-white/8 xl:w-auto xl:justify-start xl:self-start xl:px-3"
         >
           <LogoMark size={34} />
           <span aria-hidden="true" className="hidden text-[22px] font-extrabold tracking-[-0.04em] text-fg xl:inline">
@@ -70,7 +70,7 @@ export default function LeftSidebar({ onOpenShortcuts }: LeftSidebarProps) {
         <button
           type="button"
           onClick={() => openComposer()}
-          className="mt-4 hidden h-[52px] w-full rounded-full bg-accent text-[17px] font-bold text-accent-fg shadow-[0_0_0_1px_rgb(var(--color-accent)/0.2)] transition-colors hover:bg-accent/90 xl:block"
+          className="mt-4 hidden h-[52px] w-full rounded-full bg-accent text-[17px] font-bold text-accent-fg shadow-[0_0_0_1px_color-mix(in_srgb,var(--color-accent)_20%,transparent)] transition-colors hover:bg-accent/90 xl:block"
         >
           Post
         </button>
@@ -97,7 +97,7 @@ export default function LeftSidebar({ onOpenShortcuts }: LeftSidebarProps) {
           <button
             type="button"
             title="Account"
-            className="mb-3 mt-4 flex w-full items-center justify-center gap-3 rounded-full p-2 text-left transition-colors hover:bg-white/[0.08] data-[state=open]:bg-white/[0.08] xl:justify-start xl:p-3"
+            className="mb-3 mt-4 flex w-full items-center justify-center gap-3 rounded-full p-2 text-left transition-colors hover:bg-white/8 data-[state=open]:bg-white/8 xl:justify-start xl:p-3"
           >
             {user.avatar ? (
               <img
@@ -158,7 +158,7 @@ const SidebarLink = ({ to, Icon, label, unread, end }: SidebarLinkProps) => (
     title={label}
     className={({ isActive }) =>
       cn(
-        "group flex h-[52px] w-[52px] items-center justify-center gap-4 rounded-full text-xl transition-colors hover:bg-white/[0.08] xl:w-auto xl:justify-start xl:self-start xl:px-3 xl:pr-6",
+        "group flex h-[52px] w-[52px] items-center justify-center gap-4 rounded-full text-xl transition-colors hover:bg-white/8 xl:w-auto xl:justify-start xl:self-start xl:px-3 xl:pr-6",
         isActive ? "font-bold text-fg" : "text-fg/90",
       )
     }

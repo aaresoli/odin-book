@@ -73,7 +73,7 @@ const SearchBar = () => {
             }
           }}
           placeholder="Search"
-          className="h-11 w-full rounded-full border border-transparent bg-surface-raised pl-11 pr-10 text-[15px] text-fg outline-none placeholder:text-muted focus:border-accent focus:bg-black [&::-webkit-search-cancel-button]:hidden"
+          className="h-11 w-full rounded-full border border-transparent bg-surface-raised pl-11 pr-10 text-[15px] text-fg outline-hidden placeholder:text-muted focus:border-accent focus:bg-black [&::-webkit-search-cancel-button]:hidden"
         />
         {text && (
           <IconButton

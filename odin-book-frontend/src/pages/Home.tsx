@@ -67,7 +67,7 @@ export default function Home() {
               key={value}
               value={value}
               {...tabTriggerProps(tabsId, value)}
-              className="group relative flex items-center justify-center text-[15px] font-medium text-muted transition-colors hover:bg-white/[0.04] data-[state=active]:font-bold data-[state=active]:text-fg"
+              className="group relative flex items-center justify-center text-[15px] font-medium text-muted transition-colors hover:bg-white/4 data-[state=active]:font-bold data-[state=active]:text-fg"
             >
               {label}
               <span
@@ -82,7 +82,7 @@ export default function Home() {
           key={feedType}
           base={tabsId}
           value={feedType}
-          className="outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+          className="outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
         >
           <Feed feedType={feedType} />
         </TabPanel>

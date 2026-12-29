@@ -9,7 +9,7 @@ import { useBlockMutation, useMuteMutation } from "../hooks/useSafetyMutation";
 import ReportUserDialog from "./ReportUserDialog";
 
 const itemClass =
-  "flex cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-semibold text-fg outline-none data-[highlighted]:bg-white/[0.08]";
+  "flex cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-semibold text-fg outline-hidden data-highlighted:bg-white/8";
 
 /**
  * ⋯ menu on another user's profile (UX-08): copy link, mute/unmute (undo toast), block/unblock

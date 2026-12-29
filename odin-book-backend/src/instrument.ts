@@ -19,7 +19,23 @@ if (dsn) {
     environment: process.env.SENTRY_ENVIRONMENT || process.env.NODE_ENV || "development",
     release: process.env.SENTRY_RELEASE || process.env.FLY_IMAGE_REF || undefined,
     tracesSampleRate: Number.isFinite(sampleRate) ? Math.min(Math.max(sampleRate, 0), 1) : 0.1,
-    sendDefaultPii: false,
+    // Replaces `sendDefaultPii: false` (gone in Sentry 11): everything left out here would be collected.
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: {
+        request: { allow: ["host", "user-agent", "accept", "content-type", "content-length"] },
+        response: false,
+      },
+      httpBodies: [],
+      urlQueryParams: { deny: ["token", "ticket", "access_token"] },
+      graphQL: { document: false, variables: false },
+      genAI: { inputs: false, outputs: false },
+      mcp: { inputs: false, outputs: false },
+      databaseQueryData: false,
+      queues: false,
+      stackFrameVariables: false,
+    },
     beforeSend(event) {
       const request = event.request;
       if (request) {

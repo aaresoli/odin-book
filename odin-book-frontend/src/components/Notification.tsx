@@ -60,7 +60,7 @@ function Notification({ n, highlight = false }: NotificationProps) {
       to={notificationHref(n)}
       className={cn(
         "flex gap-3 border-b border-border px-4 py-3 transition-colors hover:bg-surface",
-        highlight && "bg-accent/[0.06] hover:bg-accent/[0.1]",
+        highlight && "bg-accent/6 hover:bg-accent/10",
       )}
     >
       <span aria-hidden="true" className="flex w-10 shrink-0 justify-end pt-1">
@@ -79,7 +79,7 @@ function Notification({ n, highlight = false }: NotificationProps) {
         {snippet && (
           <span
             className={cn(
-              "line-clamp-3 break-words text-[15px] leading-5",
+              "line-clamp-3 wrap-break-word text-[15px] leading-5",
               actorWrotePost(n.type) ? "text-fg" : "text-muted",
             )}
           >

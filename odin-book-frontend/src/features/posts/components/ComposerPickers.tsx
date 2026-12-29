@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactElement } from "react";
 import { Loader2, Search } from "lucide-react";
 import { ErrorState } from "../../../components/ui/ErrorState";
 
@@ -166,7 +166,7 @@ type EmojiPickerComponent = (props: {
   maxFrequentRows?: number;
   navPosition?: string;
   autoFocus?: boolean;
-}) => JSX.Element;
+}) => ReactElement;
 
 /** emoji-mart, code-split and loaded on first open. */
 export const EmojiPicker = ({ onPick }: { onPick: (emoji: string) => void }) => {

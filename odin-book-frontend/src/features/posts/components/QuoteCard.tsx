@@ -35,7 +35,7 @@ const QuoteCard = ({ post, static: isStatic = false }: QuoteCardProps) => {
     <div
       className={cn(
         "mt-3 overflow-hidden rounded-2xl border border-border",
-        !isStatic && "cursor-pointer transition-colors hover:bg-white/[0.03]",
+        !isStatic && "cursor-pointer transition-colors hover:bg-white/3",
       )}
       onClick={
         isStatic
@@ -65,7 +65,9 @@ const QuoteCard = ({ post, static: isStatic = false }: QuoteCardProps) => {
           )}
         </div>
         {post.content && (
-          <p className="mt-1 line-clamp-4 whitespace-pre-wrap break-words pb-3 text-[15px] text-fg">{post.content}</p>
+          <p className="mt-1 line-clamp-4 whitespace-pre-wrap wrap-break-word pb-3 text-[15px] text-fg">
+            {post.content}
+          </p>
         )}
       </div>
       {post.media.length > 0 && (

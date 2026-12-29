@@ -28,7 +28,7 @@ function RouteErrorPage({ error }: { error: unknown }) {
   return (
     <main
       role="alert"
-      className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-black p-6 text-center text-fg"
+      className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-black p-6 text-center text-fg"
     >
       <LogoMark size={48} />
       <h1 className="mt-4 text-2xl font-extrabold tracking-tight">{message}</h1>

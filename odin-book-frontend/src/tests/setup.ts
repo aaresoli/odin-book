@@ -7,7 +7,7 @@ import { loadMenu } from "../components/ui/lazyMenuLoader";
 import { accountDrawerModule, modalModule } from "../components/ui/lazyModules";
 
 // Every request a test makes must be mocked explicitly (MSW handlers or `server.use`).
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {
   cleanup();
   FakeEventSource.reset();

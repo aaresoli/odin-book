@@ -12,7 +12,7 @@ const mobileClasses: Record<NonNullable<ModalProps["mobile"]>, string> = {
   sheet:
     "inset-x-0 bottom-0 max-h-[calc(100dvh-var(--safe-top)-1.5rem)] rounded-t-2xl pb-[calc(1rem+var(--safe-bottom))] data-[state=open]:animate-sheet-in data-[state=closed]:animate-sheet-out",
   fullscreen:
-    "inset-0 h-[100dvh] max-h-[100dvh] rounded-none pt-[calc(1rem+var(--safe-top))] pb-[calc(1rem+var(--safe-bottom))] data-[state=open]:animate-sheet-in data-[state=closed]:animate-sheet-out",
+    "inset-0 h-dvh max-h-dvh rounded-none pt-[calc(1rem+var(--safe-top))] pb-[calc(1rem+var(--safe-bottom))] data-[state=open]:animate-sheet-in data-[state=closed]:animate-sheet-out",
   center:
     "inset-x-3 top-1/2 max-h-[calc(100dvh-2rem)] -translate-y-1/2 rounded-2xl data-[state=open]:animate-dialog-in data-[state=closed]:animate-dialog-out",
 };
@@ -49,7 +49,7 @@ const ModalView = ({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-overlay bg-black/70 backdrop-blur-sm data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+        <Dialog.Overlay className="fixed inset-0 z-overlay bg-black/70 backdrop-blur-xs data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <Dialog.Content
           ref={contentRef}
           role={role}
@@ -76,7 +76,7 @@ const ModalView = ({
           onEscapeKeyDown={onEscapeKeyDown}
           onInteractOutside={onInteractOutside}
           className={cn(
-            "fixed z-overlay flex w-full flex-col overflow-y-auto overscroll-contain border border-border bg-black p-4 text-fg shadow-elevated outline-none",
+            "fixed z-overlay flex w-full flex-col overflow-y-auto overscroll-contain border border-border bg-black p-4 text-fg shadow-elevated outline-hidden",
             mobileClasses[mobile],
             "sm:inset-auto sm:left-1/2 sm:top-1/2 sm:h-auto sm:max-h-[88vh] sm:w-[92vw] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:p-5",
             "sm:data-[state=open]:animate-dialog-in sm:data-[state=closed]:animate-dialog-out",

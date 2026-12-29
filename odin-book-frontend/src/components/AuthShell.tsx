@@ -9,14 +9,14 @@ interface AuthShellProps {
 }
 
 const AuthShell = ({ title, subtitle, children, footer }: AuthShellProps) => (
-  <div className="flex min-h-[100dvh] flex-col bg-black text-fg lg:flex-row">
+  <div className="flex min-h-dvh flex-col bg-black text-fg lg:flex-row">
     <section
       aria-label="About Odin Book"
       className="relative hidden flex-1 overflow-hidden border-r border-border lg:flex lg:flex-col lg:justify-between lg:p-14"
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-40 -top-40 h-[720px] w-[720px] rounded-full bg-[radial-gradient(circle,rgb(var(--color-accent)/0.22),transparent_65%)]"
+        className="pointer-events-none absolute -left-40 -top-40 h-[720px] w-[720px] rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-accent)_22%,transparent),transparent_65%)]"
       />
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-24 opacity-[0.07]">
         <LogoMark size={520} />
