@@ -16,10 +16,6 @@ export const isUniqueViolation = (error: unknown, field?: string): boolean => {
 export const isRecordNotFound = (error: unknown): boolean =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025";
 
-/** Foreign-key violation (P2003): the referenced row does not exist (any more). */
-export const isForeignKeyViolation = (error: unknown): boolean =>
-  error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003";
-
 /**
  * Postgres `character_not_in_repertoire` (22021): text it can't store, such as a NUL. The code is
  * on the error itself from `pg`, in `meta` from a raw Prisma query, and only in the message from

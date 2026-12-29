@@ -6,11 +6,6 @@ export const param = (req: Request, key: string): string => {
   return typeof value === "string" ? value : "";
 };
 
-export const optionalQuery = (req: Request, key: string): string | undefined => {
-  const value = req.query[key];
-  return typeof value === "string" ? value : undefined;
-};
-
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const isUuid = (value: unknown): value is string => typeof value === "string" && UUID_PATTERN.test(value);

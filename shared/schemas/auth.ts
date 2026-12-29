@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { MAX_USERNAME_LENGTH } from "./common.js";
 // Display-name rules are defined once (users.ts) and shared by register + profile edit.
 import { usernameSchema } from "./users.js";
 
@@ -8,8 +7,6 @@ export const handleRegex = /^[a-zA-Z0-9_]{2,15}$/;
 /** bcrypt only uses the first 72 bytes of a password; reject longer ones instead of truncating. */
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_BYTES = 72;
-/** Alias of `MAX_USERNAME_LENGTH` (shared/schemas/common.ts), kept for existing imports. */
-export const USERNAME_MAX_LENGTH = MAX_USERNAME_LENGTH;
 export const EMAIL_MAX_LENGTH = 254;
 
 /**

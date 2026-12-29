@@ -45,9 +45,6 @@ const loadUser = async (claims: SessionClaims): Promise<AuthUserPayload> => {
   return user;
 };
 
-/** Resolves a bearer token to the current user, or throws 401. */
-export const authenticateToken = async (token: string): Promise<AuthUserPayload> => loadUser(verifyAccessToken(token));
-
 /** Methods whose handlers may run while the user lookup is still in flight (no side effects). */
 const SPECULATIVE_METHODS = new Set(["GET", "HEAD"]);
 

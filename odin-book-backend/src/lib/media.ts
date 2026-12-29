@@ -18,7 +18,6 @@ import { AppError } from "./AppError.js";
 import logger from "./logger.js";
 
 export const UPLOAD_ROOT = "odin-book";
-export const UPLOAD_PURPOSES = ["post", "avatar", "banner"] as const satisfies readonly UploadPurpose[];
 export type ResourceType = "image" | "video";
 
 const ALLOWED_FORMATS: Record<ResourceType, string> = {

@@ -76,15 +76,7 @@ export const reportReasonSchema = storableTextSchema("Reason")
 
 export const reportSchema = z.object({ reason: reportReasonSchema.optional() });
 
-export const userIdParamsSchema = z.object({ userId: uuidSchema });
 export const postIdParamsSchema = z.object({ postId: uuidSchema });
-export const handlerParamsSchema = z.object({
-  handler: z
-    .string()
-    .trim()
-    .transform((value) => value.replace(/^@+/, ""))
-    .pipe(z.string().regex(/^[A-Za-z0-9_]{1,30}$/, { error: "Invalid handle" })),
-});
 
 /** `/tag/:tag` param: optional leading "#", normalized to lowercase. */
 export const hashtagSchema = z

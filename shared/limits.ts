@@ -27,8 +27,6 @@ export const CONTROL_OR_FORMAT_CHARS = /[\p{Cc}\p{Cf}\p{Cs}]/u;
 /** Same, but allowing line breaks and tabs (multi-line text such as a bio). */
 export const CONTROL_OR_FORMAT_CHARS_EXCEPT_NEWLINES = /[^\P{Cc}\n\r\t]|[\p{Cf}\p{Cs}]/u;
 
-export const hasControlOrFormatChars = (value: string): boolean => CONTROL_OR_FORMAT_CHARS.test(value);
-
 /**
  * Hashtags: "#" at the start or after a character that is not
  * [A-Za-z0-9_&/], followed by 1–50 of [A-Za-z0-9_] with at least one letter.

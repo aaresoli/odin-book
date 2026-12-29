@@ -1,12 +1,6 @@
 import { randomUUID } from "node:crypto";
 import logger from "./logger.js";
-import {
-  disconnectRedis,
-  getReadyCommandClient,
-  getSubscriberClient,
-  isRedisConfigured,
-  onSubscriberReady,
-} from "./redis.js";
+import { getReadyCommandClient, getSubscriberClient, isRedisConfigured, onSubscriberReady } from "./redis.js";
 
 /**
  * Realtime fan-out (SSE).
@@ -228,9 +222,4 @@ export const resetLocalRealtimeState = (): void => {
   if (refreshTimer) clearInterval(refreshTimer);
   refreshTimer = null;
   subscriptionSetUp = false;
-};
-
-export const disconnectRealtime = async (): Promise<void> => {
-  resetLocalRealtimeState();
-  await disconnectRedis();
 };
