@@ -1,4 +1,5 @@
 import { execSync } from "node:child_process";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import type { TestProject } from "vitest/node";
 import { requireTestDatabaseUrl, workerDatabase } from "./testDatabase.js";
@@ -18,7 +19,7 @@ export default async function globalSetup(project: TestProject) {
   if (workers === 1) return;
 
   const { adminUrl } = workerDatabase(url, 1);
-  const admin = new PrismaClient({ datasourceUrl: adminUrl });
+  const admin = new PrismaClient({ adapter: new PrismaPg({ connectionString: adminUrl }) });
   try {
     for (let worker = 1; worker <= workers; worker++) {
       const { base, name } = workerDatabase(url, worker);

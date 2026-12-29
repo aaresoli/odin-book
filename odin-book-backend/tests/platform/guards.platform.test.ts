@@ -1,8 +1,8 @@
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../../src/app.js";
 import { EnvValidationError, loadEnv } from "../../src/config/env.js";
-import { prismaDatasourceUrl } from "../../src/db/prisma.js";
+import { prismaPoolSettings } from "../../src/db/connection.js";
 import { authHeader, createTestUser } from "../helpers.js";
 import { getTestApp } from "../testApp.js";
 
@@ -124,6 +124,8 @@ describe("demo guard", () => {
 });
 
 describe("environment validation", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   it("sizes Prisma's pool explicitly unless DATABASE_URL already does", () => {
     const env = { DATABASE_URL: "postgresql://x", JWT_SECRET: "s" };
     expect(loadEnv(env).DB_WRITE_POOL_SIZE).toBe(10);
@@ -133,11 +135,15 @@ describe("environment validation", () => {
       expect(() => loadEnv({ ...env, DB_WRITE_POOL_SIZE: size })).toThrow(/DB_WRITE_POOL_SIZE/);
     }
 
-    const url = (DATABASE_URL: string, DB_WRITE_POOL_SIZE?: string) =>
-      prismaDatasourceUrl({ DATABASE_URL, DB_WRITE_POOL_SIZE });
-    expect(url("postgresql://h/db")).toBe("postgresql://h/db?connection_limit=10");
-    expect(url("postgresql://h/db?schema=a", "4")).toBe("postgresql://h/db?schema=a&connection_limit=4");
-    expect(url("postgresql://h/db?connection_limit=7", "4")).toBe("postgresql://h/db?connection_limit=7");
+    const poolSize = (url: string, size?: string) => {
+      vi.stubEnv("DATABASE_URL", url);
+      vi.stubEnv("DB_WRITE_POOL_SIZE", size);
+      return prismaPoolSettings().pool.max;
+    };
+    expect(poolSize("postgresql://h/db")).toBe(10);
+    expect(poolSize("postgresql://h/db", "")).toBe(10);
+    expect(poolSize("postgresql://h/db?schema=a", "4")).toBe(4);
+    expect(poolSize("postgresql://h/db?connection_limit=7", "4")).toBe(7);
   });
 
   const base = { DATABASE_URL: "postgresql://x/y", JWT_SECRET: "dev" } as NodeJS.ProcessEnv;

@@ -15,7 +15,7 @@ export default tseslint.config(
       ecmaVersion: 2022,
       globals: globals.node,
       parserOptions: {
-        projectService: { allowDefaultProject: ["eslint.config.js", "vitest.config.ts"] },
+        projectService: { allowDefaultProject: ["eslint.config.js", "prisma.config.ts", "vitest.config.ts"] },
         tsconfigRootDir: import.meta.dirname,
       },
     },

@@ -1,15 +1,34 @@
 import { Prisma } from "@prisma/client";
 import { AppError } from "./AppError.js";
 
+/** What the `pg` adapter reports about a database error, in `error.meta.driverAdapterError.cause`. */
+interface DriverErrorCause {
+  /** Postgres SQLSTATE, e.g. `23505`. */
+  originalCode?: string;
+  constraint?: { index?: string; fields?: string[] };
+}
+
+const driverErrorCause = (error: unknown): DriverErrorCause | undefined =>
+  error instanceof Prisma.PrismaClientKnownRequestError
+    ? (error.meta as { driverAdapterError?: { cause?: DriverErrorCause } } | undefined)?.driverAdapterError?.cause
+    : undefined;
+
+/** The Postgres SQLSTATE behind an error from Prisma (raw or generated query) or directly from `pg`. */
+export const postgresErrorCode = (error: unknown): string | undefined =>
+  error instanceof Prisma.PrismaClientKnownRequestError
+    ? driverErrorCause(error)?.originalCode
+    : (error as { code?: string } | null | undefined)?.code;
+
 /** Prisma unique-constraint violation (P2002), optionally on a specific field. */
 export const isUniqueViolation = (error: unknown, field?: string): boolean => {
   if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") {
     return false;
   }
   if (!field) return true;
-  const target = (error.meta as { target?: unknown } | undefined)?.target;
-  if (Array.isArray(target)) return target.includes(field);
-  return typeof target === "string" && target.includes(field);
+  const constraint = driverErrorCause(error)?.constraint;
+  // Postgres names the index, and Prisma names indexes `<Table>_<field>_<field>_key`.
+  const fields = constraint?.fields ?? constraint?.index?.split("_").slice(1, -1) ?? [];
+  return fields.includes(field);
 };
 
 /** "Record to update/delete not found" (P2025). */
