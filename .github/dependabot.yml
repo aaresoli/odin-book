@@ -13,7 +13,7 @@ updates:
       vitest:
         patterns: [vitest, "@vitest/*"]
     ignore:
-      # Prisma 7 moves the connection URL and the generated client: a migration, not a version bump.
+      # Prisma 7 is adopted; 8 is held back: it has no @prisma/client and needs rewritten queries and new migrations.
       - dependency-name: prisma
         update-types: ["version-update:semver-major"]
       - dependency-name: "@prisma/*"

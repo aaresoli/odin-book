@@ -2,8 +2,8 @@
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 
-const shadow = process.env.SHADOW_DATABASE_URL;
-if (!shadow) {
+// prisma.config.ts passes the variable on to the CLI.
+if (!process.env.SHADOW_DATABASE_URL) {
   console.error("Set SHADOW_DATABASE_URL to an empty scratch database.");
   process.exit(1);
 }
@@ -16,10 +16,8 @@ const { status } = spawnSync(
     "diff",
     "--from-migrations",
     "prisma/migrations",
-    "--to-schema-datamodel",
+    "--to-schema",
     "prisma/schema.prisma",
-    "--shadow-database-url",
-    shadow,
     "--exit-code",
   ],
   { stdio: "inherit" },

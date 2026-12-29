@@ -22,7 +22,9 @@ import { createHash } from "node:crypto";
 import pg from "pg";
 import { getEnv } from "../config/env.js";
 import { AppError } from "../lib/AppError.js";
+import { postgresErrorCode } from "../lib/prismaErrors.js";
 import type { Db } from "../lib/relationships.js";
+import { connectionString } from "./connection.js";
 
 // `timestamp(3)` columns hold UTC (Prisma's convention): parse them as UTC, not local time.
 pg.types.setTypeParser(pg.types.builtins.TIMESTAMP, (value) => new Date(`${value.replace(" ", "T")}Z`));
@@ -35,28 +37,6 @@ const POOL_CONFIG = {
 } as const satisfies Record<PoolName, { sizeVariable: string; statementTimeoutMs: number }>;
 
 const pools = new Map<PoolName, pg.Pool>();
-
-/** Translate Prisma's schema option to a PostgreSQL startup setting. */
-const connectionString = (): string => {
-  const raw = process.env.DATABASE_URL;
-  if (!raw) throw new Error("DATABASE_URL is not set");
-  const url = new URL(raw);
-  const schema = url.searchParams.get("schema") || "public";
-  const searchPath = pg.escapeIdentifier(schema).replace(/[\\\s]/g, "\\$&");
-  const existingOptions = url.searchParams.get("options") ?? "";
-  url.searchParams.set("options", `${existingOptions} -c jit=off -c search_path=${searchPath}`.trim());
-  for (const key of [
-    "schema",
-    "connection_limit",
-    "pool_timeout",
-    "pgbouncer",
-    "statement_cache_size",
-    "socket_timeout",
-  ]) {
-    url.searchParams.delete(key);
-  }
-  return url.toString();
-};
 
 const getPool = (name: PoolName): pg.Pool => {
   let pool = pools.get(name);
@@ -106,8 +86,8 @@ export async function sql<T>(query: Prisma.Sql, options: SqlOptions = {}): Promi
   return result.rows;
 }
 
-/** True for Postgres `query_canceled` (statement timeout), from either driver. */
-export const isStatementTimeout = (error: unknown): boolean => (error as { code?: string } | null)?.code === "57014";
+/** True for Postgres `query_canceled` (statement timeout), from the lean pools or from Prisma. */
+export const isStatementTimeout = (error: unknown): boolean => postgresErrorCode(error) === "57014";
 
 /** Error handler for `search` pool queries: a statement timeout becomes a friendly 400. */
 export const rethrowSearchError = (error: unknown): never => {

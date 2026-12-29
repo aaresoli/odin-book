@@ -25,6 +25,18 @@ RUN npx prisma generate \
   && npm run build \
   && npm prune --omit=dev --no-audit --no-fund \
   && npm cache clean --force
+# The Prisma CLI is only here for `migrate`. Drop what Studio, `prisma dev` and `prisma generate`
+# need (about 230 MB): their UI and bundled Postgres, TypeScript, and the query compilers of every
+# database (the generated client in .prisma/client has its own copy). `validate` and the client
+# import fail the build if a later version needs one of these files to start.
+RUN cd node_modules \
+  && rm -rf typescript @types react-dom elkjs @visx @electric-sql \
+    @prisma/studio-core/dist/ui @prisma/studio-core/dist/metafile-*.json \
+    @prisma/dev/dist/runtime-assets @prisma/query-plan-executor @prisma/streams-local \
+    @prisma/client/runtime/query_compiler_* @prisma/client/runtime/*.map prisma/build/query_compiler_* \
+  && cd .. \
+  && node_modules/.bin/prisma validate \
+  && DATABASE_URL=postgresql://build/check node -e 'import("./dist/odin-book-backend/src/db/prisma.js")'
 
 FROM node:22.24-alpine AS runtime
 RUN apk add --no-cache openssl tini
@@ -36,6 +48,8 @@ WORKDIR /app
 COPY --from=build --chown=node:node /app/odin-book-backend/package.json /app/odin-book-backend/package-lock.json ./
 COPY --from=build --chown=node:node /app/odin-book-backend/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/odin-book-backend/prisma ./prisma
+# Tells the CLI where the schema, the migrations and DATABASE_URL are.
+COPY --from=build --chown=node:node /app/odin-book-backend/prisma.config.ts ./
 COPY --from=build --chown=node:node /app/odin-book-backend/dist ./dist
 USER node
 EXPOSE 3000

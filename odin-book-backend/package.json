@@ -23,7 +23,8 @@
   "license": "ISC",
   "description": "Backend API for the Odin Book social app.",
   "dependencies": {
-    "@prisma/client": "^5.22.0",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "@sentry/node": "^11.30.0",
     "bcrypt": "^6.0.0",
     "cloudinary": "^2.12.0",
@@ -37,7 +38,7 @@
     "pg": "^8.23.1",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
-    "prisma": "^5.22.0",
+    "prisma": "^7.10.1",
     "rate-limit-redis": "^6.0.2",
     "redis": "^6.4.0",
     "zod": "^4.6.7"
@@ -66,5 +67,9 @@
   },
   "engines": {
     "node": ">=22.18.0 <23"
+  },
+  "overrides": {
+    "effect": "^3.22.1",
+    "mysql2": "^3.24.7"
   }
 }
