@@ -4,12 +4,12 @@ import { toast } from "@/shared/lib/toast";
 import type { ProfileUser } from "@shared/types";
 import { IconButton } from "../../../components/ui/IconButton";
 import { LazyMenu } from "../../../components/ui/LazyMenu";
-import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
+import { useConfirmBlock } from "../context/BlockDialogContext";
 import { useBlockMutation, useMuteMutation } from "../hooks/useSafetyMutation";
 import ReportUserDialog from "./ReportUserDialog";
 
 const itemClass =
-  "flex cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-semibold text-fg outline-hidden data-highlighted:bg-white/8";
+  "flex cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-semibold text-fg outline-hidden data-highlighted:bg-tint/8";
 
 /**
  * ⋯ menu on another user's profile (UX-08): copy link, mute/unmute (undo toast), block/unblock
@@ -17,10 +17,10 @@ const itemClass =
  */
 const ProfileActionsMenu = ({ profile }: { profile: ProfileUser }) => {
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const [confirmBlock, setConfirmBlock] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const muteMutation = useMuteMutation();
   const blockMutation = useBlockMutation();
+  const confirmBlock = useConfirmBlock();
   const { muting, blocking } = profile.relationship;
   const target = { userId: profile.id, handler: profile.handler };
 
@@ -41,7 +41,7 @@ const ProfileActionsMenu = ({ profile }: { profile: ProfileUser }) => {
           align: "end",
           sideOffset: 6,
           className:
-            "z-overlay min-w-[240px] rounded-2xl border border-border bg-black p-1.5 shadow-elevated data-[state=open]:animate-fade-in",
+            "z-overlay min-w-[240px] rounded-2xl border border-border bg-bg p-1.5 shadow-elevated data-[state=open]:animate-fade-in",
         }}
         trigger={
           <IconButton
@@ -69,7 +69,11 @@ const ProfileActionsMenu = ({ profile }: { profile: ProfileUser }) => {
             )}
             <DropdownMenu.Item
               className={itemClass}
-              onSelect={() => (blocking ? blockMutation.mutate({ ...target, blocking: false }) : setConfirmBlock(true))}
+              onSelect={() =>
+                blocking
+                  ? blockMutation.mutate({ ...target, blocking: false })
+                  : confirmBlock({ user: profile, triggerRef })
+              }
             >
               <Ban size={18} aria-hidden="true" /> {blocking ? "Unblock" : "Block"} @{profile.handler}
             </DropdownMenu.Item>
@@ -81,20 +85,6 @@ const ProfileActionsMenu = ({ profile }: { profile: ProfileUser }) => {
         )}
       </LazyMenu>
 
-      <ConfirmDialog
-        open={confirmBlock}
-        onOpenChange={(open) => {
-          if (!blockMutation.isPending) setConfirmBlock(open);
-        }}
-        title={`Block @${profile.handler}?`}
-        description="They won't be able to follow you, message you or see your posts, and you won't see theirs. Any follows between you are removed."
-        confirmLabel="Block"
-        tone="danger"
-        loading={blockMutation.isPending}
-        onConfirm={() =>
-          blockMutation.mutate({ ...target, blocking: true }, { onSettled: () => setConfirmBlock(false) })
-        }
-      />
       <ReportUserDialog
         open={reportOpen}
         onOpenChange={setReportOpen}

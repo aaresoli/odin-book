@@ -70,7 +70,7 @@ export default function Notifications() {
   }, [visible, unreadCount, marking, markAllRead, attemptKey]);
 
   let body;
-  if (query.isError) {
+  if (query.isError && !query.data) {
     body = (
       <ErrorState
         title="Couldn't load notifications."
@@ -108,6 +108,7 @@ export default function Notifications() {
         <InfiniteScrollLoader
           hasNextPage={query.hasNextPage}
           isFetchingNextPage={query.isFetchingNextPage}
+          isFetchNextPageError={query.isFetchNextPageError}
           fetchNextPage={() => void query.fetchNextPage()}
           noPostsText={notifications.length > 0 ? "You're all caught up" : undefined}
         />
@@ -121,7 +122,7 @@ export default function Notifications() {
         value={tab}
         onValueChange={(value) => setSearchParams(value === "mentions" ? { tab: "mentions" } : {}, { replace: true })}
       >
-        <div className="sticky top-0 z-10 border-b border-border bg-black/80 backdrop-blur-md">
+        <div className="sticky top-0 z-10 border-b border-border bg-header backdrop-blur-md">
           <div className="flex h-[53px] items-center justify-between px-4">
             <h1 className="text-xl font-bold text-fg">Notifications</h1>
             <IconButton
@@ -147,7 +148,7 @@ export default function Notifications() {
                 {label}
                 <span
                   aria-hidden="true"
-                  className="absolute bottom-0 h-1 w-14 rounded-full bg-accent opacity-0 group-data-[state=active]:opacity-100"
+                  className="absolute bottom-0 h-1 w-14 rounded-full bg-accent-ink opacity-0 group-data-[state=active]:opacity-100"
                 />
               </Tabs.Trigger>
             ))}

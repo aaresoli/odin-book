@@ -31,7 +31,7 @@ const Trends = () => {
       <h2 id="explore-trends" className={sectionHeading}>
         Trends for you
       </h2>
-      {isError ? (
+      {isError && !data ? (
         <ErrorState compact title="Couldn't load trends." onRetry={() => void refetch()} retrying={isRefetching} />
       ) : isPending ? (
         <div aria-busy="true" className="space-y-4 px-4 py-2">
@@ -75,13 +75,13 @@ const Trends = () => {
 const Suggestions = () => {
   const { data, isPending, isError, refetch, isRefetching } = useSuggestedUsersQuery(8);
   const users = data?.users ?? [];
-  if (!isPending && !isError && users.length === 0) return null;
+  if (data && users.length === 0) return null;
   return (
     <section aria-labelledby="explore-follow">
       <h2 id="explore-follow" className={sectionHeading}>
         Suggested for you
       </h2>
-      {isError ? (
+      {isError && !data ? (
         <ErrorState compact title="Couldn't load suggestions." onRetry={() => void refetch()} retrying={isRefetching} />
       ) : isPending ? (
         <div aria-busy="true" className="space-y-4 px-4 py-2">
@@ -111,9 +111,9 @@ const SearchResults = ({ query }: { query: string }) => {
 
   const postsTimedOut = isApiError(posts.error) && posts.error.code === "bad_request";
   const loading = people.isPending || posts.isPending;
-  const nothing = people.isSuccess && posts.isSuccess && users.length === 0 && postList.length === 0;
+  const nothing = people.data && posts.data && users.length === 0 && postList.length === 0;
 
-  if (people.isError && posts.isError) {
+  if (people.isError && !people.data && posts.isError && !posts.data) {
     return (
       <ErrorState
         title={postsTimedOut ? "That search took too long." : "Couldn't search right now."}
@@ -151,7 +151,7 @@ const SearchResults = ({ query }: { query: string }) => {
         <h2 id="explore-posts" className={sectionHeading}>
           Posts
         </h2>
-        {posts.isError ? (
+        {posts.isError && !posts.data ? (
           <ErrorState
             compact
             title={postsTimedOut ? "That search took too long — try something more specific." : "Couldn't load posts."}
@@ -166,6 +166,7 @@ const SearchResults = ({ query }: { query: string }) => {
             renderItem={renderPost}
             hasNextPage={posts.hasNextPage}
             isFetchingNextPage={posts.isFetchingNextPage}
+            isFetchNextPageError={posts.isFetchNextPageError}
             fetchNextPage={() => void posts.fetchNextPage()}
             endText=""
           />
@@ -209,7 +210,7 @@ export default function Explore() {
   return (
     <div>
       <VisuallyHidden as="h1">Explore</VisuallyHidden>
-      <div className="sticky top-0 z-10 border-b border-border bg-black/80 px-4 py-2 backdrop-blur-md">
+      <div className="sticky top-0 z-10 border-b border-border bg-header px-4 py-2 backdrop-blur-md">
         <form
           role="search"
           aria-label="Explore search"
@@ -238,7 +239,7 @@ export default function Explore() {
               }
             }}
             placeholder="Search people and posts"
-            className="h-11 w-full rounded-full border border-transparent bg-surface-raised pl-10 pr-11 text-[15px] text-fg outline-hidden placeholder:text-muted focus:border-accent focus:bg-black [&::-webkit-search-cancel-button]:hidden"
+            className="h-11 w-full rounded-full border border-transparent bg-surface-raised pl-10 pr-11 text-[15px] text-fg outline-hidden placeholder:text-muted focus:border-accent-ink focus:bg-bg [&::-webkit-search-cancel-button]:hidden"
           />
           {text && (
             <IconButton

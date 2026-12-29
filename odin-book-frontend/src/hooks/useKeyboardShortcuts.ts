@@ -19,9 +19,6 @@ const readEnabled = (): boolean => {
   }
 };
 
-/** Read the preference outside React. Defaults to enabled. */
-export const getShortcutsEnabled = (): boolean => readEnabled();
-
 /** Persist the preference and notify every subscriber (same tab and other tabs). */
 export const setShortcutsEnabled = (enabled: boolean): void => {
   try {

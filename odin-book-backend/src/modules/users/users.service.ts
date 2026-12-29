@@ -2,15 +2,15 @@
  * Read side of the users module: profiles, follow/mute/block lists, search and suggestions.
  * All lists hide users in a block relationship with the viewer (D8).
  */
-import { sql } from "../../db/sql.js";
+import { rethrowSearchError, sql } from "../../db/sql.js";
 import { Prisma } from "@prisma/client";
 import type { UserListItem } from "../../../../shared/types.js";
 import prisma from "../../db/prisma.js";
 import { AppError } from "../../lib/AppError.js";
 import { decodeDateIdCursor, encodeDateIdCursor, keysetSqlCondition, sliceWithCursor } from "../../lib/pagination.js";
 import { isUniqueViolation } from "../../lib/prismaErrors.js";
-import { assertUserExists, userVisibilityWhere } from "../../lib/relationships.js";
-import { queryUsers, toUserListItems, userListItemSelect } from "../../lib/serializers/user.js";
+import { assertUserExists } from "../../lib/relationships.js";
+import { queryUsers } from "../../lib/serializers/user.js";
 import { limitSql, notBlockedSql } from "../../lib/sql.js";
 
 export interface UserPage {
@@ -134,7 +134,7 @@ const SEARCH_CANDIDATE_SLACK = 30;
  * when there are `limit` + slack of them the other branches (whose fuzzy `%` scans cost ~1 ms
  * each) are skipped, as nothing they find could rank in the top `limit`.
  * Excludes the viewer and anyone in a block relationship with them.
- * `< 2` chars → no users. One statement (ranking + hydration).
+ * `< 2` chars → no users. One statement (ranking + hydration) on the `search` pool, like post search.
  */
 export async function searchUsers(viewerId: string, rawQuery: string, limit: number): Promise<UserListItem[]> {
   const query = rawQuery.trim().replace(/\s+/g, " ").replace(/^@+/, "");
@@ -195,8 +195,8 @@ export async function searchUsers(viewerId: string, rawQuery: string, limit: num
       LIMIT ${limitSql(limit)}`,
     Prisma.sql`src.rank`,
     // Similarity/ILIKE selectivity depends on the query string: plan for the actual one.
-    { prepare: false },
-  );
+    { pool: "search", prepare: false },
+  ).catch(rethrowSearchError);
   return rows.map((row) => row.user);
 }
 
@@ -280,17 +280,6 @@ export async function suggestedUsers(viewerId: string, limit: number): Promise<U
     return suggestedUsers(viewerId, limit);
   }
   return rows.map((row) => row.user);
-}
-
-/** Legacy `GET /api/user` (one release): newest visible accounts, bare array. */
-export async function latestUsers(viewerId: string, limit = 10): Promise<UserListItem[]> {
-  const rows = await prisma.user.findMany({
-    where: { id: { not: viewerId }, ...userVisibilityWhere(viewerId) },
-    select: userListItemSelect,
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    take: limit,
-  });
-  return toUserListItems(viewerId, rows);
 }
 
 export const DEFAULT_USER_REPORT_REASON = "User report";

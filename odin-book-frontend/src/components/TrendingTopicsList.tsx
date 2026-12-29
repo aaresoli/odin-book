@@ -8,6 +8,7 @@ const bareTag = (tag: string) => tag.replace(/^#+/, "");
 
 const TrendingTopicsList = () => {
   const { data, isLoading, isError, refetch, isRefetching } = useTrendingTopics();
+  const failed = isError && !data;
   const topics = Array.isArray(data) ? data : [];
 
   return (
@@ -25,10 +26,10 @@ const TrendingTopicsList = () => {
           ))}
         </div>
       )}
-      {isError && (
+      {failed && (
         <ErrorState compact title="Couldn't load trends." onRetry={() => void refetch()} retrying={isRefetching} />
       )}
-      {!isLoading && !isError && (
+      {!isLoading && !failed && (
         <ol className="pb-2">
           {topics.slice(0, 7).map((topic, index) => {
             const tag = bareTag(topic.tag);

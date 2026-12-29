@@ -103,7 +103,7 @@ export default function SignUp() {
   const feedback = (field: FieldName) => (
     <>
       {errors[field] && (
-        <p id={`${field}-error`} className="mt-1.5 text-sm text-red-400">
+        <p id={`${field}-error`} className="mt-1.5 text-sm text-danger-ink">
           {errors[field]}
         </p>
       )}
@@ -124,7 +124,7 @@ export default function SignUp() {
       footer={
         <>
           Already have an account?{" "}
-          <Link to="/login" className="font-semibold text-accent hover:underline">
+          <Link to="/login" className="font-semibold text-accent-ink hover:underline">
             Sign in
           </Link>
         </>
@@ -138,8 +138,8 @@ export default function SignUp() {
             </label>
             <div
               className={cn(
-                "flex rounded-lg border bg-white/4 transition-colors",
-                errors.handler ? "border-danger" : "border-border-strong focus-within:border-accent",
+                "flex rounded-lg border bg-tint/4 transition-colors",
+                errors.handler ? "border-danger" : "border-border-strong focus-within:border-accent-ink",
               )}
             >
               <span aria-hidden="true" className="flex items-center pl-3 text-muted">
@@ -217,7 +217,10 @@ export default function SignUp() {
         </div>
 
         {errors.general && (
-          <p role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-red-300">
+          <p
+            role="alert"
+            className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-danger-ink-soft"
+          >
             {errors.general}
           </p>
         )}

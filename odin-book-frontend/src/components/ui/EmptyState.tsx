@@ -17,7 +17,7 @@ export const EmptyState = ({ title, description, icon, action, className }: Empt
     {icon && (
       <div
         aria-hidden="true"
-        className="mb-4 grid h-14 w-14 place-items-center rounded-full bg-accent-soft text-accent"
+        className="mb-4 grid h-14 w-14 place-items-center rounded-full bg-accent-soft text-accent-ink"
       >
         {icon}
       </div>

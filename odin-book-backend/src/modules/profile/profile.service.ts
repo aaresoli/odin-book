@@ -1,13 +1,19 @@
 /**
  * Profile edit (SEC-03, BE-09, BE-12, D2): validated fields, server-built image URLs from
- * owner-prefixed public ids, current ids read from the DB, old assets destroyed only after the
- * update committed. Returns the public `AuthUser` (never the password hash or public ids).
+ * owner-prefixed public ids, current ids read from the DB, old assets destroyed in the
+ * background only after the update committed. Returns the public `AuthUser` (never the password hash or public ids).
  */
 import type { UpdateProfileInput } from "../../../../shared/schemas/users.js";
 import type { AuthUser } from "../../../../shared/types.js";
 import prisma from "../../db/prisma.js";
 import { AppError } from "../../lib/AppError.js";
-import { assertOwnedPublicId, canDestroy, deliveryUrl, destroyAssets, type DestroyTarget } from "../../lib/media.js";
+import {
+  assertOwnedPublicId,
+  canDestroy,
+  deliveryUrl,
+  destroyAssetsInBackground,
+  type DestroyTarget,
+} from "../../lib/media.js";
 
 const authUserSelect = {
   id: true,
@@ -70,7 +76,7 @@ export async function updateProfile(userId: string, input: UpdateProfileInput): 
   const targets: DestroyTarget[] = replaced
     .filter((publicId) => canDestroy(publicId, userId, true))
     .map((publicId) => ({ publicId, resourceType: "image" }));
-  await destroyAssets(targets);
+  destroyAssetsInBackground(targets);
 
   return { ...user, createdAt: user.createdAt.toISOString() };
 }

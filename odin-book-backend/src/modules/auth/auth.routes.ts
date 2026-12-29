@@ -23,7 +23,6 @@ export const createAuthRouter = (limiters: AuthRouterLimiters | RequestHandler) 
 
   router.post("/login", resolved.auth, resolved.loginAccount ?? pass, asyncHandler(login));
   router.post("/register", resolved.auth, resolved.register ?? pass, asyncHandler(register));
-  router.get("/verify-token", verifyToken, asyncHandler(getUser));
   router.get("/me", verifyToken, asyncHandler(getUser));
   router.post(
     "/password",

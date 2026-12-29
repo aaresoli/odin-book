@@ -58,12 +58,10 @@ export const handlers = [
     );
   }),
 
-  ...["/api/auth/me", "/api/auth/verify-token"].map((path) =>
-    http.get(apiPath(path), ({ request }) => {
-      const user = userForRequest(request);
-      return user ? HttpResponse.json<AuthUser>(user) : unauthorized();
-    }),
-  ),
+  http.get(apiPath("/api/auth/me"), ({ request }) => {
+    const user = userForRequest(request);
+    return user ? HttpResponse.json<AuthUser>(user) : unauthorized();
+  }),
 
   http.post(apiPath("/api/auth/password"), async ({ request }) => {
     const user = userForRequest(request);
@@ -90,7 +88,6 @@ export const handlers = [
 
   http.get(apiPath("/api/realtime/presence"), () => HttpResponse.json<PresenceResponse>({ online: [] })),
 
-  http.post(apiPath("/api/user/:userId/follow"), () => HttpResponse.json({ success: true, following: true })),
   http.put(apiPath("/api/user/:userId/follow"), () =>
     HttpResponse.json<FollowStateResponse>({ following: true, followerCount: 1 }),
   ),

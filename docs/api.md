@@ -1,6 +1,6 @@
 # API reference
 
-The REST + SSE API served by `odin-book-backend`. Request schemas live in `shared/schemas/*` and response types in `shared/types.ts`; both apps import them, so this page and those files should always agree. The Express routers are in `odin-book-backend/src/modules/*/*.routes.ts`.
+The REST + SSE API served by `odin-book-backend`. Request and response schemas live in `shared/schemas/*` (response types in `shared/types.ts` are inferred from them); both apps import them, so this page and those files should always agree. The Express routers are in `odin-book-backend/src/modules/*/*.routes.ts`. A machine-readable [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0) document, generated from the same schemas, is served at `GET /api/openapi.json` (public, cached for an hour).
 
 - [Conventions](#conventions): auth, errors, pagination, rate limits
 - [Shapes](#shapes)
@@ -31,34 +31,36 @@ The REST + SSE API served by `odin-book-backend`. Request schemas live in `share
 | 403    | `demo_read_only`         | action not allowed for the demo account                                                          |
 | 403    | `likes_private`          | someone else's Likes tab                                                                         |
 | 404    | `not_found`              | unknown route, missing or soft-deleted resource, malformed UUID                                  |
-| 409    | `conflict`               | email or handle already taken                                                                    |
+| 409    | `conflict`               | email or handle already taken; the account was updated elsewhere during a password change        |
 | 413    | `payload_too_large`      | body over the JSON limit                                                                         |
 | 415    | `unsupported_media_type` | multipart sent to a JSON endpoint                                                                |
 | 429    | `rate_limited`           | rate limit hit; `Retry-After` header is set                                                      |
 | 503    | `uploads_disabled`       | Cloudinary isn't configured                                                                      |
 | 500    | `internal_error`         | anything else (stack traces only when `NODE_ENV=development`)                                    |
 
-**Pagination.** List endpoints take `cursor` (opaque string, ≤ 200 chars) and `limit` (1–50, endpoint default ~20), and return `nextCursor: string | null`. Cursors are base64url-encoded keyset positions: pages never overlap or skip rows when new items arrive. Treat them as opaque.
+**Pagination.** List endpoints take `cursor` (opaque string, ≤ 200 chars) and `limit` (1–50, endpoint default ~20), and return `nextCursor: string | null`. Cursors are base64url-encoded keyset positions: pages never overlap or skip rows when new items arrive. The exception is `GET /api/post/search`, which is ranked by relevance: its cursor is an offset (at most 500), so results can shift between pages. Treat all cursors as opaque.
 
 **Rate limits** (off when `RATE_LIMITS=off` outside production; Redis-backed when `REDIS_URL` is set, in-memory otherwise; a Redis failure lets requests through rather than failing them):
 
-| Limiter                                   | Key             | Limit                                       |
-| ----------------------------------------- | --------------- | ------------------------------------------- |
-| all `/api`                                | IP              | 1000 / 15 min                               |
-| login + register                          | IP              | 30 / 15 min                                 |
-| register                                  | IP              | 10 / hour                                   |
-| login                                     | account (email) | 10 / 15 min                                 |
-| any write (`POST`/`PUT`/`PATCH`/`DELETE`) | user            | 600 / 15 min (deferred, see below)          |
-| create post                               | user            | 30 / 10 min                                 |
-| send DM                                   | user            | 60 / 10 min                                 |
-| typing                                    | user            | 60 / min (plus a silent 1 per 2 s per pair) |
-| follow / mute / block                     | user            | 100 / hour                                  |
-| reports                                   | user            | 20 / hour                                   |
-| search (posts, users)                     | user            | 60 / min                                    |
-| upload signatures                         | user            | 100 / hour                                  |
-| realtime tickets                          | user            | 30 / min                                    |
+| Limiter                                   | Key                              | Limit                                                                            |
+| ----------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------- |
+| all `/api`                                | IP                               | 1000 / 15 min                                                                    |
+| login + register + password change        | IP                               | 30 / 15 min                                                                      |
+| register                                  | IP                               | 10 / hour                                                                        |
+| login, failed attempts only               | account (email) and network (IP) | 10 / 15 min                                                                      |
+| login, failed attempts only               | account (email)                  | 100 / hour                                                                       |
+| any write (`POST`/`PUT`/`PATCH`/`DELETE`) | user                             | 600 / 15 min (deferred, see below); not `/auth/logout-all` or `/realtime/ticket` |
+| create post                               | user                             | 30 / 10 min                                                                      |
+| send DM                                   | user                             | 60 / 10 min                                                                      |
+| typing                                    | user                             | 60 / min (plus a silent 1 per 2 s per pair)                                      |
+| follow / mute / block                     | user                             | 100 / hour                                                                       |
+| reports                                   | user                             | 20 / hour                                                                        |
+| search (posts, users)                     | user                             | 60 / min (deferred)                                                              |
+| all `/api/uploads`                        | IP                               | 120 / 15 min                                                                     |
+| upload signatures                         | user                             | 100 / hour                                                                       |
+| realtime tickets                          | user                             | 30 / min                                                                         |
 
-The two coarse limiters (all `/api`, any write) are _deferred_: they decide from the last count they saw and update Redis in the background, so they never add a round trip; a burst can overshoot them by a few requests. The others wait for the store.
+Three limiters (all `/api`, any write, search) are _deferred_: they decide from the last count they saw and update Redis in the background, so they never add a round trip; a burst can overshoot them by a few requests. The others wait for the store.
 
 **Read tunnel.** `POST /api/read` with `{ "path": "/api/…" }` answers exactly like `GET <path>`, with the same auth, validation, status, body, `ETag` and `304` for a matching `If-None-Match`. The path must start with `/api/` (query string allowed, ≤ 2048 characters, no whitespace, `#` or `\`) and can't be `/api/read` itself; otherwise the answer is `400`. It exists for cross-origin clients: browsers cache CORS preflights per URL, so every new `GET` URL with an `Authorization` header costs a preflight round trip, while one tunnel URL is preflighted once. The SPA uses it for in-app reads when the API is on another origin, and plain `GET`s for its first-load requests (those keep HTTP-cache revalidation on repeat visits). CORS allows `If-None-Match` and exposes `ETag`.
 
@@ -89,19 +91,21 @@ Notification      = { id, type: "LIKE" | "REPOST" | "FOLLOW" | "REPLY" | "MENTIO
 - `_count` comes from counter columns kept exact by Postgres triggers.
 - `quoteUnavailable: true` (with `quotedPost: null`) means the quoted post was deleted or is hidden from the viewer.
 - Notification `content` is legacy text; clients render from `type` + `actor`.
-- For one release, user lists also carry the legacy viewer-only `followers`/`following` arrays the old UI used. New code shouldn't read them. (Posts no longer carry the legacy `likes`/`reposts`/`bookmarks` arrays: use `viewer`.)
 
 ## Auth & platform
 
-| Method & path                              | Auth         | Body / query                             | Response                                                 |
-| ------------------------------------------ | ------------ | ---------------------------------------- | -------------------------------------------------------- |
-| `GET /health`                              | –            |                                          | `{ status: "ok" }` (liveness)                            |
-| `GET /health/ready`                        | –            |                                          | `200 { status, db, redis }` or `503` (readiness)         |
-| `POST /api/auth/register`                  | –            | `{ email, password, username, handler }` | `201 { success, token, user: AuthUser }`                 |
-| `POST /api/auth/login`                     | –            | `{ email, password }`                    | `{ token, user }`; `401` "Invalid email or password"     |
-| `GET /api/auth/me` (alias `/verify-token`) | ✓            |                                          | `AuthUser`                                               |
-| `POST /api/auth/password`                  | ✓ (not demo) | `{ currentPassword, newPassword }`       | `{ token }`: a new token; every other session is revoked |
-| `POST /api/auth/logout-all`                | ✓ (not demo) |                                          | `204`: revokes every token, including this one           |
+| Method & path               | Auth         | Body / query                             | Response                                                 |
+| --------------------------- | ------------ | ---------------------------------------- | -------------------------------------------------------- |
+| `GET /health`               | –            |                                          | `{ status: "ok" }` (liveness)                            |
+| `GET /health/ready`         | –            |                                          | `{ status, db, redis }` (readiness), see below           |
+| `GET /api/openapi.json`     | –            |                                          | the OpenAPI 3.1 document                                 |
+| `POST /api/auth/register`   | –            | `{ email, password, username, handler }` | `201 { success, token, user: AuthUser }`                 |
+| `POST /api/auth/login`      | –            | `{ email, password }`                    | `{ token, user }`; `401` "Invalid email or password"     |
+| `GET /api/auth/me`          | ✓            |                                          | `AuthUser`                                               |
+| `POST /api/auth/password`   | ✓ (not demo) | `{ currentPassword, newPassword }`       | `{ token }`: a new token; every other session is revoked |
+| `POST /api/auth/logout-all` | ✓ (not demo) |                                          | `204`: revokes every token, including this one           |
+
+`/health/ready` answers `200` with `status: "ok"`, or `200` with `status: "degraded"` when Redis is configured but failing (the API keeps working without it). It answers `503` with `status: "error"` only when the database is unreachable.
 
 Registration rules: password 8–72 **bytes**; username 1–30 characters, trimmed, no control characters; handle 2–15 of `[A-Za-z0-9_]` (a leading `@` is stripped), not a reserved word, unique case-insensitively. Email and handle are `citext`, so lookups ignore case.
 
@@ -131,7 +135,7 @@ Registration rules: password 8–72 **bytes**; username 1–30 characters, trimm
 
 **Semantics**
 
-- Interactions are idempotent `PUT`/`DELETE`: the response is the resulting state. Retries and double clicks can't corrupt it. The legacy toggle routes (`POST /api/post/:id/likes|reposts|bookmarks`, `DELETE /api/post/:id/delete`) remain for one release.
+- Interactions are idempotent `PUT`/`DELETE`: the response is the resulting state. Retries and double clicks can't corrupt it.
 - _Following_ and the profile _posts_ tab are timelines of posts **and reposts**, ordered by event time (`eventAt`, `repostedBy`). _For you_ is chronological keyset pages, ranked within each page.
 - Soft-deleted posts disappear from every list and return `404`. Replies written by others survive.
 - Blocks hide content both ways. Mutes hide the muted user's posts from the viewer only. Profile lists for a block relationship return `posts: []`; `user.relationship` says why.
@@ -159,15 +163,15 @@ The browser uploads straight to Cloudinary: it POSTs multipart to `uploadUrl` wi
 | `GET /api/user/search`                            | `query`, `limit`                                                                             | `{ users }`                                                                           |
 | `GET /api/user/suggested`                         | `limit`                                                                                      | `{ users }` (excludes you, people you follow, muted and blocked)                      |
 
-Legacy (one release): `POST /api/user/edit` (same handler as `PATCH /api/user/me`), toggle `POST /api/user/:id/follow|mute|block`, and `GET /api/user` (bare `UserListItem[]`).
-
 ## Notifications
 
 | Method & path                                                                                    | Response                                                              |
 | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
 | `GET /api/user/notifications?cursor&limit&filter` (`filter=mentions`: mentions, replies, quotes) | `{ notifications: Notification[], nextCursor, unreadCount, allRead }` |
 | `GET /api/user/notifications/unread-count`                                                       | `{ count }`                                                           |
-| `POST /api/user/notifications/read-all`                                                          | `{ success: true }` (legacy alias: `POST /api/user/notifications`)    |
+| `POST /api/user/notifications/read-all`                                                          | `{ success: true }`                                                   |
+
+`unreadCount` and the notifications `count` stop at 100; show anything above 99 as 99+.
 
 Notifications from actors you blocked or muted, or who blocked you, are excluded. Likes and reposts are de-duplicated per actor and post, and follows are throttled to one per pair per 24 h.
 
@@ -202,6 +206,6 @@ A block in either direction makes loading the thread, sending and typing return 
 | `presence`       | `{ userId, online }`                                 | the user's ≤ 50 most recent DM partners and their own tabs (reference-counted across tabs) |
 | `shutdown`       | `{}`                                                 | every stream when the server drains (deploys)                                              |
 
-A comment line (`: ping`) is sent every 15 s as a heartbeat. `GET /api/realtime/presence?ids=a,b` (≤ 100 UUIDs, bearer auth) → `{ online: string[] }` gives the initial presence state.
+A comment line (`: ping`) is sent every 15 s as a heartbeat. `GET /api/realtime/presence?ids=a,b` (≤ 100 UUIDs, bearer auth) → `{ online: string[] }` gives the initial presence state. It only answers for you and people you share a DM conversation with, minus anyone in a block relationship with you. Other ids are left out of `online`, the same as someone who is offline.
 
 Events published on one API instance reach streams on every instance through Redis pub/sub. Without Redis, delivery is in-process, which is fine for a single machine.

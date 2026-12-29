@@ -9,14 +9,16 @@ import { getReadyCommandClient } from "./redis.js";
  * - `recordPostView` counts at most one view per viewer per post per hour (author excluded by
  *   the caller passing `authorId`). Pending counts live in the Redis hash `post:views:pending`.
  * - `flushPendingViews` runs every few seconds under a Redis lock (single runner): it atomically
- *   RENAMEs the pending hash to a private key, applies it in one SQL UPDATE, then deletes it.
- *   On SQL failure the counts are merged back. Orphaned `flushing` keys from a crashed run are
- *   picked up by the next run.
+ *   RENAMEs the pending hash to a private key and records that key in a set, applies it in one SQL
+ *   UPDATE, then deletes both. On SQL failure the counts are merged back. Keys a crashed run left
+ *   in the set are picked up by the next run.
  * - Without Redis, views are not counted (no-op), by design.
  */
 
 export const PENDING_VIEWS_KEY = "post:views:pending";
 export const FLUSHING_VIEWS_PREFIX = "post:views:flushing:";
+/** Set of the `flushing` keys that exist, so a run finds them without scanning all of Redis. */
+export const FLUSHING_VIEWS_SET = "post:views:flushing";
 export const VIEW_DEDUPE_SECONDS = 60 * 60;
 
 const RECORD_SCRIPT = `
@@ -24,6 +26,14 @@ if redis.call("SET", KEYS[1], "1", "NX", "EX", ARGV[2]) then
   return redis.call("HINCRBY", KEYS[2], ARGV[1], 1)
 end
 return 0`;
+
+/** Claims the pending hash, if any, and returns every key to flush. One step, so a crash can't lose a key. */
+const CLAIM_SCRIPT = `
+if redis.call("EXISTS", KEYS[1]) == 1 then
+  redis.call("RENAME", KEYS[1], KEYS[2])
+  redis.call("SADD", KEYS[3], KEYS[2])
+end
+return redis.call("SMEMBERS", KEYS[3])`;
 
 export const recordPostView = async (
   postId: string,
@@ -63,8 +73,6 @@ export const getPendingViewCounts = async (postIds: string[]): Promise<Map<strin
   return counts;
 };
 
-const isNoSuchKey = (error: unknown) => error instanceof Error && /no such key/i.test(error.message);
-
 const applyViewCounts = async (entries: [string, number][]): Promise<void> => {
   if (entries.length === 0) return;
   const ids = entries.map(([id]) => id);
@@ -90,12 +98,11 @@ const flushKey = async (key: string): Promise<number> => {
     logger.warn({ err: error }, "View flush SQL failed; re-queueing counts");
     const multi = client.multi();
     for (const [id, count] of entries) multi.hIncrBy(PENDING_VIEWS_KEY, id, count);
-    multi.del(key);
-    await multi.exec();
+    await multi.del(key).sRem(FLUSHING_VIEWS_SET, key).exec();
     throw error;
   }
 
-  await client.del(key);
+  await client.multi().del(key).sRem(FLUSHING_VIEWS_SET, key).exec();
   return entries.reduce((sum, [, count]) => sum + count, 0);
 };
 
@@ -105,18 +112,9 @@ export const flushPendingViews = async (): Promise<number> => {
     const client = getReadyCommandClient();
     if (!client) return 0;
 
-    const keys: string[] = [];
-    for await (const batch of client.scanIterator({ MATCH: `${FLUSHING_VIEWS_PREFIX}*`, COUNT: 100 })) {
-      keys.push(...(Array.isArray(batch) ? batch : [batch]));
-    }
-
-    const fresh = `${FLUSHING_VIEWS_PREFIX}${randomUUID()}`;
-    try {
-      await client.rename(PENDING_VIEWS_KEY, fresh);
-      keys.push(fresh);
-    } catch (error) {
-      if (!isNoSuchKey(error)) throw error;
-    }
+    const keys = (await client.eval(CLAIM_SCRIPT, {
+      keys: [PENDING_VIEWS_KEY, `${FLUSHING_VIEWS_PREFIX}${randomUUID()}`, FLUSHING_VIEWS_SET],
+    })) as string[];
 
     let total = 0;
     for (const key of keys) total += await flushKey(key);

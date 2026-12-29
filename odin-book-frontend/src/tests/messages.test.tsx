@@ -6,6 +6,9 @@ import type { ConversationsResponse, Message, MessagesResponse } from "@shared/t
 import MessageThread from "../features/messages/components/MessageThread";
 import ConversationList from "../features/messages/components/ConversationList";
 import RealtimeProvider from "../features/realtime/RealtimeProvider";
+import { startNewSessionEpoch } from "../shared/api/session";
+import { queryKeys } from "../shared/api/queryKeys";
+import { toast } from "@/shared/lib/toast";
 import { renderWithProviders } from "./utils";
 import { server } from "./mocks/server";
 import { FakeEventSource } from "./mocks/eventSource";
@@ -15,6 +18,8 @@ import { makeMessage, otherUser } from "./mocks/socialHandlers";
 vi.mock("../features/auth/context/useAuth", () => ({
   default: () => ({ user: regularUser, status: "authenticated" }),
 }));
+
+vi.mock("@/shared/lib/toast", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 
 const partner = { ...otherUser };
 const mine = (id: string, content: string, extra: Partial<Message> = {}) =>
@@ -205,6 +210,132 @@ describe("MessageThread", () => {
     expect(attempts).toBe(2);
     expect(within(log()).getAllByText(/hello/)).toHaveLength(1);
     expect(screen.getByText(/· Sent/)).toBeInTheDocument();
+  });
+
+  describe("a message sent while the thread is being fetched", () => {
+    /** Thread requests wait for `release(cursor)`; each answers with what the server had when asked. */
+    const gatedThread = () => {
+      let stored = [makeMessage({ id: "m2", content: "recent" })];
+      const gates: Array<{ cursor: string; open: () => void }> = [];
+      let gated = false;
+      server.use(
+        http.get(apiPath(`/api/messages/${partner.id}`), async ({ request }) => {
+          const cursor = new URL(request.url).searchParams.get("cursor") ?? "";
+          const answer = cursor
+            ? { messages: [makeMessage({ id: "m1", content: "older" })], nextCursor: null }
+            : { messages: stored, nextCursor: "c1" };
+          if (gated) await new Promise<void>((resolve) => gates.push({ cursor, open: resolve }));
+          return HttpResponse.json(answer);
+        }),
+        http.post(apiPath(`/api/messages/${partner.id}`), () => {
+          const sent = mine("srv-1", "just sent");
+          stored = [...stored, sent];
+          return HttpResponse.json(sent, { status: 201 });
+        }),
+      );
+      return { gates, gate: (on: boolean) => (gated = on) };
+    };
+    const send = async () => {
+      const user = userEvent.setup();
+      await user.type(await screen.findByLabelText("Message text"), "just sent{Enter}");
+    };
+    const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+    it("survives an older refetch", async () => {
+      const { gates, gate } = gatedThread();
+      const { queryClient } = renderThread();
+      await screen.findByText("recent");
+      gate(true);
+      act(() => void queryClient.invalidateQueries({ queryKey: queryKeys.messages.thread(partner.id) }));
+      await waitFor(() => expect(gates).toHaveLength(1));
+      gate(false);
+      await send();
+      expect(await screen.findByText(/· Sent/)).toBeInTheDocument();
+      gates[0].open();
+      await settle();
+      expect(within(log()).getAllByText("just sent")).toHaveLength(1);
+      expect(queryClient.isFetching()).toBe(0);
+    });
+
+    it("survives an older page, which still arrives", async () => {
+      const { gates, gate } = gatedThread();
+      renderThread();
+      await screen.findByText("recent");
+      gate(true);
+      await userEvent.click(screen.getByRole("button", { name: "Load older messages" }));
+      await waitFor(() => expect(gates).toHaveLength(1));
+      await send();
+      expect(await screen.findByText(/· Sent/)).toBeInTheDocument();
+      gates[0].open();
+      expect(await screen.findByText("older")).toBeInTheDocument();
+      expect(within(log()).getAllByText("just sent")).toHaveLength(1);
+    });
+
+    it("survives the first load, which still finishes", async () => {
+      const { gates, gate } = gatedThread();
+      gate(true);
+      renderThread();
+      await waitFor(() => expect(gates).toHaveLength(1));
+      await send();
+      await settle();
+      gates[0].open();
+      expect(await screen.findByText("recent")).toBeInTheDocument();
+      expect(await within(log()).findByText("just sent")).toBeInTheDocument();
+    });
+  });
+
+  describe("a message that fails after its thread was closed", () => {
+    const failLater = () => {
+      let fail = () => {};
+      const gate = new Promise<void>((resolve) => (fail = resolve));
+      serveThread({ "": { messages: [], nextCursor: null } });
+      server.use(
+        http.post(apiPath(`/api/messages/${partner.id}`), async () => {
+          await gate;
+          return HttpResponse.json({ code: "internal_error", message: "Server down." }, { status: 500 });
+        }),
+      );
+      return () => fail();
+    };
+    const sendAndLeave = async () => {
+      vi.mocked(toast.error).mockClear();
+      const { unmount } = renderThread();
+      await userEvent.type(await screen.findByLabelText("Message text"), "important{Enter}");
+      unmount();
+    };
+
+    it("tells the user and puts the text back in that thread's message box", async () => {
+      const fail = failLater();
+      await sendAndLeave();
+      fail();
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(
+          "Your message to Grace Hopper wasn't sent",
+          expect.objectContaining({ description: expect.stringContaining("Server down.") }),
+        ),
+      );
+      renderThread();
+      expect(await screen.findByLabelText("Message text")).toHaveValue("important");
+    });
+
+    it("fills the message box of a thread that was opened again meanwhile", async () => {
+      const fail = failLater();
+      await sendAndLeave();
+      renderThread();
+      fail();
+      await waitFor(() => expect(screen.getByLabelText("Message text")).toHaveValue("important"));
+    });
+
+    it("stays silent when the session ended", async () => {
+      const fail = failLater();
+      await sendAndLeave();
+      startNewSessionEpoch();
+      fail();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(toast.error).not.toHaveBeenCalled();
+      renderThread();
+      expect(await screen.findByLabelText("Message text")).toHaveValue("");
+    });
   });
 
   it("shows live typing, appends incoming messages and flips Sent → Seen on read receipts", async () => {

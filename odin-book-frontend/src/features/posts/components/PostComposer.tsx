@@ -29,7 +29,9 @@ import CharacterCounter from "./CharacterCounter";
 import { GIPHY_UNAVAILABLE_REASON, isGiphyConfigured } from "../../../shared/lib/giphyConfig";
 import { EmojiPicker, GifPicker, type PickedGif } from "./ComposerPickers";
 import DraftsDialog from "./DraftsDialog";
+import { postLength } from "../lib/postLength";
 import { postPath } from "../lib/postPath";
+import PostTextarea from "./PostTextarea";
 import QuoteCard from "./QuoteCard";
 import UserAvatar from "./UserAvatar";
 
@@ -143,7 +145,7 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
 
     const mediaCount = attachments.length + (gif ? 1 : 0);
     const slotsLeft = MAX_POST_MEDIA - mediaCount;
-    const length = content.length;
+    const length = postLength(content);
     const over = length > MAX_POST_LENGTH;
     const hasBody = content.trim().length > 0 || mediaCount > 0 || Boolean(quotedPost);
     const pending = create.isPending;
@@ -363,11 +365,11 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
           )}
           {replyTo && (
             <p className="mb-1 text-[15px] text-muted">
-              Replying to <span className="text-accent">@{replyTo.author.handler}</span>
+              Replying to <span className="text-accent-ink">@{replyTo.author.handler}</span>
             </p>
           )}
 
-          <textarea
+          <PostTextarea
             ref={textareaRef}
             aria-label="Post content"
             aria-describedby={`${counterId}${error ? ` ${errorId}` : ""}`}
@@ -588,7 +590,7 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
               role="dialog"
               aria-label={popover === "gif" ? "Choose a GIF" : "Choose an emoji"}
               className={cn(
-                "rounded-2xl border border-border bg-black",
+                "rounded-2xl border border-border bg-bg",
                 variant === "modal"
                   ? "relative mt-2 w-fit max-w-full"
                   : "absolute left-0 top-full z-30 mt-1 shadow-elevated",

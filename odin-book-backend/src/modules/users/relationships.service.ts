@@ -78,14 +78,6 @@ export async function unfollow(actor: Actor, targetId: string): Promise<FollowSt
   });
 }
 
-export async function isFollowing(actorId: string, targetId: string, db: Db): Promise<boolean> {
-  const row = await db.follows.findUnique({
-    where: { followerId_followingId: { followerId: actorId, followingId: targetId } },
-    select: { followerId: true },
-  });
-  return row !== null;
-}
-
 /** `PUT|DELETE /user/:id/mute` → the resulting `muting` state. */
 export async function setMute(actorId: string, targetId: string, muting: boolean): Promise<boolean> {
   assertNotSelf(actorId, targetId, muting ? "mute" : "unmute");
@@ -132,20 +124,4 @@ export async function setBlock(actorId: string, targetId: string, blocking: bool
     await removeNotificationsBetween(tx, actorId, targetId);
     return true;
   });
-}
-
-export async function isMuting(actorId: string, targetId: string, db: Db): Promise<boolean> {
-  const row = await db.mute.findUnique({
-    where: { muterId_mutedUserId: { muterId: actorId, mutedUserId: targetId } },
-    select: { muterId: true },
-  });
-  return row !== null;
-}
-
-export async function isBlocking(actorId: string, targetId: string, db: Db): Promise<boolean> {
-  const row = await db.block.findUnique({
-    where: { blockerId_blockedUserId: { blockerId: actorId, blockedUserId: targetId } },
-    select: { blockerId: true },
-  });
-  return row !== null;
 }

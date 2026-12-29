@@ -6,33 +6,39 @@ consistent.
 
 ## Tokens (`@theme` in `src/index.css`)
 
-All colours are CSS variables exposed as Tailwind colours. Never hard-code a hex
-value in a component.
+All colours are CSS variables exposed as Tailwind colours, with a dark and a light value each. Never hard-code a hex
+value, `black` or `white` in a component, except for controls on top of photos and videos and dialog backdrops, which
+are dark in both themes.
 
-| Token                                                                                       | Use                                                   |
-| ------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `bg-black` / `bg-bg`                                                                        | page background                                       |
-| `text-fg`                                                                                   | body text (#E7E9EA, 17:1)                             |
-| `text-muted`                                                                                | secondary text (#8B98A5, ≥5.4:1 on every surface)     |
-| `bg-surface` / `bg-surface-hover` / `bg-surface-raised`                                     | hover rows, menus, chips/search                       |
-| `border-border`                                                                             | dividers and card outlines (the only border tone)     |
-| `border-border-strong`                                                                      | input boundaries (3.3:1, WCAG 1.4.11)                 |
-| `bg-accent` + `text-accent-fg`                                                              | brand gold fills. **Always use dark text on accent.** |
-| `text-accent`, `bg-accent-soft`                                                             | accent text/icons and their hover halo                |
-| `like`, `like-soft`, `repost`, `repost-soft`, `danger`, `danger-soft`, `success`, `warning` | semantic states                                       |
+| Token                                                                                       | Use                                                                                 |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `bg-bg`                                                                                     | page, panel and menu background                                                     |
+| `bg-header`                                                                                 | translucent sticky headers                                                          |
+| `text-fg`                                                                                   | body text (17:1 dark, 18:1 light)                                                   |
+| `bg-fg` + `text-bg`                                                                         | the inverted "contrast" button                                                      |
+| `text-muted`                                                                                | secondary text (at least 5.4:1 on every surface)                                    |
+| `bg-tint/N`                                                                                 | hover fills and faint surfaces: white in dark, black in light. Always with an alpha |
+| `bg-surface` / `bg-surface-hover` / `bg-surface-raised`                                     | hover rows, menus, chips/search                                                     |
+| `border-border`                                                                             | dividers and card outlines (the only border tone)                                   |
+| `border-border-strong`                                                                      | input boundaries (at least 3:1, WCAG 1.4.11)                                        |
+| `bg-accent` + `text-accent-fg`                                                              | brand gold **fills**. Always use dark text on accent, and never gold as text        |
+| `accent-ink`, `bg-accent-soft`                                                              | the accent as text, icons, focus rings and thin borders, and its hover halo         |
+| `danger-ink`, `danger-ink-soft`                                                             | form error text, and error text on a `bg-danger/10` box                             |
+| `like`, `like-soft`, `repost`, `repost-soft`, `danger`, `danger-soft`, `success`, `warning` | semantic states                                                                     |
 
-The accent is one token (`--color-accent`, `--color-accent-fg`). Change it in one place to rebrand.
+To rebrand, change `--color-accent` and `--color-accent-fg`, and `--color-accent-ink` in both themes.
+
+The theme itself is `useTheme()` / `setTheme()` in `shared/lib/theme.ts`. Use `useResolvedTheme()` only for a library
+that has to be told ("light" or "dark").
 
 Component classes in `index.css`, for markup that can't use a component:
 
-- `btn-primary`, `btn-contrast`, `btn-secondary`, `btn-danger`: buttons.
 - `field`: a text input with a 3:1 border. It turns red when `aria-invalid="true"`.
 - `link-inline`: an underlined accent link inside running text. Colour alone isn't enough here (WCAG 1.4.1).
-- `card`, `divider`.
 
 The old `x-*`, `btn-blue`, `gray-secondary`, `post-hover`… names no longer exist.
 
-Focus uses one global `:focus-visible` ring (2px accent outline). Don't add
+Focus uses one global `:focus-visible` ring (2px `accent-ink` outline). Don't add
 `focus:outline-none` unless you replace it with an equally visible state.
 
 Motion: use the `animate-*` utilities. A global `prefers-reduced-motion` rule
@@ -172,5 +178,5 @@ The API is unchanged. The dialog code is code-split and fetched on first open.
 ## Keyboard shortcuts preference
 
 `useShortcutsPreference()` returns `[enabled, setEnabled]` and is persisted in localStorage under
-`odin_book:keyboard_shortcuts`. Use it for the Settings page toggle. `getShortcutsEnabled()` and
-`setShortcutsEnabled()` read and write it outside React.
+`odin_book:keyboard_shortcuts`. Use it for the Settings page toggle. `setShortcutsEnabled()`
+writes it outside React.

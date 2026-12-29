@@ -13,7 +13,13 @@ import type { Message, PublicUserSummary } from "../../../../shared/types.js";
 import prisma from "../../db/prisma.js";
 import { AppError } from "../../lib/AppError.js";
 import { throttle } from "../../lib/locks.js";
-import { decodeDateIdCursor, encodeDateIdCursor, keysetSqlCondition, sliceWithCursor } from "../../lib/pagination.js";
+import {
+  decodeDateIdCursor,
+  encodeDateIdCursor,
+  keysetSqlCondition,
+  sliceWithCursor,
+  type DateIdKey,
+} from "../../lib/pagination.js";
 import { publishRealtimeEvent } from "../../lib/realtime.js";
 import { assertCanInteract, assertUserExists, isBlockedEitherWay, lockUserPairs } from "../../lib/relationships.js";
 import { publicUserSummarySelect, toPublicUserSummary } from "../../lib/serializers/user.js";
@@ -131,6 +137,14 @@ export async function countUnreadMessages(viewerId: string): Promise<number> {
   return row?.count ?? 0;
 }
 
+/** The newest `count` messages of one direction of a thread, before `before`. */
+const directionSql = (from: string, to: string, before: DateIdKey | undefined, count: number): Prisma.Sql => Prisma.sql`
+  SELECT m.* FROM "Message" m
+  WHERE m."senderId" = ${from} AND m."recipientId" = ${to}
+    AND ${keysetSqlCondition(Prisma.sql`m."createdAt"`, Prisma.sql`m.id`, before)}
+  ORDER BY m."createdAt" DESC, m.id DESC
+  LIMIT ${limitSql(count)}`;
+
 /**
  * A page of the thread with `otherId`, ascending; `nextCursor` points at the next **older**
  * page. 404 unknown user, 403 block either way. No side effects.
@@ -150,10 +164,12 @@ export async function getThread(
     messages: Array<Message & { sortAt: string }>;
   }>(Prisma.sql`
     WITH page AS (
-      SELECT m.* FROM "Message" m
-      WHERE ((m."senderId" = ${viewerId} AND m."recipientId" = ${otherId})
-          OR (m."senderId" = ${otherId} AND m."recipientId" = ${viewerId}))
-        AND ${keysetSqlCondition(Prisma.sql`m."createdAt"`, Prisma.sql`m.id`, before)}
+      -- One index range per direction; an OR of both would read and sort the whole conversation.
+      SELECT m.* FROM (
+        (${directionSql(viewerId, otherId, before, limit + 1)})
+        UNION ALL
+        (${directionSql(otherId, viewerId, before, limit + 1)})
+      ) m
       ORDER BY m."createdAt" DESC, m.id DESC
       LIMIT ${limitSql(limit + 1)}
     )

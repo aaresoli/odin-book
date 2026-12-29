@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, BarChart3, Bookmark, Heart, Repeat2 } from "lucide-react";
 import type { Post } from "@shared/types";
 import useTitle from "../hooks/useTitle";
+import useGoBack from "../hooks/useGoBack";
 import useAuth from "../features/auth/context/useAuth";
 import { usePostById, usePostReplies } from "../features/posts/hooks/usePosts";
 import CreatePost from "../features/posts/components/CreatePost";
@@ -10,6 +11,7 @@ import PostCard from "../features/posts/components/PostCard";
 import PostList from "../features/posts/components/PostList";
 import { UnavailableQuote } from "../features/posts/components/QuoteCard";
 import { postPath } from "../features/posts/lib/postPath";
+import { useOnUserBlocked } from "../features/social/context/BlockDialogContext";
 import { formatCount } from "../features/posts/lib/media";
 import PostInteractorsSheet from "../components/PostInteractorsSheet";
 import { PostSkeletonLoader } from "../components/LoadingSkeleton";
@@ -31,7 +33,7 @@ const excerpt = (text: string | null, max = 50) => {
 const ParentContext = ({ parentId }: { parentId: string }) => {
   const query = usePostById(parentId);
   if (query.isPending) return <PostSkeletonLoader count={1} />;
-  if (query.isError) return <UnavailableQuote className="mx-4 mb-3" />;
+  if (!query.data || isNotFound(query.error)) return <UnavailableQuote className="mx-4 mb-3" />;
   return <PostCard post={query.data} />;
 };
 
@@ -43,7 +45,9 @@ export default function PostView() {
   const [sheet, setSheet] = useState<"likes" | "reposts" | null>(null);
 
   const postQuery = usePostById(postId);
-  const post = postQuery.data;
+  const notFound = isNotFound(postQuery.error);
+  // A failed refresh keeps the post on screen, unless it is gone.
+  const post = notFound ? undefined : postQuery.data;
   // In parallel with the post (not after it): a missing/hidden post 404s both the same way.
   const repliesQuery = usePostReplies(postId);
 
@@ -56,17 +60,25 @@ export default function PostView() {
     }
   }, [handler, navigate, post]);
 
-  const goBack = () => {
-    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-    if (idx > 0) void navigate(-1);
-    else void navigate("/home");
-  };
+  const goBack = useGoBack();
+  useOnUserBlocked(post?.authorId, goBack);
 
   let body: ReactNode;
-  if (postQuery.isPending) {
+  if (post) {
+    // Keyed: the reply composer must not carry its text over to another post.
+    body = (
+      <FocalThread
+        key={post.id}
+        post={post}
+        isAuthor={user?.id === post.authorId}
+        onOpenSheet={setSheet}
+        onDeleted={goBack}
+      />
+    );
+  } else if (postQuery.isPending) {
     body = <PostSkeletonLoader count={2} />;
-  } else if (postQuery.isError) {
-    body = isNotFound(postQuery.error) ? (
+  } else {
+    body = notFound ? (
       <EmptyState
         title="This post doesn't exist"
         description="It may have been deleted, or you can't see it."
@@ -84,13 +96,11 @@ export default function PostView() {
         retrying={postQuery.isRefetching}
       />
     );
-  } else if (post) {
-    body = <FocalThread post={post} isAuthor={user?.id === post.authorId} onOpenSheet={setSheet} onDeleted={goBack} />;
   }
 
   return (
     <div>
-      <div className="sticky top-0 z-10 flex h-[53px] items-center gap-6 border-b border-border bg-black/80 px-2 backdrop-blur-md">
+      <div className="sticky top-0 z-10 flex h-[53px] items-center gap-6 border-b border-border bg-header px-2 backdrop-blur-md">
         <IconButton label="Back" icon={<ArrowLeft size={20} />} onClick={goBack} />
         <h1 className="text-xl font-bold text-fg">Post</h1>
       </div>

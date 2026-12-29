@@ -6,9 +6,9 @@ import { buttonClasses } from "../components/ui/buttonClasses";
 export default function NotFound() {
   useTitle("Page not found");
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-black px-6 text-center text-fg">
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-bg px-6 text-center text-fg">
       <LogoMark size={56} title="Odin Book" />
-      <p className="mt-10 text-sm font-semibold tabular-nums text-accent">404</p>
+      <p className="mt-10 text-sm font-semibold tabular-nums text-accent-ink">404</p>
       <h1 className="mt-2 text-[31px] font-extrabold leading-tight tracking-[-0.03em]">This page doesn&apos;t exist</h1>
       <p className="mt-3 max-w-sm text-[15px] text-muted">
         The link may be broken or the page may have been removed. Try searching for what you were after.

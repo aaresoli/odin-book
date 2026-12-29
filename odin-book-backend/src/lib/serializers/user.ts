@@ -8,8 +8,8 @@
  * - Viewer relationships for a whole list come from one statement.
  *
  * Usage:
- *   const rows = await prisma.user.findMany({ where, select: userListItemSelect });
- *   res.json({ users: await toUserListItems(req.user.id, rows), nextCursor });
+ *   const rows = await queryUsers(viewerId, src, orderBy); // `src` selects `"userId"`
+ *   res.json({ users: rows.map((row) => row.user), nextCursor });
  *
  *   const author = await prisma.user.findUnique({ where: { id }, select: publicUserSummarySelect });
  *   toPublicUserSummary(author);
@@ -41,24 +41,6 @@ export const toPublicUserSummary = (row: PublicUserSummaryRow): PublicUserSummar
   avatar: row.avatar,
 });
 
-export const userListItemSelect = {
-  ...publicUserSummarySelect,
-  about: true,
-  followerCount: true,
-  followingCount: true,
-} satisfies Prisma.UserSelect;
-
-export type UserListItemRow = Prisma.UserGetPayload<{ select: typeof userListItemSelect }>;
-
-export const profileUserSelect = {
-  ...publicUserSummarySelect,
-  banner: true,
-  about: true,
-  createdAt: true,
-} satisfies Prisma.UserSelect;
-
-export type ProfileUserRow = Prisma.UserGetPayload<{ select: typeof profileUserSelect }>;
-
 export interface FollowCounts {
   followers: number;
   following: number;
@@ -75,45 +57,6 @@ export async function getFollowCounts(userIds: readonly string[], db: Db = prism
   });
   for (const row of rows) counts.set(row.id, { followers: row.followerCount, following: row.followingCount });
   return counts;
-}
-
-/** Number of live (non-deleted) top-level posts authored by the user. */
-export const countTopLevelPosts = (userId: string, db: Db = prisma): Promise<number> =>
-  db.post.count({ where: { authorId: userId, parentId: null, deletedAt: null } });
-
-/**
- * Serializes rows selected with {@link userListItemSelect} into `UserListItem`s,
- * preserving the input order. Includes the legacy viewer-only `followers` array.
- * Counts and the viewer relationship for the whole list come from one statement.
- */
-export async function toUserListItems(
-  viewerId: string,
-  rows: readonly UserListItemRow[],
-  db?: Db,
-): Promise<UserListItem[]> {
-  if (rows.length === 0) return [];
-  const ids = [...new Set(rows.map((row) => row.id))];
-  const stats = await sql<{ id: string; isFollowing: boolean; followedBy: boolean }>(
-    Prisma.sql`
-    SELECT t.id,
-           (t.id <> ${viewerId} AND EXISTS (SELECT 1 FROM "Follows" f WHERE f."followerId" = ${viewerId} AND f."followingId" = t.id)) AS "isFollowing",
-           (t.id <> ${viewerId} AND EXISTS (SELECT 1 FROM "Follows" f WHERE f."followerId" = t.id AND f."followingId" = ${viewerId})) AS "followedBy"
-    FROM unnest(${ids}::text[]) AS t(id)`,
-    { db },
-  );
-  const byId = new Map(stats.map((row) => [row.id, row]));
-
-  return rows.map((row) => {
-    const stat = byId.get(row.id);
-    const following = stat?.isFollowing ?? false;
-    return {
-      ...toPublicUserSummary(row),
-      about: row.about,
-      _count: { followers: row.followerCount, following: row.followingCount },
-      relationship: { following, followedBy: stat?.followedBy ?? false },
-      followers: following ? [{ followerId: viewerId }] : [],
-    };
-  });
 }
 
 /**
@@ -142,25 +85,13 @@ export async function queryUsers<Extra extends object = Record<string, never>>(
     ORDER BY ${orderBy}`,
     options,
   );
-  return rows.map(({ __user: user, ...extra }) => {
-    user.followers = user.relationship.following ? [{ followerId: viewerId }] : [];
-    return { ...(extra as unknown as Extra), user };
-  });
+  return rows.map(({ __user: user, ...extra }) => ({ ...(extra as unknown as Extra), user }));
 }
 
-/** Users by id as list items, in the order of `ids` (unknown ids skipped). One statement. */
-export async function loadUserListItems(viewerId: string, ids: readonly string[], db?: Db): Promise<UserListItem[]> {
-  if (ids.length === 0) return [];
-  const rows = await queryUsers(
-    viewerId,
-    Prisma.sql`SELECT t.id AS "userId", t.ord FROM unnest(${[...ids]}::text[]) WITH ORDINALITY AS t(id, ord)`,
-    Prisma.sql`src.ord`,
-    { db },
-  );
-  return rows.map((row) => row.user);
-}
-
-type ProfileSqlRow = ProfileUserRow & {
+type ProfileSqlRow = PublicUserSummaryRow & {
+  banner: string | null;
+  about: string | null;
+  createdAt: Date;
   followers: number;
   following: number;
   posts: number;
@@ -172,30 +103,26 @@ type ProfileSqlRow = ProfileUserRow & {
 };
 
 const toProfileFromSql = (viewerId: string, row: ProfileSqlRow): ProfileUser => {
-  const relationship = {
-    isSelf: row.id === viewerId,
-    following: row.isFollowing,
-    followedBy: row.followedBy,
-    muting: row.muting,
-    blocking: row.blocking,
-    blockedBy: row.blockedBy,
-  };
   return {
     ...toPublicUserSummary(row),
     banner: row.banner,
     about: row.about,
     createdAt: row.createdAt.toISOString(),
     _count: { followers: row.followers, following: row.following, posts: row.posts },
-    relationship,
-    followers: relationship.following ? [{ followerId: viewerId }] : [],
-    following: relationship.followedBy ? [{ followingId: viewerId }] : [],
+    relationship: {
+      isSelf: row.id === viewerId,
+      following: row.isFollowing,
+      followedBy: row.followedBy,
+      muting: row.muting,
+      blocking: row.blocking,
+      blockedBy: row.blockedBy,
+    },
   };
 };
 
 /**
- * A `ProfileUser` (counts + full viewer relationship + legacy viewer-only arrays) in one
- * statement, matched by `where` (alias `u`). Callers decide what to hide when
- * `relationship.blocking`/`blockedBy` is set.
+ * A `ProfileUser` (counts + full viewer relationship) in one statement, matched by `where`
+ * (alias `u`). Callers decide what to hide when `relationship.blocking`/`blockedBy` is set.
  */
 async function queryProfileUser(viewerId: string, where: Prisma.Sql, db?: Db): Promise<ProfileUser | null> {
   const [row] = await sql<ProfileSqlRow>(
@@ -222,10 +149,6 @@ export async function getProfileUserById(viewerId: string, userId: string, db?: 
   if (!profile) throw AppError.notFound("User not found");
   return profile;
 }
-
-/** Serializes a row selected with {@link profileUserSelect} into a `ProfileUser`. */
-export const toProfileUser = (viewerId: string, row: ProfileUserRow, db?: Db): Promise<ProfileUser> =>
-  getProfileUserById(viewerId, row.id, db);
 
 /** Loads a profile by handle (case-insensitive via citext). 404 when missing. One statement. */
 export async function getProfileUserByHandler(viewerId: string, handler: string, db?: Db): Promise<ProfileUser> {

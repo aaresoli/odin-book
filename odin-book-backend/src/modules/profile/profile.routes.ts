@@ -12,13 +12,8 @@ const updateProfileHandler = async (req: Request, res: Response): Promise<void> 
   res.json(await updateProfile(req.user.id, input));
 };
 
-/**
- * Mounted at `/api/user` before the users router. `PATCH /me` and the legacy `POST /edit`
- * (JSON only; multipart → 415) share one handler.
- */
+/** Mounted at `/api/user` before the users router (JSON only; multipart → 415). */
 const router = express.Router();
-const chain = [rejectMultipart, validate(updateProfileSchema), asyncHandler(updateProfileHandler)];
-router.patch("/me", ...chain);
-router.post("/edit", ...chain);
+router.patch("/me", rejectMultipart, validate(updateProfileSchema), asyncHandler(updateProfileHandler));
 
 export default router;

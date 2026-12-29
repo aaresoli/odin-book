@@ -1,7 +1,12 @@
 /**
- * API contract v2 response types (PLAN.md §3). Dates are ISO strings on the
- * wire. Fields marked "legacy" are kept for one release only.
+ * API contract v2 types (PLAN.md §3). Dates are ISO strings on the wire.
+ *
+ * Response types are inferred from `schemas/responses.ts`. Every import here must stay type-only:
+ * the SPA imports this file everywhere, and a value import would pull zod into its startup bundle.
  */
+import type { z } from "zod";
+import type * as responses from "./schemas/responses.js";
+
 export type { LoginInput, RegisterInput } from "./schemas/auth.js";
 export type { PaginationQuery, ReportInput } from "./schemas/common.js";
 export type { SendMessageInput } from "./schemas/messages.js";
@@ -20,176 +25,63 @@ export type {
 } from "./schemas/posts.js";
 export type { UpdateProfileInput, UserSearchQuery } from "./schemas/users.js";
 
-export type ApiErrorCode =
-  | "bad_request"
-  | "validation_error"
-  | "unauthorized"
-  | "forbidden"
-  | "demo_read_only"
-  | "likes_private"
-  | "invalid_password"
-  | "not_found"
-  | "conflict"
-  | "payload_too_large"
-  | "unsupported_media_type"
-  | "rate_limited"
-  | "uploads_disabled"
-  | "internal_error";
-
-export interface ApiError {
-  message: string;
-  code: ApiErrorCode;
-  /** For `validation_error`: zod flattened errors. */
-  details?: unknown;
-  requestId?: string;
-}
-
+export type ApiErrorCode = z.infer<typeof responses.apiErrorCodeSchema>;
+export type ApiError = z.infer<typeof responses.apiErrorSchema>;
 /** Every paginated list carries an opaque cursor; `null` means no more pages. */
-export interface Paginated {
-  nextCursor: string | null;
-}
+export type Paginated = z.infer<typeof responses.paginatedSchema>;
 
-export interface PublicUserSummary {
-  id: string;
-  username: string;
-  handler: string;
-  avatar: string | null;
-}
+// ---- Users ----
+export type PublicUserSummary = z.infer<typeof responses.publicUserSummarySchema>;
+export type AuthUser = z.infer<typeof responses.authUserSchema>;
+export type Relationship = z.infer<typeof responses.relationshipSchema>;
+export type UserListItem = z.infer<typeof responses.userListItemSchema>;
+export type ProfileUser = z.infer<typeof responses.profileUserSchema>;
+export type UsersResponse = z.infer<typeof responses.usersResponseSchema>;
+export type UserListResponse = z.infer<typeof responses.userListResponseSchema>;
+export type FollowStateResponse = z.infer<typeof responses.followStateResponseSchema>;
+export type MuteStateResponse = z.infer<typeof responses.muteStateResponseSchema>;
+export type BlockStateResponse = z.infer<typeof responses.blockStateResponseSchema>;
 
-export interface AuthUser {
-  id: string;
-  email: string;
-  username: string;
-  handler: string;
-  avatar: string | null;
-  banner: string | null;
-  about: string | null;
-  createdAt: string;
-  isDemo: boolean;
-}
+// ---- Posts ----
+export type MediaKind = Media["type"];
+export type Media = z.infer<typeof responses.mediaSchema>;
+export type PostCounts = z.infer<typeof responses.postCountsSchema>;
+export type PostViewerState = z.infer<typeof responses.postViewerStateSchema>;
+export type Post = z.infer<typeof responses.postSchema>;
+export type FeedItem = z.infer<typeof responses.feedItemSchema>;
+export type FeedResponse = z.infer<typeof responses.feedResponseSchema>;
+export type RepliesResponse = z.infer<typeof responses.repliesResponseSchema>;
+export type PostListResponse = z.infer<typeof responses.postListResponseSchema>;
+export type HashtagPostsResponse = z.infer<typeof responses.hashtagPostsResponseSchema>;
+export type TrendingTopic = z.infer<typeof responses.trendingTopicSchema>;
+export type TrendsResponse = z.infer<typeof responses.trendsResponseSchema>;
+export type UserPostsResponse = z.infer<typeof responses.userPostsResponseSchema>;
+export type LikeStateResponse = z.infer<typeof responses.likeStateResponseSchema>;
+export type RepostStateResponse = z.infer<typeof responses.repostStateResponseSchema>;
+export type BookmarkStateResponse = z.infer<typeof responses.bookmarkStateResponseSchema>;
+export type SuccessResponse = z.infer<typeof responses.successResponseSchema>;
 
-export interface Relationship {
-  isSelf: boolean;
-  following: boolean;
-  followedBy: boolean;
-  muting: boolean;
-  blocking: boolean;
-  blockedBy: boolean;
-}
-
-export interface UserListItem extends PublicUserSummary {
-  about: string | null;
-  _count: { followers: number; following: number };
-  relationship: { following: boolean; followedBy: boolean };
-  /** legacy: contains only the viewer's own follow row, if any. */
-  followers?: { followerId: string }[];
-}
-
-export interface ProfileUser extends PublicUserSummary {
-  banner: string | null;
-  about: string | null;
-  createdAt: string;
-  /** `posts` = top-level, non-deleted posts. */
-  _count: { followers: number; following: number; posts: number };
-  relationship: Relationship;
-  /** legacy: viewer-only rows. */
-  followers?: { followerId: string }[];
-  /** legacy: viewer-only rows. */
-  following?: { followingId: string }[];
-}
-
-export type MediaKind = "IMAGE" | "VIDEO" | "GIF";
-
-export interface Media {
-  id: string;
-  url: string;
-  type: MediaKind;
-  alt: string | null;
-  width: number | null;
-  height: number | null;
-}
-
-export interface PostCounts {
-  likes: number;
-  replies: number;
-  reposts: number;
-  bookmarks: number;
-  quotes: number;
-}
-
-export interface PostViewerState {
-  liked: boolean;
-  reposted: boolean;
-  bookmarked: boolean;
-}
-
-export interface Post {
-  id: string;
-  content: string | null;
-  createdAt: string;
-  editedAt: string | null;
-  authorId: string;
-  author: PublicUserSummary;
-  parentId: string | null;
-  quotedPostId: string | null;
-  quotedPost: Post | null;
-  /** true when the quoted post was deleted or is hidden from the viewer. */
-  quoteUnavailable: boolean;
-  media: Media[];
-  viewCount: number;
-  _count: PostCounts;
-  viewer: PostViewerState;
-}
-
-export interface FeedItem extends Post {
-  /** Unique per timeline entry (a post and its reposts differ). */
-  feedItemId: string;
-  /** Post time, or repost time when `repostedBy` is set. */
-  eventAt: string;
-  repostedBy: PublicUserSummary | null;
-}
-
-export interface Message {
-  id: string;
-  content: string;
-  senderId: string;
-  recipientId: string;
-  createdAt: string;
-  isRead: boolean;
-  sender: PublicUserSummary;
-  recipient: PublicUserSummary;
-}
-
-export type NotificationType = "LIKE" | "REPOST" | "FOLLOW" | "REPLY" | "MENTION" | "QUOTE";
-
-export interface Notification {
-  id: string;
-  type: NotificationType;
-  isRead: boolean;
-  createdAt: string;
-  actor: PublicUserSummary | null;
-  post: { id: string; content: string | null; authorHandler: string } | null;
-  /** Compatibility text; clients render from `type` + `actor` (D16). */
-  content: string;
-}
+// ---- Messages & notifications ----
+export type Message = z.infer<typeof responses.messageSchema>;
+export type Conversation = z.infer<typeof responses.conversationSchema>;
+export type ConversationsResponse = z.infer<typeof responses.conversationsResponseSchema>;
+export type MessagesResponse = z.infer<typeof responses.messagesResponseSchema>;
+export type MarkReadResponse = z.infer<typeof responses.markReadResponseSchema>;
+export type NotificationType = z.infer<typeof responses.notificationTypeSchema>;
+export type Notification = z.infer<typeof responses.notificationSchema>;
+export type NotificationsResponse = z.infer<typeof responses.notificationsResponseSchema>;
+export type CountResponse = z.infer<typeof responses.countResponseSchema>;
 
 // ---- Auth & platform ----
-export interface AuthResponse {
-  success?: true;
-  token: string;
-  user: AuthUser;
-}
-export interface PasswordChangeResponse {
-  token: string;
-}
-export interface RealtimeTicketResponse {
-  ticket: string;
-  expiresIn: number;
-}
-export interface PresenceResponse {
-  online: string[];
-}
+export type AuthResponse = z.infer<typeof responses.authResponseSchema>;
+export type PasswordChangeResponse = z.infer<typeof responses.passwordChangeResponseSchema>;
+export type RealtimeTicketResponse = z.infer<typeof responses.realtimeTicketResponseSchema>;
+export type PresenceResponse = z.infer<typeof responses.presenceResponseSchema>;
 
+export type UploadPurpose = "post" | "avatar" | "banner";
+export type UploadSignResponse = z.infer<typeof responses.uploadSignResponseSchema>;
+
+// ---- Realtime ----
 export type RealtimeEventName =
   "connected" | "notification" | "message" | "message:read" | "message:typing" | "presence" | "shutdown";
 
@@ -206,100 +98,4 @@ export interface RealtimeEventPayloads {
 export interface RealtimeEvent<E extends RealtimeEventName = RealtimeEventName> {
   event: E;
   payload: RealtimeEventPayloads[E];
-}
-
-// ---- Uploads ----
-export type UploadPurpose = "post" | "avatar" | "banner";
-export interface UploadSignResponse {
-  uploadUrl: string;
-  resourceType: "image" | "video";
-  fields: Record<string, string>;
-}
-
-// ---- Posts ----
-export interface FeedResponse extends Paginated {
-  posts: FeedItem[];
-  feedType: "for-you" | "following";
-}
-export interface RepliesResponse extends Paginated {
-  parentPost: Post;
-  posts: Post[];
-}
-export interface PostListResponse extends Paginated {
-  posts: Post[];
-}
-export interface HashtagPostsResponse extends PostListResponse {
-  /** lowercase, without "#" */
-  tag: string;
-}
-export interface TrendingTopic {
-  tag: string;
-  count: number;
-}
-export interface TrendsResponse {
-  topics: TrendingTopic[];
-}
-export interface UserPostsResponse extends Paginated {
-  user: ProfileUser;
-  posts: FeedItem[] | Post[];
-  tab: "posts" | "replies" | "media" | "likes";
-}
-export interface LikeStateResponse {
-  liked: boolean;
-  likeCount: number;
-}
-export interface RepostStateResponse {
-  reposted: boolean;
-  repostCount: number;
-}
-export interface BookmarkStateResponse {
-  bookmarked: boolean;
-  bookmarkCount: number;
-}
-export interface SuccessResponse {
-  success: true;
-}
-
-// ---- Users & notifications ----
-export interface UserListResponse extends Paginated {
-  users: UserListItem[];
-}
-export interface UsersResponse {
-  users: UserListItem[];
-}
-export interface FollowStateResponse {
-  following: boolean;
-  followerCount: number;
-}
-export interface MuteStateResponse {
-  muting: boolean;
-}
-export interface BlockStateResponse {
-  blocking: boolean;
-}
-export interface NotificationsResponse extends Paginated {
-  notifications: Notification[];
-  unreadCount: number;
-  allRead: boolean;
-}
-export interface CountResponse {
-  count: number;
-}
-
-// ---- Messages ----
-export interface Conversation {
-  user: PublicUserSummary;
-  lastMessage: Message;
-  unreadCount: number;
-}
-export interface ConversationsResponse extends Paginated {
-  conversations: Conversation[];
-}
-export interface MessagesResponse extends Paginated {
-  /** ascending; `nextCursor` loads the next older page. */
-  messages: Message[];
-}
-export interface MarkReadResponse {
-  success: true;
-  readAt: string;
 }

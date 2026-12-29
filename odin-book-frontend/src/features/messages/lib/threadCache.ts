@@ -28,6 +28,33 @@ export const appendMessage = (
   );
 };
 
+/**
+ * Adds a message we just sent. A fetch of the thread that is still in flight may have been
+ * answered before the send and would replace the thread without it:
+ * - a refetch is cancelled and started again;
+ * - a first load or an older page is left to finish, then the message is added (again).
+ */
+export const addSentMessage = async (queryClient: QueryClient, partnerId: string, message: Message): Promise<void> => {
+  const filters = { queryKey: queryKeys.messages.thread(partnerId), exact: true };
+  const query = queryClient.getQueryCache().find<ThreadData>(filters);
+  if (!query) return;
+  const fetching = query.state.fetchStatus !== "idle";
+
+  if (fetching && (query.state.data === undefined || query.state.fetchMeta?.fetchMore)) {
+    const addWhenSettled = () => {
+      // A logout or account switch may have removed this thread meanwhile.
+      if (queryClient.getQueryCache().find(filters) === query) void addSentMessage(queryClient, partnerId, message);
+    };
+    void query.promise?.then(addWhenSettled, addWhenSettled);
+    appendMessage(queryClient, partnerId, message);
+    return;
+  }
+
+  if (fetching) await queryClient.cancelQueries(filters);
+  appendMessage(queryClient, partnerId, message);
+  if (fetching) void queryClient.invalidateQueries(filters);
+};
+
 /** Marks messages in a thread read: `fromId`'s messages (they were read by the other side). */
 export const markThreadMessagesRead = (queryClient: QueryClient, partnerId: string, senderId: string): void => {
   queryClient.setQueryData<ThreadData>(queryKeys.messages.thread(partnerId), (data) =>

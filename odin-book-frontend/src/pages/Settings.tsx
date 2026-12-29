@@ -2,12 +2,13 @@ import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSessionMutation } from "../shared/api/useSessionMutation";
 import { toast } from "@/shared/lib/toast";
-import { Ban, Info, KeyRound, LogOut, VolumeX } from "lucide-react";
+import { Ban, Info, KeyRound, LogOut, Monitor, Moon, Sun, VolumeX } from "lucide-react";
 import { changePasswordSchema, PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from "@shared/schemas/auth";
 import useAuth from "../features/auth/context/useAuth";
 import { changePasswordRequest, logoutAllRequest } from "../features/auth/api/authApi";
 import { getErrorMessage, getFieldErrors, isApiError } from "../shared/api/ApiError";
 import { useShortcutsPreference } from "../hooks/useKeyboardShortcuts";
+import { setTheme, useTheme, type Theme } from "../shared/lib/theme";
 import useTitle from "../hooks/useTitle";
 import { Button } from "../components/ui/Button";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
@@ -33,7 +34,7 @@ const labelClass = "mb-1.5 block text-sm font-medium text-fg";
 
 const DemoNotice = () => (
   <p className="mt-3 flex items-start gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-muted">
-    <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
+    <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-accent-ink" />
     The demo account is shared, so its password and sessions can&apos;t be changed. Create your own account to use these
     settings.
   </p>
@@ -115,7 +116,7 @@ const ChangePasswordSection = ({ disabled }: { disabled: boolean }) => {
 
   const fieldError = (field: PasswordField) =>
     errors[field] ? (
-      <p id={`${field}-error`} className="mt-1.5 text-sm text-red-400">
+      <p id={`${field}-error`} className="mt-1.5 text-sm text-danger-ink">
         {errors[field]}
       </p>
     ) : null;
@@ -180,7 +181,7 @@ const ChangePasswordSection = ({ disabled }: { disabled: boolean }) => {
           {errors.general && (
             <p
               role="alert"
-              className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-red-300"
+              className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-danger-ink-soft"
             >
               {errors.general}
             </p>
@@ -235,6 +236,43 @@ const SessionsSection = ({ disabled }: { disabled: boolean }) => {
   );
 };
 
+const THEME_OPTIONS: { value: Theme; label: string; Icon: typeof Sun }[] = [
+  { value: "system", label: "System", Icon: Monitor },
+  { value: "light", label: "Light", Icon: Sun },
+  { value: "dark", label: "Dark", Icon: Moon },
+];
+
+const ThemePicker = () => {
+  const theme = useTheme();
+  return (
+    <fieldset className="mt-4" aria-describedby="settings-theme-hint">
+      <legend className="text-[15px] font-semibold text-fg">Theme</legend>
+      <p id="settings-theme-hint" className="text-sm text-muted">
+        System follows your device. The choice is saved in this browser.
+      </p>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {THEME_OPTIONS.map(({ value, label, Icon }) => (
+          <label
+            key={value}
+            className="flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border border-border-strong px-2 py-3 text-sm font-medium text-fg transition-colors hover:bg-tint/6 has-checked:border-accent-ink has-checked:bg-accent-soft has-checked:font-bold has-checked:text-accent-ink has-checked:ring-1 has-checked:ring-accent-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-ink"
+          >
+            <input
+              type="radio"
+              name="theme"
+              value={value}
+              checked={theme === value}
+              onChange={() => setTheme(value)}
+              className="sr-only"
+            />
+            <Icon size={20} aria-hidden="true" />
+            {label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+};
+
 const PreferencesSection = () => {
   const [shortcutsEnabled, setShortcutsEnabled] = useShortcutsPreference();
   return (
@@ -242,8 +280,9 @@ const PreferencesSection = () => {
       <h2 id="settings-preferences" className={sectionTitleClass}>
         Accessibility and display
       </h2>
+      <ThemePicker />
       <Switch
-        className="mt-4"
+        className="mt-6"
         checked={shortcutsEnabled}
         onCheckedChange={setShortcutsEnabled}
         label="Keyboard shortcuts"
@@ -274,7 +313,7 @@ const SafetyList = ({ kind }: SafetyListProps) => {
         ? blockMutation.variables?.userId
         : undefined;
 
-  if (query.isError) {
+  if (query.isError && !query.data) {
     return (
       <ErrorState
         compact
@@ -329,7 +368,15 @@ const SafetyList = ({ kind }: SafetyListProps) => {
           </Button>
         )}
       />
-      {query.hasNextPage && (
+      {query.isFetchNextPageError && (
+        <ErrorState
+          compact
+          title="Couldn't load more."
+          onRetry={() => void query.fetchNextPage()}
+          retrying={query.isFetchingNextPage}
+        />
+      )}
+      {query.hasNextPage && !query.isFetchNextPageError && (
         <div className="flex justify-center py-2">
           <Button
             variant="ghost"
@@ -356,7 +403,7 @@ const SafetySection = () => (
       </h3>
       <p className="mt-1 text-sm text-muted">
         You won&apos;t see posts or notifications from muted accounts, and they aren&apos;t told. Mute someone from the
-        ⋯ menu on their profile.
+        ⋯ menu on their profile or on one of their posts.
       </p>
       <SafetyList kind="muted" />
     </div>
@@ -366,7 +413,7 @@ const SafetySection = () => (
       </h3>
       <p className="mt-1 text-sm text-muted">
         Blocked accounts can&apos;t follow you, message you or see your posts. Block someone from the ⋯ menu on their
-        profile.
+        profile or on one of their posts.
       </p>
       <SafetyList kind="blocked" />
     </div>
@@ -380,7 +427,7 @@ export default function Settings() {
 
   return (
     <div>
-      <header className="sticky top-0 z-10 border-b border-border bg-black/80 px-4 py-3 backdrop-blur-sm">
+      <header className="sticky top-0 z-10 border-b border-border bg-header px-4 py-3 backdrop-blur-sm">
         <h1 className="text-[21px] font-bold leading-tight text-fg">Settings</h1>
         {user && <p className="text-[13px] leading-tight text-muted">{formatHandle(user.handler)}</p>}
       </header>

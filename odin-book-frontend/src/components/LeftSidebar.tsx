@@ -32,7 +32,7 @@ interface LeftSidebarProps {
 }
 
 const menuItemClass =
-  "flex cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-semibold text-fg outline-hidden data-highlighted:bg-white/8";
+  "flex cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-semibold text-fg outline-hidden data-highlighted:bg-tint/8";
 
 export default function LeftSidebar({ onOpenShortcuts }: LeftSidebarProps) {
   const { logout, user } = useAuth();
@@ -49,7 +49,7 @@ export default function LeftSidebar({ onOpenShortcuts }: LeftSidebarProps) {
           to="/home"
           aria-label="Odin Book home"
           title="Odin Book"
-          className="mt-2 flex h-[52px] w-[52px] items-center justify-center gap-2.5 rounded-full transition-colors hover:bg-white/8 xl:w-auto xl:justify-start xl:self-start xl:px-3"
+          className="mt-2 flex h-[52px] w-[52px] items-center justify-center gap-2.5 rounded-full transition-colors hover:bg-tint/8 xl:w-auto xl:justify-start xl:self-start xl:px-3"
         >
           <LogoMark size={34} />
           <span aria-hidden="true" className="hidden text-[22px] font-extrabold tracking-[-0.04em] text-fg xl:inline">
@@ -91,13 +91,13 @@ export default function LeftSidebar({ onOpenShortcuts }: LeftSidebarProps) {
           align: "start",
           sideOffset: 8,
           className:
-            "z-overlay min-w-[260px] rounded-2xl border border-border bg-black p-1.5 shadow-elevated data-[state=open]:animate-fade-in",
+            "z-overlay min-w-[260px] rounded-2xl border border-border bg-bg p-1.5 shadow-elevated data-[state=open]:animate-fade-in",
         }}
         trigger={
           <button
             type="button"
             title="Account"
-            className="mb-3 mt-4 flex w-full items-center justify-center gap-3 rounded-full p-2 text-left transition-colors hover:bg-white/8 data-[state=open]:bg-white/8 xl:justify-start xl:p-3"
+            className="mb-3 mt-4 flex w-full items-center justify-center gap-3 rounded-full p-2 text-left transition-colors hover:bg-tint/8 data-[state=open]:bg-tint/8 xl:justify-start xl:p-3"
           >
             {user.avatar ? (
               <img
@@ -158,7 +158,7 @@ const SidebarLink = ({ to, Icon, label, unread, end }: SidebarLinkProps) => (
     title={label}
     className={({ isActive }) =>
       cn(
-        "group flex h-[52px] w-[52px] items-center justify-center gap-4 rounded-full text-xl transition-colors hover:bg-white/8 xl:w-auto xl:justify-start xl:self-start xl:px-3 xl:pr-6",
+        "group flex h-[52px] w-[52px] items-center justify-center gap-4 rounded-full text-xl transition-colors hover:bg-tint/8 xl:w-auto xl:justify-start xl:self-start xl:px-3 xl:pr-6",
         isActive ? "font-bold text-fg" : "text-fg/90",
       )
     }

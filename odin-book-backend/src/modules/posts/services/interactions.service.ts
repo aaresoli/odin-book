@@ -9,7 +9,6 @@
  * published after the statement commits.
  */
 import { Prisma } from "@prisma/client";
-import prisma from "../../../db/prisma.js";
 import { sql } from "../../../db/sql.js";
 import { AppError } from "../../../lib/AppError.js";
 import { publishAfterCommit } from "../../notifications/notify.js";
@@ -20,17 +19,6 @@ export interface InteractionState {
   active: boolean;
   count: number;
 }
-
-const exists = async (kind: InteractionKind, userId: string, postId: string): Promise<boolean> => {
-  switch (kind) {
-    case "like":
-      return (await prisma.like.count({ where: { userId, postId } })) > 0;
-    case "repost":
-      return (await prisma.repost.count({ where: { userId, postId } })) > 0;
-    case "bookmark":
-      return (await prisma.bookmark.count({ where: { userId, postId } })) > 0;
-  }
-};
 
 type SetInteractionRow = {
   status: "ok" | "not_found" | "forbidden";
@@ -69,16 +57,6 @@ export const addInteraction = (viewerId: string, postId: string, kind: Interacti
  */
 export const removeInteraction = (viewerId: string, postId: string, kind: InteractionKind): Promise<InteractionState> =>
   setInteraction(viewerId, postId, kind, false);
-
-/** Legacy toggle (`POST /:id/likes|reposts|bookmarks`): flips the current state idempotently. */
-export async function toggleInteraction(
-  viewerId: string,
-  postId: string,
-  kind: InteractionKind,
-): Promise<InteractionState> {
-  const active = await exists(kind, viewerId, postId);
-  return active ? removeInteraction(viewerId, postId, kind) : addInteraction(viewerId, postId, kind);
-}
 
 /** Wire shapes: `{ liked, likeCount }`, `{ reposted, repostCount }`, `{ bookmarked, bookmarkCount }`. */
 export const toInteractionResponse = (kind: InteractionKind, state: InteractionState) => {

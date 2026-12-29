@@ -89,5 +89,3 @@ export class AppError extends Error {
     return new AppError(message, 500, "internal_error");
   }
 }
-
-export const isAppError = (error: unknown): error is AppError => error instanceof AppError;

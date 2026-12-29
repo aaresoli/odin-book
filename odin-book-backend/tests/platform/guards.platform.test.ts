@@ -2,6 +2,7 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { buildApp } from "../../src/app.js";
 import { EnvValidationError, loadEnv } from "../../src/config/env.js";
+import { prismaDatasourceUrl } from "../../src/db/prisma.js";
 import { authHeader, createTestUser } from "../helpers.js";
 import { getTestApp } from "../testApp.js";
 
@@ -91,7 +92,6 @@ describe("demo guard", () => {
     const blocked: ["post" | "patch", string][] = [
       ["post", "/api/auth/password"],
       ["post", "/api/auth/logout-all"],
-      ["post", "/api/user/edit"],
       ["patch", "/api/user/me"],
       ["patch", "/api/User/Me/"],
       ["post", "/api/uploads/sign"],
@@ -123,6 +123,22 @@ describe("demo guard", () => {
 });
 
 describe("environment validation", () => {
+  it("sizes Prisma's pool explicitly unless DATABASE_URL already does", () => {
+    const env = { DATABASE_URL: "postgresql://x", JWT_SECRET: "s" };
+    expect(loadEnv(env).DB_WRITE_POOL_SIZE).toBe(10);
+    expect(loadEnv({ ...env, DB_WRITE_POOL_SIZE: "" }).DB_WRITE_POOL_SIZE).toBe(10);
+    expect(loadEnv({ ...env, DB_WRITE_POOL_SIZE: "4" }).DB_WRITE_POOL_SIZE).toBe(4);
+    for (const size of ["0", "-1", "1.5", "ten"]) {
+      expect(() => loadEnv({ ...env, DB_WRITE_POOL_SIZE: size })).toThrow(/DB_WRITE_POOL_SIZE/);
+    }
+
+    const url = (DATABASE_URL: string, DB_WRITE_POOL_SIZE?: string) =>
+      prismaDatasourceUrl({ DATABASE_URL, DB_WRITE_POOL_SIZE });
+    expect(url("postgresql://h/db")).toBe("postgresql://h/db?connection_limit=10");
+    expect(url("postgresql://h/db?schema=a", "4")).toBe("postgresql://h/db?schema=a&connection_limit=4");
+    expect(url("postgresql://h/db?connection_limit=7", "4")).toBe("postgresql://h/db?connection_limit=7");
+  });
+
   const base = { DATABASE_URL: "postgresql://x/y", JWT_SECRET: "dev" } as NodeJS.ProcessEnv;
   const prod = {
     ...base,
@@ -159,5 +175,24 @@ describe("environment validation", () => {
     expect(loadEnv({ ...base, REDIS_URL: "redis://r:6379", SKIP_REDIS: "true" }).redisUrl).toBeNull();
     expect(loadEnv({ ...base, RATE_LIMITS: "off" }).rateLimitsEnabled).toBe(false);
     expect(loadEnv({ ...prod, RATE_LIMITS: "off" }).rateLimitsEnabled).toBe(true);
+  });
+
+  it("validates the read pool settings instead of passing NaN to the pool", () => {
+    expect(loadEnv(base)).toMatchObject({ DB_READ_POOL_SIZE: 20, DB_SEARCH_POOL_SIZE: 3, DB_PREPARE: "1" });
+    expect(loadEnv({ ...base, DB_READ_POOL_SIZE: "", DB_SEARCH_POOL_SIZE: " ", DB_PREPARE: "" })).toMatchObject({
+      DB_READ_POOL_SIZE: 20,
+      DB_SEARCH_POOL_SIZE: 3,
+      DB_PREPARE: "1",
+    });
+    expect(loadEnv({ ...base, DB_READ_POOL_SIZE: "8", DB_SEARCH_POOL_SIZE: "2", DB_PREPARE: "0" })).toMatchObject({
+      DB_READ_POOL_SIZE: 8,
+      DB_SEARCH_POOL_SIZE: 2,
+      DB_PREPARE: "0",
+    });
+    for (const size of ["2O", "0", "-1", "1.5"]) {
+      expect(() => loadEnv({ ...base, DB_READ_POOL_SIZE: size })).toThrow(/DB_READ_POOL_SIZE/);
+      expect(() => loadEnv({ ...base, DB_SEARCH_POOL_SIZE: size })).toThrow(/DB_SEARCH_POOL_SIZE/);
+    }
+    expect(() => loadEnv({ ...base, DB_PREPARE: "false" })).toThrow(/DB_PREPARE/);
   });
 });

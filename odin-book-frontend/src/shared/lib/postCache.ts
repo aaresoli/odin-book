@@ -149,21 +149,3 @@ export const toFeedItem = (post: Post): FeedItem => ({
   eventAt: post.createdAt,
   repostedBy: null,
 });
-
-/** Finds any cached copy of a post (detail first, then lists and quoted copies). */
-export const findCachedPost = (queryClient: QueryClient, postId: string): Post | undefined => {
-  const detail = queryClient.getQueryData<Post>(queryKeys.posts.detail(postId));
-  if (detail) return detail;
-  for (const [, data] of queryClient.getQueriesData({ queryKey: queryKeys.posts.all })) {
-    let found: Post | undefined;
-    mapPostsData(data, (post) => {
-      if (!found) {
-        if (post.id === postId) found = post;
-        else if (post.quotedPost?.id === postId) found = post.quotedPost;
-      }
-      return post;
-    });
-    if (found) return found;
-  }
-  return undefined;
-};

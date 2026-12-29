@@ -7,8 +7,10 @@ import ShortcutsHelp from "../../components/ShortcutsHelp";
 import Spinner from "../../components/Spinner";
 import { LogoMark } from "../../components/ui/Logo";
 import useKeyboardShortcuts from "../../hooks/useKeyboardShortcuts";
+import { BlockDialogProvider } from "../../features/social/context/BlockDialogContext";
 import GlobalComposer from "../../features/posts/components/GlobalComposer";
-import { RIGHT_SIDEBAR_UP, SM_UP, useMediaQuery } from "../../hooks/useMediaQuery";
+import { cn } from "../../shared/lib/cn";
+import { RIGHT_SIDEBAR_UP, SM_UP, TWO_PANE_UP, useMediaQuery } from "../../hooks/useMediaQuery";
 
 /**
  * App shell: skip link → [banner: LeftSidebar] [main#content] [aside: RightSidebar].
@@ -22,26 +24,31 @@ export default function MainLayout() {
   const location = useLocation();
   const { helpOpen, openHelp, setHelpOpen } = useKeyboardShortcuts();
   const smUp = useMediaQuery(SM_UP);
-  const showRightSidebar = useMediaQuery(RIGHT_SIDEBAR_UP);
+  const rightSidebarFits = useMediaQuery(RIGHT_SIDEBAR_UP);
+  // Two-pane Messages takes the width of the column and the right sidebar together.
+  const twoPane = useMediaQuery(TWO_PANE_UP) && /^\/messages(\/|$)/i.test(location.pathname);
 
   if (location.pathname === "/") {
     return <Navigate to="/home" replace />;
   }
 
   return (
-    <>
+    <BlockDialogProvider>
       <a
         href="#content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-skip focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:font-semibold focus:text-accent-fg"
       >
         Skip to content
       </a>
-      <div className="mx-auto flex min-h-dvh w-full max-w-[1280px] justify-center bg-black text-fg">
+      <div className="mx-auto flex min-h-dvh w-full max-w-[1280px] justify-center bg-bg text-fg">
         {smUp && <LeftSidebar onOpenShortcuts={openHelp} />}
         <main
           id="content"
           tabIndex={-1}
-          className="min-w-0 flex-1 overflow-x-clip border-border pb-[calc(3.5rem+var(--safe-bottom))] outline-hidden sm:max-w-[600px] sm:border-x sm:pb-0"
+          className={cn(
+            "min-w-0 flex-1 overflow-x-clip border-border pb-[calc(3.5rem+var(--safe-bottom))] outline-hidden sm:border-x sm:pb-0",
+            twoPane ? "max-w-[900px] xl:max-w-[950px]" : "sm:max-w-[600px]",
+          )}
         >
           {location.pathname === "/home" && (
             <div className="flex h-12 items-center justify-center pt-(--safe-top) sm:hidden">
@@ -53,11 +60,11 @@ export default function MainLayout() {
             <Outlet />
           </Suspense>
         </main>
-        {showRightSidebar && <RightSidebar />}
+        {rightSidebarFits && !twoPane && <RightSidebar />}
       </div>
       {!smUp && <MobileNav onOpenShortcuts={openHelp} />}
       <GlobalComposer />
       <ShortcutsHelp open={helpOpen} onOpenChange={setHelpOpen} />
-    </>
+    </BlockDialogProvider>
   );
 }

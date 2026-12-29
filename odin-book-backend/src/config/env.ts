@@ -16,13 +16,27 @@ const optionalString = z.preprocess(
   z.string().optional(),
 );
 
+/** A connection count; unset or blank means `fallback`. */
+const poolSize = (fallback: number) =>
+  z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.coerce.number().int().min(1).default(fallback),
+  );
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     DATABASE_URL: optionalString,
+    /** Connections of Prisma's pool (`src/db/prisma.ts`), unless DATABASE_URL sets `connection_limit`. */
+    DB_WRITE_POOL_SIZE: poolSize(10),
     JWT_SECRET: optionalString,
     CLIENT_URL: optionalString,
+    /** Connections of the `pg` pools in `src/db/sql.ts`, on top of Prisma's own pool. */
+    DB_READ_POOL_SIZE: poolSize(20),
+    DB_SEARCH_POOL_SIZE: poolSize(3),
+    /** "0" turns off named prepared statements on those pools. */
+    DB_PREPARE: z.preprocess((value) => (value === "" ? undefined : value), z.enum(["0", "1"]).default("1")),
     REDIS_URL: optionalString,
     SKIP_REDIS: z.enum(["true", "false"]).optional(),
     /** Express `trust proxy` setting: "loopback" (default), a hop count, "true"/"false", or a list. */

@@ -14,7 +14,7 @@ const mobileClasses: Record<NonNullable<ModalProps["mobile"]>, string> = {
   fullscreen:
     "inset-0 h-dvh max-h-dvh rounded-none pt-[calc(1rem+var(--safe-top))] pb-[calc(1rem+var(--safe-bottom))] data-[state=open]:animate-sheet-in data-[state=closed]:animate-sheet-out",
   center:
-    "inset-x-3 top-1/2 max-h-[calc(100dvh-2rem)] -translate-y-1/2 rounded-2xl data-[state=open]:animate-dialog-in data-[state=closed]:animate-dialog-out",
+    "inset-x-3 top-1/2 w-auto max-h-[calc(100dvh-2rem)] -translate-y-1/2 rounded-2xl data-[state=open]:animate-dialog-in data-[state=closed]:animate-dialog-out",
 };
 
 /**
@@ -76,7 +76,7 @@ const ModalView = ({
           onEscapeKeyDown={onEscapeKeyDown}
           onInteractOutside={onInteractOutside}
           className={cn(
-            "fixed z-overlay flex w-full flex-col overflow-y-auto overscroll-contain border border-border bg-black p-4 text-fg shadow-elevated outline-hidden",
+            "fixed z-overlay flex w-full flex-col overflow-y-auto overscroll-contain border border-border bg-bg p-4 text-fg shadow-elevated outline-hidden",
             mobileClasses[mobile],
             "sm:inset-auto sm:left-1/2 sm:top-1/2 sm:h-auto sm:max-h-[88vh] sm:w-[92vw] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:p-5",
             "sm:data-[state=open]:animate-dialog-in sm:data-[state=closed]:animate-dialog-out",
@@ -99,7 +99,7 @@ const ModalView = ({
                   type="button"
                   aria-label="Close"
                   data-modal-close=""
-                  className="-mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-fg transition-colors hover:bg-white/10"
+                  className="-mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-fg transition-colors hover:bg-tint/10"
                 >
                   <X size={20} aria-hidden="true" />
                 </button>

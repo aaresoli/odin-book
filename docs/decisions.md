@@ -95,9 +95,9 @@ The client reconnects with backoff and resubscribes. `/health/ready` reports `re
 
 ## ADR-009: Opaque keyset cursors
 
-**Decision.** Every list paginates with base64url-encoded keyset cursors over `(timestamp, id)`. That includes feeds, profile tabs, replies, followers, interactors, notifications, conversations and DM history. Clients treat cursors as opaque strings.
+**Decision.** Paginated lists use base64url-encoded keyset cursors over `(timestamp, id)`. That includes feeds, profile tabs, replies, followers, interactors, notifications, conversations and DM history. Post search is the exception: it is ordered by a computed rank, which has no stable key to continue from, so its cursor holds an offset, capped at 500 ([ADR-002](#adr-002-postgres-full-text--trigram-search)). Clients treat cursors as opaque strings.
 
-**Consequences.** There are no skipped or duplicated rows when new items arrive between pages, and deep pages stay fast.
+**Consequences.** Keyset lists have no skipped or duplicated rows when new items arrive between pages, and deep pages stay fast. Search results can shift between pages, and the cap keeps its deepest page cheap.
 
 ## ADR-010: Signed direct uploads to Cloudinary
 
@@ -107,7 +107,7 @@ The client reconnects with backoff and resubscribes. `/health/ready` reports `re
 
 ## ADR-011: Idempotent `PUT`/`DELETE` interactions
 
-**Decision.** Like, repost, bookmark, follow, mute and block are `PUT` (on) and `DELETE` (off), and the response is the resulting state and count. Concurrent duplicates are safe (no `500` on unique violations). Legacy toggle `POST` routes remain for one release.
+**Decision.** Like, repost, bookmark, follow, mute and block are `PUT` (on) and `DELETE` (off), and the response is the resulting state and count. Concurrent duplicates are safe (no `500` on unique violations). The `POST` toggle routes that came before them were kept for one release and are gone.
 
 Like/repost/bookmark run as one call to the `odin_set_interaction` SQL function (visibility check, user-pair lock, block re-check, idempotent write, notification, counter), so each costs one database round trip instead of ~10.
 
@@ -130,9 +130,17 @@ The helpers in `src/lib/relationships.ts` implement this in one place, and every
 
 ## ADR-014: Own brand and a token-based design system
 
-**Decision.** The app keeps the familiar three-column social layout but has its own identity: an original raven/open-book mark, the "Odin Book" wordmark, and a gold accent `#F5B83D` with near-black text on gold fills. Colours are CSS-variable tokens exposed through Tailwind (`bg-accent`, `text-muted`, `border-border`, …). Changing the accent means editing one variable. Shared primitives (`Button`, `IconButton`, `Modal`, `ConfirmDialog`, `EmptyState`, `ErrorState`, `Time`, …) live in `odin-book-frontend/src/components/ui/` (see its README), with Radix for dialogs, menus and tabs.
+**Decision.** The app keeps the familiar three-column social layout but has its own identity: an original raven/open-book mark, the "Odin Book" wordmark, and a gold accent `#F5B83D` with near-black text on gold fills. Colours are CSS-variable tokens exposed through Tailwind (`bg-accent`, `text-muted`, `border-border`, …). Shared primitives (`Button`, `IconButton`, `Modal`, `ConfirmDialog`, `EmptyState`, `ErrorState`, `Time`, …) live in `odin-book-frontend/src/components/ui/` (see its README), with Radix for dialogs, menus and tabs.
 
-**Consequences.** Consistent focus rings, contrast (WCAG AA) and naming. Light theme is future work.
+**Themes.** Settings offers System (the default), Light and Dark. Dark is the original look, defined in `@theme`; the light values override the same variables in `src/index.css`, so components have no per-theme classes.
+
+- _System_ stores nothing and is pure CSS (`prefers-color-scheme`). A choice is kept in localStorage (`odin_book:theme`) and applied as `data-theme` on `<html>`; other tabs follow through the `storage` event. When storage is blocked, the choice lasts until the tab reloads.
+- `public/theme.js` applies a saved choice before the first paint. It is a blocking script in `<head>`: `boot.ts` is async and would flash, and the CSP (`script-src 'self'`) rules out an inline script. It is under 500 bytes and served with `max-age=3600, stale-while-revalidate`, so a repeat visit does not wait for it. It must stay in step with `src/shared/lib/theme.ts` (a unit test runs both).
+- Gold is 1.8:1 on white, so `accent` is for fills only. Text, icons, focus rings and selection borders use `accent-ink`, which equals the accent in the dark theme and is a dark amber (6.3:1) in the light one. Hover fills use `tint` with an alpha: white in dark, black in light.
+- Some things are dark in both themes on purpose: controls on top of photos and videos, and the backdrops behind dialogs.
+- `site.webmanifest` can't vary by theme. Its colours stay black, so an installed app's splash screen is dark; the page's own `theme-color` takes over once it loads.
+
+**Consequences.** Consistent focus rings, contrast (WCAG AA in both themes) and naming. A new colour needs a value for each theme. A rebrand also has to pick an `accent-ink` that passes on white.
 
 ## ADR-015: Migrations are append-only (and the `Message` table hazard)
 
@@ -154,9 +162,11 @@ These major versions are deliberately not adopted yet. Each needs its own migrat
 | ---------------- | -------- | -------- |
 | Prisma           | 5.x      | 6 / 7    |
 | ESLint (web app) | 9        | 10       |
-| TypeScript       | 5.x      | 7        |
+| TypeScript       | 6.0      | 7        |
 
 React 19, Tailwind 4, msw 3 and pino 10 were on this list until December 29, 2026, when they were adopted together. `@emoji-mart/react` has no React 19 release, so `package.json` overrides its React version. Tailwind 4 needs Safari 16.4, Chrome 111 or Firefox 128 and later.
+
+TypeScript 6.0 was adopted on December 29, 2026. TypeScript 7 waits because `typescript-eslint` supports versions below 6.1.
 
 The API already uses ESLint 10. The web app waits because `eslint-plugin-react` and `eslint-plugin-jsx-a11y` do not support ESLint 10 yet.
 

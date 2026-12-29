@@ -88,27 +88,16 @@ describe("PUT/DELETE /api/user/:id/follow", () => {
     expect((await put(a, `/api/user/${b.id}/follow`)).status).toBe(403);
     expect(await follows(b.id, a.id)).toBe(0);
   });
-
-  it("keeps the legacy toggle with its response shape", async () => {
-    const [a, b] = await Promise.all([createTestUser(), createTestUser()]);
-    const on = await post(a, `/api/user/${b.id}/follow`);
-    expect(on.body).toMatchObject({ success: true, following: true, followerCount: 1 });
-    const off = await post(a, `/api/user/${b.id}/follow`);
-    expect(off.body).toMatchObject({ success: true, following: false, followerCount: 0 });
-  });
 });
 
 describe("PUT/DELETE /api/user/:id/mute", () => {
-  it("is idempotent; the legacy toggle returns { success, active }", async () => {
+  it("is idempotent and refuses yourself", async () => {
     const [a, b] = await Promise.all([createTestUser(), createTestUser()]);
     expect((await put(a, `/api/user/${b.id}/mute`)).body).toEqual({ muting: true });
     expect((await put(a, `/api/user/${b.id}/mute`)).body).toEqual({ muting: true });
     expect(await prisma.mute.count({ where: { muterId: a.id } })).toBe(1);
     expect((await del(a, `/api/user/${b.id}/mute`)).body).toEqual({ muting: false });
     expect((await del(a, `/api/user/${b.id}/mute`)).body).toEqual({ muting: false });
-
-    expect((await post(a, `/api/user/${b.id}/mute`)).body).toEqual({ success: true, active: true });
-    expect((await post(a, `/api/user/${b.id}/mute`)).body).toEqual({ success: true, active: false });
     expect((await put(a, `/api/user/${a.id}/mute`)).status).toBe(400);
   });
 });
@@ -131,12 +120,6 @@ describe("PUT/DELETE /api/user/:id/block", () => {
     expect((await del(a, `/api/user/${b.id}/block`)).body).toEqual({ blocking: false });
     // Unblocked: following works again.
     expect((await put(b, `/api/user/${a.id}/follow`)).status).toBe(200);
-  });
-
-  it("keeps the legacy toggle", async () => {
-    const [a, b] = await Promise.all([createTestUser(), createTestUser()]);
-    expect((await post(a, `/api/user/${b.id}/block`)).body).toEqual({ success: true, active: true });
-    expect((await post(a, `/api/user/${b.id}/block`)).body).toEqual({ success: true, active: false });
   });
 });
 

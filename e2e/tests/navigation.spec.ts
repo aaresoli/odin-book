@@ -36,4 +36,22 @@ test.describe("Navigation smoke", () => {
     await expect(dialog).toBeVisible();
     await expect(dialog.getByLabel("Post content")).toBeVisible();
   });
+
+  test("downloads the emoji picker only when it is opened", async ({ page, homePage }) => {
+    const emojiFiles: string[] = [];
+    page.on("request", (request) => {
+      if (/\/assets\/emoji-/.test(request.url())) emojiFiles.push(request.url());
+    });
+    await homePage.goto();
+    await homePage.expectLoaded();
+    expect(emojiFiles).toEqual([]);
+
+    await page.keyboard.press("n");
+    const dialog = page.getByRole("dialog").first();
+    await dialog.getByRole("button", { name: "Add emoji" }).click();
+    const picker = page.locator("em-emoji-picker");
+    await picker.getByRole("button", { name: "\u{1F600}" }).first().click();
+    await expect(dialog.getByLabel("Post content")).toHaveValue("\u{1F600}");
+    expect(emojiFiles.length).toBeGreaterThan(0);
+  });
 });

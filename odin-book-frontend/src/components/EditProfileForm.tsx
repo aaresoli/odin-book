@@ -218,7 +218,7 @@ const EditProfileDialog = ({ user, open, onOpenChange }: EditProfileFormProps & 
         <form id={formId} onSubmit={onSubmit} noValidate className="mt-2">
           {isDemo && (
             <p className="mb-3 flex items-start gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-muted">
-              <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
+              <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-accent-ink" />
               The demo account is shared, so its profile can&apos;t be edited. Create your own account to customise
               yours.
             </p>
@@ -243,7 +243,7 @@ const EditProfileDialog = ({ user, open, onOpenChange }: EditProfileFormProps & 
                 />
               </div>
             </div>
-            <div className="relative -mt-10 ml-1 h-[88px] w-[88px] rounded-full border-4 border-black bg-black sm:-mt-12 sm:h-[112px] sm:w-[112px]">
+            <div className="relative -mt-10 ml-1 h-[88px] w-[88px] rounded-full border-4 border-bg bg-bg sm:-mt-12 sm:h-[112px] sm:w-[112px]">
               {avatarPreview ? (
                 <img
                   {...imageSources(avatarPreview, profileAvatarWidths, "(min-width: 640px) 104px, 80px")}
@@ -266,7 +266,7 @@ const EditProfileDialog = ({ user, open, onOpenChange }: EditProfileFormProps & 
               </div>
             </div>
             {(errors.avatar || errors.banner) && (
-              <p role="alert" className="mt-2 text-sm text-red-400">
+              <p role="alert" className="mt-2 text-sm text-danger-ink">
                 {errors.banner ?? errors.avatar}
               </p>
             )}
@@ -305,7 +305,7 @@ const EditProfileDialog = ({ user, open, onOpenChange }: EditProfileFormProps & 
           {errors.general && (
             <p
               role="alert"
-              className="mt-4 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-red-300"
+              className="mt-4 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-danger-ink-soft"
             >
               {errors.general}
             </p>

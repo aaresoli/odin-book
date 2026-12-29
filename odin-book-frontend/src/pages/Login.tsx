@@ -61,7 +61,7 @@ export default function Login() {
       footer={
         <>
           Don&apos;t have an account?{" "}
-          <Link to="/sign-up" className="font-semibold text-accent hover:underline">
+          <Link to="/sign-up" className="font-semibold text-accent-ink hover:underline">
             Create one
           </Link>
         </>
@@ -93,7 +93,7 @@ export default function Login() {
             className="field"
           />
           {errors.email && (
-            <p id="email-error" className="mt-1.5 text-sm text-red-400">
+            <p id="email-error" className="mt-1.5 text-sm text-danger-ink">
               {errors.email}
             </p>
           )}
@@ -112,13 +112,16 @@ export default function Login() {
             aria-describedby={errors.password ? "password-error" : undefined}
           />
           {errors.password && (
-            <p id="password-error" className="mt-1.5 text-sm text-red-400">
+            <p id="password-error" className="mt-1.5 text-sm text-danger-ink">
               {errors.password}
             </p>
           )}
         </div>
         {errors.general && (
-          <p role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-red-300">
+          <p
+            role="alert"
+            className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-danger-ink-soft"
+          >
             {errors.general}
           </p>
         )}

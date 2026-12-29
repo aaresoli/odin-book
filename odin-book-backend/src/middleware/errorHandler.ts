@@ -1,6 +1,6 @@
 import * as Sentry from "@sentry/node";
 import type { ErrorRequestHandler, RequestHandler } from "express";
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
 import { AppError } from "../lib/AppError.js";
 import logger from "../lib/logger.js";
 import { mapPrismaError } from "../lib/prismaErrors.js";
@@ -34,8 +34,6 @@ const statusCodeFor = (status: number): AppError["code"] => {
   }
 };
 
-const flattenZod = (error: ZodError) => error.flatten();
-
 /**
  * Normalizes anything thrown into an AppError. Unknown errors become a generic 500 whose
  * message is only exposed in development.
@@ -44,7 +42,7 @@ export const toAppError = (err: unknown): AppError => {
   if (err instanceof AppError) return err;
 
   if (err instanceof ZodError) {
-    return AppError.validation(err.issues[0]?.message || "Validation failed", flattenZod(err));
+    return AppError.validation(err.issues[0]?.message || "Validation failed", z.flattenError(err));
   }
 
   const prismaMapped = mapPrismaError(err);
@@ -54,7 +52,6 @@ export const toAppError = (err: unknown): AppError => {
     const candidate = err as {
       type?: unknown;
       name?: unknown;
-      code?: unknown;
       status?: unknown;
       statusCode?: unknown;
       expose?: unknown;
@@ -74,12 +71,6 @@ export const toAppError = (err: unknown): AppError => {
         return AppError.badRequest("Request aborted");
       default:
         break;
-    }
-
-    // multer (kept generic so this works once multer is removed)
-    if (candidate.name === "MulterError") {
-      if (candidate.code === "LIMIT_FILE_SIZE") return AppError.payloadTooLarge("File is too large");
-      return AppError.badRequest(typeof candidate.message === "string" ? candidate.message : "Invalid upload");
     }
 
     // http-errors style 4xx

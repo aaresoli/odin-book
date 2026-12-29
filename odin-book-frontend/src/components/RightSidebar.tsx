@@ -16,7 +16,7 @@ export default function RightSidebar() {
       <WhoToFollowList
         data={data?.users}
         isLoading={isLoading}
-        isError={isError}
+        isError={isError && !data}
         onRetry={() => void refetch()}
         retrying={isRefetching}
       />

@@ -22,7 +22,7 @@ const CharacterCounter = ({ length, max = MAX_POST_LENGTH, id }: CharacterCounte
   const radius = 9;
   const circumference = 2 * Math.PI * radius;
   const progress = Math.min(1, length / max);
-  const tone = over ? "text-danger" : warn ? "text-warning" : "text-accent";
+  const tone = over ? "text-danger" : warn ? "text-warning" : "text-accent-ink";
 
   return (
     <div className="flex items-center gap-2">

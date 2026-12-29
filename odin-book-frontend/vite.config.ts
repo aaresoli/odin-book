@@ -18,6 +18,7 @@ const BOOT_PRELOAD_PAGES = [
   "FollowList",
   "Login",
   "Signup",
+  "PostView",
 ];
 
 /**
@@ -154,27 +155,28 @@ export default defineConfig(({ command }) => ({
     dedupe: ["zod"],
   },
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       input: { index: path.resolve(__dirname, "index.html"), boot: path.resolve(__dirname, "src/boot.ts") },
       output: {
-        // Merge tiny chunks (icons, hooks, small components) into their importers: fewer requests
-        // on a cold load, which matters most on HTTP/1.1 and high-latency links.
-        experimentalMinChunkSize: 20_000,
         // Only group what is genuinely shared and stable; everything else is
-        // split by Rollup along dynamic imports (routes, pickers, lightbox,
-        // Sentry), so first paint downloads only what the route needs.
-        manualChunks(id) {
-          if (!id.includes("node_modules")) return undefined;
-          if (
-            /node_modules\/(react|react-dom|scheduler|preact|react-router|react-router-dom|@remix-run\/router)\//.test(
-              id,
-            )
-          ) {
-            return "react-vendor";
-          }
-          if (/node_modules\/(@emoji-mart|emoji-mart)\//.test(id)) return "emoji";
-          if (/node_modules\/@giphy\//.test(id)) return "giphy";
-          return undefined;
+        // split along dynamic imports (routes, pickers, lightbox, Sentry), so
+        // first paint downloads only what the route needs.
+        codeSplitting: {
+          // A group takes only the modules it names. By default it also takes their dependencies:
+          // the emoji group then owned Preact, and every page downloaded the emoji picker first.
+          includeDependenciesRecursively: false,
+          groups: [
+            {
+              name: "react-vendor",
+              test: /node_modules\/(react|react-dom|scheduler|preact|react-router|react-router-dom)\//,
+              priority: 2,
+            },
+            { name: "emoji", test: /node_modules\/(@emoji-mart|emoji-mart)\//, priority: 1 },
+            { name: "giphy", test: /node_modules\/@giphy\//, priority: 1 },
+            // Everything else the first page needs, in one file: shared pieces of a few hundred bytes
+            // would each cost a request. `boot.ts` stays apart, because it runs before this downloads.
+            { name: "app", tags: ["$initial"], test: (id) => !/\/src\/boot\.ts$/.test(id) },
+          ],
         },
       },
     },

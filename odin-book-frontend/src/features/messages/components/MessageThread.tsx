@@ -14,11 +14,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, ArrowLeft, Ban, Send } from "lucide-react";
 import type { Message, PublicUserSummary, Relationship } from "@shared/types";
 import { MAX_MESSAGE_LENGTH } from "@shared/limits";
+import { toast } from "@/shared/lib/toast";
 import useAuth from "../../auth/context/useAuth";
 import { usePresence, useRealtimeEvent } from "../../realtime";
 import { useMarkThreadReadMutation, useMessageThread, useSendMessageMutation } from "../hooks/useMessages";
 import { sendTypingIndicator } from "../api/messagesApi";
 import { flattenThread, markThreadMessagesRead } from "../lib/threadCache";
+import { claimUnsentMessages, keepUnsentMessage } from "../lib/unsentMessages";
 import { dayKey, dayLabel, fullDateLabel, timeLabel } from "../lib/format";
 import UserAvatar from "../../social/components/UserAvatar";
 import { PresenceDot } from "./ConversationList";
@@ -64,23 +66,46 @@ interface MessageThreadProps {
   partner: PublicUserSummary;
   /** From the partner's profile; blocks disable the composer. */
   relationship?: Relationship;
+  /** Shown next to the conversation list, which has the page's `<h1>` and needs no way back. */
+  besideList?: boolean;
 }
 
 /** `/messages/:handle`: one conversation (detail half of the list/detail flow). */
-const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
+const MessageThread = ({ partner, relationship, besideList = false }: MessageThreadProps) => {
   const { user: me } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const blocked = Boolean(relationship?.blocking || relationship?.blockedBy);
   // Blocked pairs can't read or send DMs (D8): don't even ask.
   const query = useMessageThread(partner.id, !blocked);
-  const sendMutation = useSendMessageMutation(partner.id);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const sendMutation = useSendMessageMutation(partner.id, {
+    onError: (error, { content }) => {
+      // An open thread shows the failure on the message itself, with Retry.
+      if (mounted.current) return;
+      keepUnsentMessage(partner.id, content);
+      toast.error(`Your message to ${partner.username} wasn't sent`, {
+        description: `${getErrorMessage(error)} The text is back in the message box.`,
+        action: { label: "Open", onClick: () => void navigate(`/messages/${partner.handler}`) },
+      });
+    },
+  });
   const markRead = useMarkThreadReadMutation(partner.id);
   const visible = useDocumentVisible();
   const online = usePresence(useMemo(() => [partner.id], [partner.id])).has(partner.id);
 
   const [pending, setPending] = useState<PendingMessage[]>([]);
   const [draft, setDraft] = useState("");
+  useEffect(
+    () => claimUnsentMessages(partner.id, (text) => setDraft((current) => (current ? `${text}\n${current}` : text))),
+    [partner.id],
+  );
   const [typing, setTyping] = useState(false);
   const typingTimer = useRef<number | undefined>(undefined);
   const lastTypingSent = useRef(0);
@@ -125,12 +150,13 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
     if (!el) return;
     scrollState.current.pinned = el.scrollHeight - el.scrollTop - el.clientHeight < PIN_THRESHOLD_PX;
   };
+  const loaded = Boolean(query.data);
   const firstId = messages[0]?.id ?? "";
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const state = scrollState.current;
-    if (!state.initialised && query.isSuccess) {
+    if (!state.initialised && loaded) {
       el.scrollTop = el.scrollHeight;
       state.initialised = true;
     } else if (state.firstId && firstId !== state.firstId && el.scrollHeight > state.height) {
@@ -141,15 +167,17 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
     }
     state.height = el.scrollHeight;
     state.firstId = firstId;
-  }, [messages, pending, typing, firstId, query.isSuccess]);
+  }, [messages, pending, typing, firstId, loaded]);
 
   // Load older messages when the top of the thread comes into view.
   const topRef = useRef<HTMLDivElement>(null);
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = query;
   useEffect(() => {
     const target = topRef.current;
     const root = scrollRef.current;
-    if (!target || !root || !hasNextPage || typeof IntersectionObserver === "undefined") return undefined;
+    // After a failure only the Retry button asks again.
+    if (!target || !root || !hasNextPage || isFetchNextPageError || typeof IntersectionObserver === "undefined")
+      return undefined;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting && scrollState.current.initialised && !isFetchingNextPage) void fetchNextPage();
@@ -158,7 +186,7 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
 
   // ---- sending ------------------------------------------------------------------------------
   const { mutateAsync: sendAsync } = sendMutation;
@@ -220,6 +248,7 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   }, [draft]);
 
+  const Heading = besideList ? "h2" : "h1";
   const lastOutgoingId = [...messages].reverse().find((m) => m.senderId === me?.id)?.id;
   const remaining = MAX_MESSAGE_LENGTH - draft.trim().length;
 
@@ -237,19 +266,26 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
 
   return (
     <div className="flex h-[calc(100dvh-3.5rem-var(--safe-bottom))] flex-col sm:h-dvh">
-      <div className="flex h-[53px] shrink-0 items-center gap-3 border-b border-border bg-black/80 px-2 backdrop-blur-md">
-        <IconButton
-          label="Back to messages"
-          icon={<ArrowLeft size={20} />}
-          onClick={() => void navigate("/messages")}
-        />
+      <div
+        className={cn(
+          "flex h-[53px] shrink-0 items-center gap-3 border-b border-border bg-header backdrop-blur-md",
+          besideList ? "px-4" : "px-2",
+        )}
+      >
+        {!besideList && (
+          <IconButton
+            label="Back to messages"
+            icon={<ArrowLeft size={20} />}
+            onClick={() => void navigate("/messages")}
+          />
+        )}
         <Link to={`/${partner.handler}`} className="flex min-w-0 items-center gap-3 rounded-full pr-2">
           <span className="relative">
             <UserAvatar user={partner} size={32} />
             {online && <PresenceDot className="h-2.5 w-2.5" />}
           </span>
           <span className="min-w-0">
-            <h1 className="truncate text-[17px] font-bold leading-5 text-fg">{partner.username}</h1>
+            <Heading className="truncate text-[17px] font-bold leading-5 text-fg">{partner.username}</Heading>
             <span className="block truncate text-[13px] leading-4 text-muted">
               {online ? <span className="text-success">Online</span> : formatHandle(partner.handler)}
             </span>
@@ -257,7 +293,16 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
         </Link>
       </div>
 
-      <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
+      <div
+        ref={scrollRef}
+        onScroll={onScroll}
+        role="region"
+        aria-label="Conversation"
+        // Scrollable with the keyboard, also in browsers that don't make scrollers focusable.
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        className="focus-visible:-outline-offset-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4"
+      >
         {forbidden ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
             <Ban size={28} aria-hidden="true" className="text-muted" />
@@ -268,7 +313,7 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
                 : `You can't exchange messages with ${formatHandle(partner.handler)}.`}
             </p>
           </div>
-        ) : query.isError ? (
+        ) : query.isError && !query.data ? (
           <ErrorState
             title="Couldn't load this conversation."
             onRetry={() => void query.refetch()}
@@ -281,7 +326,9 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
         ) : (
           <>
             <div ref={topRef} className="flex min-h-12 items-center justify-center py-3">
-              {hasNextPage ? (
+              {isFetchNextPageError && !isFetchingNextPage ? (
+                <ErrorState compact title="Couldn't load older messages." onRetry={() => void fetchNextPage()} />
+              ) : hasNextPage ? (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -358,7 +405,7 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
 
       {forbidden ? null : (
         <form onSubmit={onSubmit} className="flex shrink-0 items-end gap-2 border-t border-border px-3 py-2">
-          <div className="flex min-w-0 flex-1 flex-col rounded-2xl bg-surface-raised px-4 py-2.5 focus-within:ring-2 focus-within:ring-accent">
+          <div className="flex min-w-0 flex-1 flex-col rounded-2xl bg-surface-raised px-4 py-2.5 focus-within:ring-2 focus-within:ring-accent-ink">
             <textarea
               ref={textareaRef}
               aria-label="Message text"

@@ -35,7 +35,7 @@ export const ErrorState = ({
             type="button"
             onClick={onRetry}
             disabled={retrying}
-            className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 font-semibold text-accent hover:bg-accent-soft disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 font-semibold text-accent-ink hover:bg-accent-soft disabled:opacity-50"
           >
             <RotateCw size={14} aria-hidden="true" className={retrying ? "animate-spin" : undefined} />
             Retry

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import type { FeedItem, Post, ProfileUser } from "@shared/types";
 import useTitle from "../hooks/useTitle";
+import useGoBack from "../hooks/useGoBack";
 import { useUserPosts } from "../features/posts/hooks/usePosts";
 import PostCard from "../features/posts/components/PostCard";
 import InfiniteList from "../components/InfiniteList";
@@ -95,14 +96,10 @@ export const OwnProfileRedirect = () => {
 };
 
 const TopBar = ({ title, subtitle }: { title: string; subtitle?: string }) => {
-  const navigate = useNavigate();
+  const goBack = useGoBack();
   return (
-    <div className="sticky top-0 z-10 flex h-[53px] items-center gap-6 border-b border-border bg-black/80 px-2 backdrop-blur-md">
-      <IconButton
-        label="Back"
-        icon={<ArrowLeft size={20} />}
-        onClick={() => void (window.history.length > 1 ? navigate(-1) : navigate("/home"))}
-      />
+    <div className="sticky top-0 z-10 flex h-[53px] items-center gap-6 border-b border-border bg-header px-2 backdrop-blur-md">
+      <IconButton label="Back" icon={<ArrowLeft size={20} />} onClick={goBack} />
       <div className="min-w-0">
         <h1 className="truncate text-[19px] font-bold leading-6 text-fg">{title}</h1>
         {subtitle && <p className="truncate text-[13px] leading-4 text-muted">{subtitle}</p>}
@@ -128,19 +125,14 @@ export default function Profile() {
   const location = useLocation();
   const tab = tabFromPath(location.pathname);
   const profileQuery = useProfileQuery(handler);
-  const profile = profileQuery.data;
+  const notFound = isApiError(profileQuery.error) && profileQuery.error.status === 404;
+  // A failed refresh keeps the profile on screen, unless the account is gone.
+  const profile = notFound ? undefined : profileQuery.data;
   const holdForPosts = useRevealGate(handler, tab, Boolean(profile));
 
-  useTitle(
-    profile
-      ? `${profile.username} (@${profile.handler})`
-      : profileQuery.isError && isApiError(profileQuery.error) && profileQuery.error.status === 404
-        ? "Profile not found"
-        : "Profile",
-  );
+  useTitle(profile ? `${profile.username} (@${profile.handler})` : notFound ? "Profile not found" : "Profile");
 
-  if (profileQuery.isError) {
-    const notFound = isApiError(profileQuery.error) && profileQuery.error.status === 404;
+  if (profileQuery.isError && !profile) {
     return (
       <div>
         <TopBar title="Profile" />
@@ -239,7 +231,7 @@ const ProfileView = ({ profile, tab }: { profile: ProfileUser; tab: ProfileTab }
           >
             <Tabs.List
               aria-label={`${profile.username}'s posts`}
-              className="sticky top-[53px] z-5 flex border-b border-border bg-black/80 backdrop-blur-md"
+              className="sticky top-[53px] z-5 flex border-b border-border bg-header backdrop-blur-md"
             >
               {tabs.map(({ id, label }) => (
                 <Tabs.Trigger
@@ -251,7 +243,7 @@ const ProfileView = ({ profile, tab }: { profile: ProfileUser; tab: ProfileTab }
                   {label}
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-0 h-1 w-14 rounded-full bg-accent opacity-0 group-data-[state=active]:opacity-100"
+                    className="absolute bottom-0 h-1 w-14 rounded-full bg-accent-ink opacity-0 group-data-[state=active]:opacity-100"
                   />
                 </Tabs.Trigger>
               ))}
@@ -284,7 +276,7 @@ const ProfileHeader = ({ profile, onEdit }: { profile: ProfileUser; onEdit: () =
       </div>
       <div className="px-4">
         <div className="flex items-start justify-between gap-2">
-          <div className="mt-[-12%] h-20 w-20 shrink-0 overflow-hidden rounded-full border-4 border-black bg-black min-[420px]:h-28 min-[420px]:w-28 sm:h-[134px] sm:w-[134px]">
+          <div className="mt-[-12%] h-20 w-20 shrink-0 overflow-hidden rounded-full border-4 border-bg bg-bg min-[420px]:h-28 min-[420px]:w-28 sm:h-[134px] sm:w-[134px]">
             {profile.avatar && !hidden ? (
               <img
                 {...imageSources(
@@ -315,7 +307,7 @@ const ProfileHeader = ({ profile, onEdit }: { profile: ProfileUser; onEdit: () =
                     to={`/messages/${profile.handler}`}
                     aria-label={`Message @${profile.handler}`}
                     title="Message"
-                    className="inline-grid h-9 w-9 place-items-center rounded-full border border-border-strong text-fg transition-colors hover:bg-white/8"
+                    className="inline-grid h-9 w-9 place-items-center rounded-full border border-border-strong text-fg transition-colors hover:bg-tint/8"
                   >
                     <Mail size={18} aria-hidden="true" />
                   </Link>
@@ -399,8 +391,8 @@ const ProfilePosts = ({ profile, tab }: { profile: ProfileUser; tab: ProfileTab 
     [],
   );
 
-  if (query.isError) {
-    const isPrivate = isApiError(query.error) && query.error.code === "likes_private";
+  const isPrivate = isApiError(query.error) && query.error.code === "likes_private";
+  if (query.isError && (isPrivate || !query.data)) {
     return (
       <ErrorState
         title={isPrivate ? "Likes are private" : "Couldn't load posts."}
@@ -422,6 +414,7 @@ const ProfilePosts = ({ profile, tab }: { profile: ProfileUser; tab: ProfileTab 
       renderItem={renderPost}
       hasNextPage={query.hasNextPage}
       isFetchingNextPage={query.isFetchingNextPage}
+      isFetchNextPageError={query.isFetchNextPageError}
       fetchNextPage={() => void query.fetchNextPage()}
       endText=""
     />

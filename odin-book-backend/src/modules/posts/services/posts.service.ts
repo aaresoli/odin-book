@@ -9,7 +9,13 @@ import type { CreatePostInput } from "../../../../../shared/schemas/posts.js";
 import type { Post } from "../../../../../shared/types.js";
 import prisma from "../../../db/prisma.js";
 import { AppError } from "../../../lib/AppError.js";
-import { assertOwnedPublicId, canDestroy, deliveryUrl, destroyAssets, isGiphyUrl } from "../../../lib/media.js";
+import {
+  assertOwnedPublicId,
+  deliveryUrl,
+  destroyAssetsInBackground,
+  isGiphyUrl,
+  postMediaTargets,
+} from "../../../lib/media.js";
 import { isUniqueViolation } from "../../../lib/prismaErrors.js";
 import { assertCanInteract, type Db, lockUserPairs, postVisibilityWhere } from "../../../lib/relationships.js";
 import {
@@ -215,7 +221,7 @@ export async function editPost(actor: Actor, postId: string, content: string): P
 /**
  * Soft-deletes own post (D3): it disappears everywhere, replies by others survive, quotes of it
  * become `quoteUnavailable`. Notifications about it are removed; its uploaded media is destroyed
- * after commit (only assets under the author's own prefix).
+ * in the background after commit (only assets under the author's own prefix).
  */
 export async function deletePost(actorId: string, postId: string): Promise<void> {
   const post = await prisma.post.findFirst({
@@ -234,18 +240,7 @@ export async function deletePost(actorId: string, postId: string): Promise<void>
   });
   if (!deleted) return;
 
-  await destroyAssets(
-    post.media.flatMap((media) =>
-      media.urlPublicId && media.type !== "GIF" && canDestroy(media.urlPublicId, actorId)
-        ? [
-            {
-              publicId: media.urlPublicId,
-              resourceType: media.type === "VIDEO" ? ("video" as const) : ("image" as const),
-            },
-          ]
-        : [],
-    ),
-  );
+  destroyAssetsInBackground(postMediaTargets(post.media, actorId));
 }
 
 /** Idempotent report of a visible post by someone else. */

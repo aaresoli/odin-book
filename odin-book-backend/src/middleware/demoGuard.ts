@@ -9,7 +9,6 @@ import { fullPath } from "./rateLimits.js";
  */
 export const DEMO_BLOCKED_ROUTES: { methods: string[]; path: RegExp }[] = [
   { methods: ["PATCH", "PUT", "POST"], path: /^\/api\/user\/me\/?$/i },
-  { methods: ["POST", "PATCH", "PUT"], path: /^\/api\/user\/edit\/?$/i },
   { methods: ["POST"], path: /^\/api\/uploads\/sign\/?$/i },
   { methods: ["POST"], path: /^\/api\/auth\/password\/?$/i },
   { methods: ["POST"], path: /^\/api\/auth\/logout-all\/?$/i },

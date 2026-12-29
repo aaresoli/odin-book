@@ -80,10 +80,10 @@ export function storageStateFor(account: TestAccount) {
   };
 }
 
-export async function createPostViaApi(account: TestAccount, content: string) {
+export async function createPostViaApi(account: TestAccount, content: string, parentId?: string) {
   const api = await newApiContext(account.token);
   try {
-    const res = await api.post("/api/post", { data: { content } });
+    const res = await api.post("/api/post", { data: { content, parentId } });
     expect(res.status(), `create post failed: ${await res.text()}`).toBe(201);
     return (await res.json()) as { id: string };
   } finally {

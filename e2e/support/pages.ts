@@ -66,6 +66,13 @@ export class Composer {
   }
 }
 
+/** Confirms the "Block @handle?" dialog (opened from a profile or a post menu). */
+async function confirmBlock(page: Page, handler: string) {
+  const dialog = page.getByRole("alertdialog", { name: `Block @${handler}?` });
+  await dialog.getByRole("button", { name: "Block", exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
+
 export class PostPage {
   constructor(private readonly page: Page) {}
 
@@ -108,6 +115,13 @@ export class PostPage {
     return new Composer(this.page.getByPlaceholder("Write a reply…").locator("xpath=ancestor::form"));
   }
 
+  /** Post ⋯ menu → Block, confirmed. */
+  async blockAuthor(handler: string, post: Locator = this.focalPost) {
+    await post.getByRole("button", { name: "More options" }).click();
+    await this.page.getByRole("menuitem", { name: `Block @${handler}` }).click();
+    await confirmBlock(this.page, handler);
+  }
+
   async edit(newContent: string) {
     await this.focalPost.getByRole("button", { name: "More options" }).click();
     await this.page.getByRole("menuitem", { name: "Edit post" }).click();
@@ -142,6 +156,19 @@ export class MessagesPage {
   /** A message text; it can appear both in the thread and as the list preview. */
   message(text: string) {
     return this.page.getByText(text).first();
+  }
+
+  /** A message in the open thread (on desktop, the list next to it shows a preview too). */
+  threadMessage(text: string) {
+    return this.page.getByRole("log").getByText(text);
+  }
+
+  get list() {
+    return this.page.getByRole("list", { name: "Conversations" });
+  }
+
+  get backButton() {
+    return this.page.getByRole("button", { name: "Back to messages" });
   }
 
   /** "Seen" / "Sent" under the last outgoing message. */
@@ -235,8 +262,7 @@ export class ProfilePage {
   async block(handler: string) {
     await this.header.getByRole("button", { name: `More actions for @${handler}` }).click();
     await this.page.getByRole("menuitem", { name: `Block @${handler}` }).click();
-    const dialog = this.page.getByRole("alertdialog", { name: `Block @${handler}?` });
-    await dialog.getByRole("button", { name: "Block", exact: true }).click();
+    await confirmBlock(this.page, handler);
   }
 
   blockedNotice(handler: string) {
@@ -259,6 +285,15 @@ export class SettingsPage {
   async goto() {
     await this.page.goto("/settings");
     await expect(this.page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+  }
+
+  theme(name: "System" | "Light" | "Dark") {
+    return this.page.getByRole("group", { name: "Theme" }).getByRole("radio", { name });
+  }
+
+  /** The radio itself is visually hidden; people click its label. */
+  async chooseTheme(name: "System" | "Light" | "Dark") {
+    await this.page.getByRole("group", { name: "Theme" }).getByText(name, { exact: true }).click();
   }
 
   async changePassword(current: string, next: string) {

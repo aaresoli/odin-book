@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef } from "react";
 import Spinner from "./Spinner";
+import { ErrorState } from "./ui/ErrorState";
 
 interface InfiniteScrollLoaderProps {
   hasNextPage?: boolean;
   isFetchingNextPage?: boolean;
+  /** The next page failed: it is not requested again until the user retries. */
+  isFetchNextPageError?: boolean;
   fetchNextPage: () => void;
   noPostsText?: string;
 }
@@ -11,6 +14,7 @@ interface InfiniteScrollLoaderProps {
 export default function InfiniteScrollLoader({
   hasNextPage,
   isFetchingNextPage,
+  isFetchNextPageError,
   fetchNextPage,
   noPostsText,
 }: InfiniteScrollLoaderProps) {
@@ -19,11 +23,11 @@ export default function InfiniteScrollLoader({
   const handleObserver = useCallback(
     (entries: IntersectionObserverEntry[]) => {
       const [target] = entries;
-      if (target?.isIntersecting && hasNextPage && !isFetchingNextPage) {
+      if (target?.isIntersecting && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) {
         fetchNextPage();
       }
     },
-    [fetchNextPage, hasNextPage, isFetchingNextPage],
+    [fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError],
   );
 
   useEffect(() => {
@@ -37,6 +41,9 @@ export default function InfiniteScrollLoader({
   return (
     <div ref={observerTarget} className="flex h-16 items-center justify-center">
       {isFetchingNextPage && <Spinner label="Loading more…" />}
+      {isFetchNextPageError && !isFetchingNextPage && (
+        <ErrorState compact title="Couldn't load more." onRetry={fetchNextPage} />
+      )}
       {!hasNextPage && noPostsText && <p className="text-center text-sm text-muted">{noPostsText}</p>}
     </div>
   );

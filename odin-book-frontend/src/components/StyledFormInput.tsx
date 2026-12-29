@@ -60,13 +60,13 @@ const StyledFormInput = ({
       <div
         className={cn(
           "group flex flex-col rounded-md border px-3 pb-2 pt-1.5 transition-colors",
-          error ? "border-danger" : "border-border-strong focus-within:border-accent",
+          error ? "border-danger" : "border-border-strong focus-within:border-accent-ink",
         )}
       >
         <div className="flex justify-between text-sm">
           <label
             htmlFor={id}
-            className={cn("text-muted transition-colors", !error && "group-focus-within:text-accent")}
+            className={cn("text-muted transition-colors", !error && "group-focus-within:text-accent-ink")}
           >
             {label}
           </label>
@@ -92,7 +92,7 @@ const StyledFormInput = ({
         )}
       </div>
       {error && (
-        <p id={errorId} className="mt-1.5 text-sm text-red-400">
+        <p id={errorId} className="mt-1.5 text-sm text-danger-ink">
           {error}
         </p>
       )}

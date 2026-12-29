@@ -10,6 +10,7 @@ import { fetchMe } from "./features/auth/api/authApi";
 import { queryKeys } from "./shared/api/queryKeys";
 import { tunnelsReads } from "./shared/api/config";
 import { getToken } from "./shared/api/tokenStorage";
+import { installThemeSync } from "./shared/lib/theme";
 
 const startupToken = getToken();
 if (startupToken) {
@@ -52,6 +53,7 @@ if (sentryDsn) {
 }
 
 installIntentPrefetch();
+installThemeSync();
 
 // Cross-origin API: in-app reads go through `POST /api/read`, whose CORS preflight the browser
 // caches after its first use. Make that first use an idle-time session refresh, not the first

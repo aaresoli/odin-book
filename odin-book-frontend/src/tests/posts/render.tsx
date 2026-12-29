@@ -4,6 +4,7 @@ import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { ComposerProvider } from "../../features/posts/context/ComposerContext";
 import GlobalComposer from "../../features/posts/components/GlobalComposer";
+import { BlockDialogProvider } from "../../features/social/context/BlockDialogContext";
 import { createTestQueryClient } from "../utils";
 
 export const LocationProbe = () => {
@@ -24,11 +25,13 @@ export const renderPosts = (
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
         <ComposerProvider>
-          <Routes>
-            <Route path={route} element={ui} />
-          </Routes>
-          <GlobalComposer />
-          <LocationProbe />
+          <BlockDialogProvider>
+            <Routes>
+              <Route path={route} element={ui} />
+            </Routes>
+            <GlobalComposer />
+            <LocationProbe />
+          </BlockDialogProvider>
         </ComposerProvider>
       </MemoryRouter>
     </QueryClientProvider>,

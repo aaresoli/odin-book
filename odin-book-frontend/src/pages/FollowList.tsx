@@ -1,7 +1,8 @@
 import { useMemo } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { ArrowLeft, Users } from "lucide-react";
 import useTitle from "../hooks/useTitle";
+import useGoBack from "../hooks/useGoBack";
 import UserList from "../components/UserList";
 import InfiniteScrollLoader from "../components/InfiniteScrollLoader";
 import { IconButton } from "../components/ui/IconButton";
@@ -31,7 +32,7 @@ const ListSkeleton = () => (
 /** `/:handle/followers` and `/:handle/following`, as two link tabs (each is its own URL). */
 export default function FollowList() {
   const { handler = "" } = useParams<{ handler: string }>();
-  const navigate = useNavigate();
+  const goBack = useGoBack(`/${handler}`);
   const { pathname } = useLocation();
   const { user: me } = useAuth();
   const mode: "followers" | "following" = pathname.endsWith("/following") ? "following" : "followers";
@@ -49,17 +50,13 @@ export default function FollowList() {
   ] as const;
 
   let body;
-  if (query.isError) {
-    body =
-      isApiError(query.error) && query.error.status === 404 ? (
-        <EmptyState title="This account doesn't exist" description={`There's no one with the handle @${handler}.`} />
-      ) : (
-        <ErrorState
-          title="Couldn't load this list."
-          onRetry={() => void query.refetch()}
-          retrying={query.isRefetching}
-        />
-      );
+  const notFound = isApiError(query.error) && query.error.status === 404;
+  if (query.isError && (notFound || !query.data)) {
+    body = notFound ? (
+      <EmptyState title="This account doesn't exist" description={`There's no one with the handle @${handler}.`} />
+    ) : (
+      <ErrorState title="Couldn't load this list." onRetry={() => void query.refetch()} retrying={query.isRefetching} />
+    );
   } else if (query.isPending) {
     body = <ListSkeleton />;
   } else {
@@ -100,6 +97,7 @@ export default function FollowList() {
           <InfiniteScrollLoader
             hasNextPage={query.hasNextPage}
             isFetchingNextPage={query.isFetchingNextPage}
+            isFetchNextPageError={query.isFetchNextPageError}
             fetchNextPage={() => void query.fetchNextPage()}
           />
         )}
@@ -109,13 +107,9 @@ export default function FollowList() {
 
   return (
     <div>
-      <div className="sticky top-0 z-10 border-b border-border bg-black/80 backdrop-blur-md">
+      <div className="sticky top-0 z-10 border-b border-border bg-header backdrop-blur-md">
         <div className="flex h-[53px] items-center gap-6 px-2">
-          <IconButton
-            label="Back"
-            icon={<ArrowLeft size={20} />}
-            onClick={() => void (window.history.length > 1 ? navigate(-1) : navigate(`/${handler}`))}
-          />
+          <IconButton label="Back" icon={<ArrowLeft size={20} />} onClick={goBack} />
           <div className="min-w-0">
             <h1 className="truncate text-[19px] font-bold leading-6 text-fg">{name}</h1>
             <p className="truncate text-[13px] leading-4 text-muted">@{handler}</p>
@@ -135,7 +129,7 @@ export default function FollowList() {
             >
               {tab.label}
               {mode === tab.id && (
-                <span aria-hidden="true" className="absolute bottom-0 h-1 w-14 rounded-full bg-accent" />
+                <span aria-hidden="true" className="absolute bottom-0 h-1 w-14 rounded-full bg-accent-ink" />
               )}
             </Link>
           ))}

@@ -1,6 +1,8 @@
+import { Prisma } from "@prisma/client";
 import prisma from "../../db/prisma.js";
+import { sql } from "../../db/sql.js";
 import logger from "../../lib/logger.js";
-import { publishToUsers } from "../../lib/realtime.js";
+import { hasLocalConnection, publishToUsers } from "../../lib/realtime.js";
 import { limitSql } from "../../lib/sql.js";
 
 export const MAX_PRESENCE_AUDIENCE = 50;
@@ -38,17 +40,13 @@ export const getPresenceAudience = async (userId: string): Promise<string[]> => 
 export const filterDmPartners = async (viewerId: string, ids: string[]): Promise<string[]> => {
   const others = ids.filter((id) => id !== viewerId);
   if (others.length === 0) return ids;
-  const rows = await prisma.message.findMany({
-    where: {
-      OR: [
-        { senderId: viewerId, recipientId: { in: others } },
-        { recipientId: viewerId, senderId: { in: others } },
-      ],
-    },
-    select: { senderId: true, recipientId: true },
-    distinct: ["senderId", "recipientId"],
-  });
-  const partners = new Set(rows.map((row) => (row.senderId === viewerId ? row.recipientId : row.senderId)));
+  // One probe of "Message_senderId_recipientId_createdAt_idx" per id and direction, however long the history.
+  const rows = await sql<{ id: string }>(Prisma.sql`
+    SELECT t.id
+    FROM unnest(${others}::text[]) AS t(id)
+    WHERE EXISTS (SELECT 1 FROM "Message" m WHERE m."senderId" = ${viewerId} AND m."recipientId" = t.id)
+       OR EXISTS (SELECT 1 FROM "Message" m WHERE m."senderId" = t.id AND m."recipientId" = ${viewerId})`);
+  const partners = new Set(rows.map((row) => row.id));
   return ids.filter((id) => id === viewerId || partners.has(id));
 };
 
@@ -68,10 +66,15 @@ export const filterBlocked = async (viewerId: string, ids: string[]): Promise<st
   return ids.filter((id) => !hidden.has(id));
 };
 
-/** Publishes `presence {userId, online}` to the user's recent DM partners and the user's own tabs. */
+/**
+ * Publishes `presence {userId, online}` to the user's recent DM partners and the user's own tabs.
+ * Skipped when the user reconnected (or left) while the audience was loading: the newer change
+ * makes its own broadcast, and this one could arrive after it.
+ */
 export const broadcastPresence = async (userId: string, online: boolean): Promise<void> => {
   try {
     const audience = await getPresenceAudience(userId);
+    if (hasLocalConnection(userId) !== online) return;
     await publishToUsers([...audience, userId], "presence", { userId, online });
   } catch (error) {
     logger.warn({ err: error }, "Presence broadcast failed");
