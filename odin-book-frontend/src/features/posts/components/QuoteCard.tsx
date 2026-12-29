@@ -35,7 +35,7 @@ const QuoteCard = ({ post, static: isStatic = false }: QuoteCardProps) => {
     <div
       className={cn(
         "mt-3 overflow-hidden rounded-2xl border border-border",
-        !isStatic && "cursor-pointer transition-colors hover:bg-white/3",
+        !isStatic && "cursor-pointer transition-colors hover:bg-tint/3",
       )}
       onClick={
         isStatic

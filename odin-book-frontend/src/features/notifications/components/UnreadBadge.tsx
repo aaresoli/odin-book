@@ -7,7 +7,7 @@ export const UnreadBadge = ({ count, className }: { count: number; className?: s
     <span
       aria-hidden="true"
       className={cn(
-        "absolute -right-2 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[11px] font-bold leading-none text-accent-fg ring-2 ring-black",
+        "absolute -right-2 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[11px] font-bold leading-none text-accent-fg ring-2 ring-bg",
         className,
       )}
     >

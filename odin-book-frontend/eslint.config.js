@@ -32,6 +32,7 @@ export default tseslint.config(
             "tailwind.config.js",
             "vite.config.ts",
             "vitest.config.ts",
+            "public/theme.js",
           ],
         },
         tsconfigRootDir: import.meta.dirname,

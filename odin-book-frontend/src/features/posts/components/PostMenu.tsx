@@ -10,7 +10,7 @@ import ReportPostDialog from "./ReportPostDialog";
 import { copyPostLink } from "./shareLink";
 
 export const menuContentClass =
-  "z-overlay min-w-[220px] overflow-hidden rounded-xl border border-border bg-black py-1 shadow-elevated data-[state=open]:animate-fade-in";
+  "z-overlay min-w-[220px] overflow-hidden rounded-xl border border-border bg-bg py-1 shadow-elevated data-[state=open]:animate-fade-in";
 export const menuItemClass =
   "flex cursor-pointer select-none items-center gap-3 px-4 py-3 text-[15px] font-semibold text-fg outline-hidden data-highlighted:bg-surface-hover data-disabled:cursor-not-allowed data-disabled:opacity-50";
 
@@ -46,7 +46,7 @@ const PostMenu = ({ post, isOwn, onDeleted }: PostMenuProps) => {
             label="More options"
             icon={<MoreHorizontal size={18} />}
             size="sm"
-            className="text-muted hover:bg-accent-soft hover:text-accent data-[state=open]:bg-accent-soft data-[state=open]:text-accent"
+            className="text-muted hover:bg-accent-soft hover:text-accent-ink data-[state=open]:bg-accent-soft data-[state=open]:text-accent-ink"
           />
         }
       >

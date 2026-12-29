@@ -16,7 +16,7 @@ export interface AccountDrawerViewProps {
 }
 
 const drawerItemClass =
-  "flex w-full items-center gap-4 rounded-xl px-3 py-3 text-lg font-bold text-fg transition-colors hover:bg-white/8";
+  "flex w-full items-center gap-4 rounded-xl px-3 py-3 text-lg font-bold text-fg transition-colors hover:bg-tint/8";
 
 /** The account drawer itself (Radix Dialog), loaded lazily by `AccountDrawer`. */
 export default function AccountDrawerView({
@@ -39,13 +39,13 @@ export default function AccountDrawerView({
             event.preventDefault();
             returnFocusRef.current?.focus({ preventScroll: true });
           }}
-          className="fixed inset-y-0 left-0 z-overlay flex w-[min(320px,86vw)] flex-col border-r border-border bg-black px-4 pb-[calc(1rem+var(--safe-bottom))] pt-[calc(1rem+var(--safe-top))] shadow-elevated outline-hidden data-[state=closed]:animate-drawer-out data-[state=open]:animate-drawer-in"
+          className="fixed inset-y-0 left-0 z-overlay flex w-[min(320px,86vw)] flex-col border-r border-border bg-bg px-4 pb-[calc(1rem+var(--safe-bottom))] pt-[calc(1rem+var(--safe-top))] shadow-elevated outline-hidden data-[state=closed]:animate-drawer-out data-[state=open]:animate-drawer-in"
         >
           <div className="flex items-start justify-between">
             <AccountAvatar user={user} size={44} />
             <Dialog.Close
               aria-label="Close account menu"
-              className="grid h-9 w-9 place-items-center rounded-full text-fg hover:bg-white/10"
+              className="grid h-9 w-9 place-items-center rounded-full text-fg hover:bg-tint/10"
             >
               <X size={20} aria-hidden="true" />
             </Dialog.Close>

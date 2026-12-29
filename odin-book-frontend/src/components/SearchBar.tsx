@@ -48,7 +48,7 @@ const SearchBar = () => {
         <Search
           size={17}
           aria-hidden="true"
-          className={`absolute left-4 top-1/2 -translate-y-1/2 ${open ? "text-accent" : "text-muted"}`}
+          className={`absolute left-4 top-1/2 -translate-y-1/2 ${open ? "text-accent-ink" : "text-muted"}`}
         />
         <input
           ref={inputRef}
@@ -73,7 +73,7 @@ const SearchBar = () => {
             }
           }}
           placeholder="Search"
-          className="h-11 w-full rounded-full border border-transparent bg-surface-raised pl-11 pr-10 text-[15px] text-fg outline-hidden placeholder:text-muted focus:border-accent focus:bg-black [&::-webkit-search-cancel-button]:hidden"
+          className="h-11 w-full rounded-full border border-transparent bg-surface-raised pl-11 pr-10 text-[15px] text-fg outline-hidden placeholder:text-muted focus:border-accent-ink focus:bg-bg [&::-webkit-search-cancel-button]:hidden"
         />
         {text && (
           <IconButton
@@ -94,7 +94,7 @@ const SearchBar = () => {
           id={resultsId}
           role="region"
           aria-label="Search suggestions"
-          className="absolute z-20 mt-2 max-h-[70vh] w-full overflow-y-auto rounded-2xl border border-border bg-black py-1 shadow-elevated"
+          className="absolute z-20 mt-2 max-h-[70vh] w-full overflow-y-auto rounded-2xl border border-border bg-bg py-1 shadow-elevated"
         >
           <Link
             to={`/explore?q=${encodeURIComponent(text.trim())}`}

@@ -15,10 +15,10 @@ interface NotificationProps {
 const ICONS: Record<NotificationType, ReactNode> = {
   LIKE: <Heart className="text-like" fill="currentColor" size={26} />,
   REPOST: <Repeat2 className="text-repost" size={28} />,
-  FOLLOW: <UserPlus className="text-accent" size={26} />,
-  REPLY: <MessageCircle className="text-accent" size={26} />,
-  MENTION: <AtSign className="text-accent" size={26} />,
-  QUOTE: <Quote className="text-accent" size={24} />,
+  FOLLOW: <UserPlus className="text-accent-ink" size={26} />,
+  REPLY: <MessageCircle className="text-accent-ink" size={26} />,
+  MENTION: <AtSign className="text-accent-ink" size={26} />,
+  QUOTE: <Quote className="text-accent-ink" size={24} />,
 };
 
 /** Notification text from `type` + `actor` (D16) — the stored `content` isn't authoritative. */

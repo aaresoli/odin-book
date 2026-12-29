@@ -31,7 +31,7 @@ export default function Bookmarks() {
 
   return (
     <div>
-      <div className="sticky top-0 z-10 border-b border-border bg-black/80 px-4 pb-3 pt-2 backdrop-blur-md">
+      <div className="sticky top-0 z-10 border-b border-border bg-header px-4 pb-3 pt-2 backdrop-blur-md">
         <h1 className="text-xl font-bold leading-tight text-fg">Bookmarks</h1>
         {user && <p className="text-[13px] leading-tight text-muted">@{user.handler}</p>}
         <div className="relative mt-3">

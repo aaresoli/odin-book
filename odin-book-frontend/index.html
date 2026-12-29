@@ -8,8 +8,12 @@
       name="description"
       content="Odin Book is a full-stack TypeScript social network: posts, replies, quotes, hashtags, DMs with read receipts and real-time notifications."
     />
+    <!-- These follow the system; theme.js overrides them (and the CSS) with the choice from Settings.
+         It blocks on purpose, so the saved theme is there for the first paint. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
     <meta name="theme-color" content="#000000" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="dark light" />
+    <script src="/theme.js"></script>
 
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
@@ -40,7 +44,7 @@
   <body>
     <!-- Painted as soon as the HTML and CSS arrive; React replaces it (same as BootScreen). -->
     <div id="root">
-      <div role="status" class="grid min-h-dvh place-items-center bg-black">
+      <div role="status" class="grid min-h-dvh place-items-center bg-bg">
         <svg
           viewBox="0 0 64 64"
           width="64"

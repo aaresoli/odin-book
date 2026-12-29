@@ -4,8 +4,8 @@ import { cn } from "../../shared/lib/cn";
 export type IconButtonTone = "default" | "accent" | "like" | "repost" | "danger";
 
 const tones: Record<IconButtonTone, string> = {
-  default: "text-fg hover:bg-white/8",
-  accent: "text-accent hover:bg-accent-soft",
+  default: "text-fg hover:bg-tint/8",
+  accent: "text-accent-ink hover:bg-accent-soft",
   like: "text-muted hover:bg-like-soft hover:text-like",
   repost: "text-muted hover:bg-repost-soft hover:text-repost",
   danger: "text-muted hover:bg-danger-soft hover:text-danger",

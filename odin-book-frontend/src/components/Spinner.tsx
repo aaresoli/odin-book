@@ -9,7 +9,7 @@ interface SpinnerProps {
 
 /** Accent-coloured spinner inside a polite status region. */
 const Spinner = ({ size = 28, label = "Loading…", className }: SpinnerProps) => (
-  <div role="status" className={cn("flex h-full items-center justify-center text-accent", className)}>
+  <div role="status" className={cn("flex h-full items-center justify-center text-accent-ink", className)}>
     <svg
       width={size}
       height={size}

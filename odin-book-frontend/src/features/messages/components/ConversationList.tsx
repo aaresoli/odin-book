@@ -21,7 +21,7 @@ import { cn } from "../../../shared/lib/cn";
 export const PresenceDot = ({ className }: { className?: string }) => (
   <span
     aria-hidden="true"
-    className={cn("absolute bottom-0 right-0 h-3 w-3 rounded-full bg-success ring-2 ring-black", className)}
+    className={cn("absolute bottom-0 right-0 h-3 w-3 rounded-full bg-success ring-2 ring-bg", className)}
   />
 );
 
@@ -147,7 +147,7 @@ const ConversationList = () => {
 
   return (
     <div>
-      <div className="sticky top-0 z-10 flex h-[53px] items-center justify-between border-b border-border bg-black/80 px-4 backdrop-blur-md">
+      <div className="sticky top-0 z-10 flex h-[53px] items-center justify-between border-b border-border bg-header px-4 backdrop-blur-md">
         <h1 className="text-xl font-bold text-fg">Messages</h1>
         <IconButton label="New message" icon={<MailPlus size={20} />} onClick={() => setComposeOpen(true)} />
       </div>

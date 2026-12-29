@@ -210,7 +210,7 @@ export default function Explore() {
   return (
     <div>
       <VisuallyHidden as="h1">Explore</VisuallyHidden>
-      <div className="sticky top-0 z-10 border-b border-border bg-black/80 px-4 py-2 backdrop-blur-md">
+      <div className="sticky top-0 z-10 border-b border-border bg-header px-4 py-2 backdrop-blur-md">
         <form
           role="search"
           aria-label="Explore search"
@@ -239,7 +239,7 @@ export default function Explore() {
               }
             }}
             placeholder="Search people and posts"
-            className="h-11 w-full rounded-full border border-transparent bg-surface-raised pl-10 pr-11 text-[15px] text-fg outline-hidden placeholder:text-muted focus:border-accent focus:bg-black [&::-webkit-search-cancel-button]:hidden"
+            className="h-11 w-full rounded-full border border-transparent bg-surface-raised pl-10 pr-11 text-[15px] text-fg outline-hidden placeholder:text-muted focus:border-accent-ink focus:bg-bg [&::-webkit-search-cancel-button]:hidden"
           />
           {text && (
             <IconButton

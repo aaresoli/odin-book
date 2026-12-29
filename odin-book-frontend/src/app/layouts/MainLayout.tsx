@@ -36,7 +36,7 @@ export default function MainLayout() {
       >
         Skip to content
       </a>
-      <div className="mx-auto flex min-h-dvh w-full max-w-[1280px] justify-center bg-black text-fg">
+      <div className="mx-auto flex min-h-dvh w-full max-w-[1280px] justify-center bg-bg text-fg">
         {smUp && <LeftSidebar onOpenShortcuts={openHelp} />}
         <main
           id="content"
