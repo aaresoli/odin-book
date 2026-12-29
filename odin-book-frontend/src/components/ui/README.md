@@ -25,10 +25,8 @@ The accent is one token (`--color-accent`, `--color-accent-fg`). Change it in on
 
 Component classes in `index.css`, for markup that can't use a component:
 
-- `btn-primary`, `btn-contrast`, `btn-secondary`, `btn-danger`: buttons.
 - `field`: a text input with a 3:1 border. It turns red when `aria-invalid="true"`.
 - `link-inline`: an underlined accent link inside running text. Colour alone isn't enough here (WCAG 1.4.1).
-- `card`, `divider`.
 
 The old `x-*`, `btn-blue`, `gray-secondary`, `post-hover`… names no longer exist.
 
@@ -172,5 +170,5 @@ The API is unchanged. The dialog code is code-split and fetched on first open.
 ## Keyboard shortcuts preference
 
 `useShortcutsPreference()` returns `[enabled, setEnabled]` and is persisted in localStorage under
-`odin_book:keyboard_shortcuts`. Use it for the Settings page toggle. `getShortcutsEnabled()` and
-`setShortcutsEnabled()` read and write it outside React.
+`odin_book:keyboard_shortcuts`. Use it for the Settings page toggle. `setShortcutsEnabled()`
+writes it outside React.

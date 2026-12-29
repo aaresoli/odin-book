@@ -2,6 +2,7 @@ import { Fragment, startTransition, useCallback, useEffect, useRef, useState, ty
 import { NavigationType, useNavigationType } from "react-router-dom";
 import { useLatest } from "../hooks/useLatest";
 import Spinner from "./Spinner";
+import { ErrorState } from "./ui/ErrorState";
 
 interface InfiniteListProps<T> {
   items: T[];
@@ -13,6 +14,8 @@ interface InfiniteListProps<T> {
   getKey?: (item: T, index: number) => string | number;
   hasNextPage?: boolean;
   isFetchingNextPage?: boolean;
+  /** The next page failed: it is not requested again until the user retries. */
+  isFetchNextPageError?: boolean;
   fetchNextPage: () => void;
   firstCommitRows?: number;
   endText?: string;
@@ -52,6 +55,7 @@ export default function InfiniteList<T>({
   getKey,
   hasNextPage,
   isFetchingNextPage,
+  isFetchNextPageError,
   fetchNextPage,
   firstCommitRows = FIRST_COMMIT_ROWS,
   endText,
@@ -69,11 +73,13 @@ export default function InfiniteList<T>({
 
   const sentinelRef = useRef<HTMLDivElement>(null);
   const nearEnd = useRef(false);
-  const latestRef = useLatest({ hasNextPage, isFetchingNextPage, fetchNextPage });
+  const latestRef = useLatest({
+    canLoad: hasNextPage && !isFetchingNextPage && !isFetchNextPageError,
+    fetchNextPage,
+  });
 
   const loadMoreIfNeeded = useCallback(() => {
-    const { hasNextPage: more, isFetchingNextPage: busy, fetchNextPage: load } = latestRef.current;
-    if (nearEnd.current && more && !busy) load();
+    if (nearEnd.current && latestRef.current.canLoad) latestRef.current.fetchNextPage();
   }, [latestRef]);
 
   const hasItems = items.length > 0;
@@ -94,9 +100,9 @@ export default function InfiniteList<T>({
   }, [hasItems, allRows, loadMoreIfNeeded]);
 
   // A page that did not fill the screen leaves the end in range: no new intersection fires.
-  useEffect(loadMoreIfNeeded, [loadMoreIfNeeded, items.length, isFetchingNextPage, hasNextPage]);
+  useEffect(loadMoreIfNeeded, [loadMoreIfNeeded, items.length, isFetchingNextPage, isFetchNextPageError, hasNextPage]);
 
-  if (!hasItems && !isFetchingNextPage) {
+  if (!hasItems && !isFetchingNextPage && !isFetchNextPageError) {
     if (!emptyText) return null;
     return typeof emptyText === "string" ? (
       <p className="px-4 py-10 text-center text-muted">{emptyText}</p>
@@ -115,6 +121,8 @@ export default function InfiniteList<T>({
           <div className="flex justify-center py-6">
             <Spinner label="Loading more…" />
           </div>
+        ) : isFetchNextPageError ? (
+          <ErrorState compact title="Couldn't load more." onRetry={fetchNextPage} className="justify-center py-6" />
         ) : allRows && !hasNextPage && endText && hasItems ? (
           <p className="py-8 text-center text-sm text-muted">{endText}</p>
         ) : (

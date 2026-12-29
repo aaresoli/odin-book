@@ -7,6 +7,7 @@ import { extractHashtags } from "@shared/limits";
 import * as postsApi from "../api/postsApi";
 import type { InteractionKind, InteractionState } from "../api/postsApi";
 import { queryKeys } from "../../../shared/api/queryKeys";
+import { cancelRefetches } from "../../../shared/api/cancelRefetches";
 import { getErrorMessage } from "../../../shared/api/ApiError";
 import useAuth from "../../auth/context/useAuth";
 import {
@@ -67,7 +68,7 @@ export const usePostInteraction = () => {
     mutationKey: INTERACTION_KEY,
     mutationFn: ({ postId, kind, active }) => postsApi.setInteraction(postId, kind, active),
     onMutate: async ({ postId, kind, active }) => {
-      await queryClient.cancelQueries({ queryKey: queryKeys.posts.all });
+      await cancelRefetches(queryClient, queryKeys.posts.all);
       updatePostEverywhere(queryClient, postId, (post) => applyInteraction(post, kind, active));
     },
     onSuccess: (state, { postId, kind }) => {
@@ -131,7 +132,7 @@ export const useDeletePost = () => {
   return useSessionMutation<null, Error, Post>({
     mutationFn: (post) => postsApi.deletePost(post.id),
     onSuccess: (_data, post) => {
-      void queryClient.cancelQueries({ queryKey: queryKeys.posts.all });
+      void cancelRefetches(queryClient, queryKeys.posts.all);
       removePostEverywhere(queryClient, post.id);
       if (post.parentId) updatePostEverywhere(queryClient, post.parentId, adjustCount("replies", -1));
       if (post.quotedPostId) updatePostEverywhere(queryClient, post.quotedPostId, adjustCount("quotes", -1));
@@ -153,7 +154,7 @@ export const useEditPost = () => {
   return useSessionMutation<Post, Error, { post: Post; content: string }>({
     mutationFn: ({ post, content }) => postsApi.editPost(post.id, content),
     onMutate: async ({ post, content }) => {
-      await queryClient.cancelQueries({ queryKey: queryKeys.posts.all });
+      await cancelRefetches(queryClient, queryKeys.posts.all);
       updatePostEverywhere(queryClient, post.id, (current) => ({ ...current, content }));
     },
     onSuccess: (fresh, { post }) => {

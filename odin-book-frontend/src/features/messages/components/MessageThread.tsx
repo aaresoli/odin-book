@@ -14,11 +14,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, ArrowLeft, Ban, Send } from "lucide-react";
 import type { Message, PublicUserSummary, Relationship } from "@shared/types";
 import { MAX_MESSAGE_LENGTH } from "@shared/limits";
+import { toast } from "@/shared/lib/toast";
 import useAuth from "../../auth/context/useAuth";
 import { usePresence, useRealtimeEvent } from "../../realtime";
 import { useMarkThreadReadMutation, useMessageThread, useSendMessageMutation } from "../hooks/useMessages";
 import { sendTypingIndicator } from "../api/messagesApi";
 import { flattenThread, markThreadMessagesRead } from "../lib/threadCache";
+import { claimUnsentMessages, keepUnsentMessage } from "../lib/unsentMessages";
 import { dayKey, dayLabel, fullDateLabel, timeLabel } from "../lib/format";
 import UserAvatar from "../../social/components/UserAvatar";
 import { PresenceDot } from "./ConversationList";
@@ -74,13 +76,34 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
   const blocked = Boolean(relationship?.blocking || relationship?.blockedBy);
   // Blocked pairs can't read or send DMs (D8): don't even ask.
   const query = useMessageThread(partner.id, !blocked);
-  const sendMutation = useSendMessageMutation(partner.id);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const sendMutation = useSendMessageMutation(partner.id, {
+    onError: (error, { content }) => {
+      // An open thread shows the failure on the message itself, with Retry.
+      if (mounted.current) return;
+      keepUnsentMessage(partner.id, content);
+      toast.error(`Your message to ${partner.username} wasn't sent`, {
+        description: `${getErrorMessage(error)} The text is back in the message box.`,
+        action: { label: "Open", onClick: () => void navigate(`/messages/${partner.handler}`) },
+      });
+    },
+  });
   const markRead = useMarkThreadReadMutation(partner.id);
   const visible = useDocumentVisible();
   const online = usePresence(useMemo(() => [partner.id], [partner.id])).has(partner.id);
 
   const [pending, setPending] = useState<PendingMessage[]>([]);
   const [draft, setDraft] = useState("");
+  useEffect(
+    () => claimUnsentMessages(partner.id, (text) => setDraft((current) => (current ? `${text}\n${current}` : text))),
+    [partner.id],
+  );
   const [typing, setTyping] = useState(false);
   const typingTimer = useRef<number | undefined>(undefined);
   const lastTypingSent = useRef(0);
@@ -125,12 +148,13 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
     if (!el) return;
     scrollState.current.pinned = el.scrollHeight - el.scrollTop - el.clientHeight < PIN_THRESHOLD_PX;
   };
+  const loaded = Boolean(query.data);
   const firstId = messages[0]?.id ?? "";
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const state = scrollState.current;
-    if (!state.initialised && query.isSuccess) {
+    if (!state.initialised && loaded) {
       el.scrollTop = el.scrollHeight;
       state.initialised = true;
     } else if (state.firstId && firstId !== state.firstId && el.scrollHeight > state.height) {
@@ -141,15 +165,17 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
     }
     state.height = el.scrollHeight;
     state.firstId = firstId;
-  }, [messages, pending, typing, firstId, query.isSuccess]);
+  }, [messages, pending, typing, firstId, loaded]);
 
   // Load older messages when the top of the thread comes into view.
   const topRef = useRef<HTMLDivElement>(null);
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = query;
   useEffect(() => {
     const target = topRef.current;
     const root = scrollRef.current;
-    if (!target || !root || !hasNextPage || typeof IntersectionObserver === "undefined") return undefined;
+    // After a failure only the Retry button asks again.
+    if (!target || !root || !hasNextPage || isFetchNextPageError || typeof IntersectionObserver === "undefined")
+      return undefined;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting && scrollState.current.initialised && !isFetchingNextPage) void fetchNextPage();
@@ -158,7 +184,7 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
 
   // ---- sending ------------------------------------------------------------------------------
   const { mutateAsync: sendAsync } = sendMutation;
@@ -268,7 +294,7 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
                 : `You can't exchange messages with ${formatHandle(partner.handler)}.`}
             </p>
           </div>
-        ) : query.isError ? (
+        ) : query.isError && !query.data ? (
           <ErrorState
             title="Couldn't load this conversation."
             onRetry={() => void query.refetch()}
@@ -281,7 +307,9 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
         ) : (
           <>
             <div ref={topRef} className="flex min-h-12 items-center justify-center py-3">
-              {hasNextPage ? (
+              {isFetchNextPageError && !isFetchingNextPage ? (
+                <ErrorState compact title="Couldn't load older messages." onRetry={() => void fetchNextPage()} />
+              ) : hasNextPage ? (
                 <Button
                   variant="ghost"
                   size="sm"

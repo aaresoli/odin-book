@@ -28,7 +28,7 @@ const PostInteractorsSheet = ({ open, onOpenChange, postId, type }: PostInteract
       <div className="-mx-4 mt-2 min-h-[120px] sm:-mx-5">
         {query.isPending ? (
           <Spinner className="py-10" />
-        ) : query.isError ? (
+        ) : query.isError && !query.data ? (
           <ErrorState
             compact
             title="Couldn't load this list."
@@ -38,7 +38,15 @@ const PostInteractorsSheet = ({ open, onOpenChange, postId, type }: PostInteract
         ) : (
           <>
             <UserList users={users} emptyText={type === "likes" ? "No likes yet" : "No reposts yet"} />
-            {query.hasNextPage && (
+            {query.isFetchNextPageError && (
+              <ErrorState
+                compact
+                title="Couldn't load more."
+                onRetry={() => void query.fetchNextPage()}
+                retrying={query.isFetchingNextPage}
+              />
+            )}
+            {query.hasNextPage && !query.isFetchNextPageError && (
               <div className="flex justify-center py-3">
                 <Button
                   variant="secondary"

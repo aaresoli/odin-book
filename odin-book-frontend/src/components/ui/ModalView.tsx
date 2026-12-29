@@ -14,7 +14,7 @@ const mobileClasses: Record<NonNullable<ModalProps["mobile"]>, string> = {
   fullscreen:
     "inset-0 h-dvh max-h-dvh rounded-none pt-[calc(1rem+var(--safe-top))] pb-[calc(1rem+var(--safe-bottom))] data-[state=open]:animate-sheet-in data-[state=closed]:animate-sheet-out",
   center:
-    "inset-x-3 top-1/2 max-h-[calc(100dvh-2rem)] -translate-y-1/2 rounded-2xl data-[state=open]:animate-dialog-in data-[state=closed]:animate-dialog-out",
+    "inset-x-3 top-1/2 w-auto max-h-[calc(100dvh-2rem)] -translate-y-1/2 rounded-2xl data-[state=open]:animate-dialog-in data-[state=closed]:animate-dialog-out",
 };
 
 /**

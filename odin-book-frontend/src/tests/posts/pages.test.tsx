@@ -93,6 +93,25 @@ describe("post pages", () => {
     server.events.removeAllListeners();
   });
 
+  it("PostView: a half-written reply stays behind when another cached post opens", async () => {
+    const user = userEvent.setup();
+    const parentPost = makePost({ content: "second post" });
+    const first = makePost({ content: "first post", parentId: parentPost.id });
+    server.use(
+      http.get(apiPath("/api/post/:id"), ({ params }) =>
+        HttpResponse.json(params.id === first.id ? first : parentPost),
+      ),
+      http.get(apiPath("/api/post/:id/replies"), () => HttpResponse.json({ posts: [], nextCursor: null })),
+    );
+    renderPosts(<PostView />, { path: `/grace/status/${first.id}`, route: "/:handler/status/:postId" });
+    // The parent post is shown (and so cached) above the reply.
+    const parent = await screen.findByText("second post");
+    await user.type(screen.getByPlaceholderText("Write a reply…"), "only for the first post");
+    await user.click(parent);
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(parentPost.id));
+    expect(screen.getByPlaceholderText("Write a reply…")).toHaveValue("");
+  });
+
   it("Bookmarks: empty state; Hashtag: lowercase canonical URL and error state", async () => {
     server.use(http.get(apiPath("/api/post/bookmarks"), () => HttpResponse.json({ posts: [], nextCursor: null })));
     const { unmount } = renderPosts(<Bookmarks />, { path: "/bookmarks" });
