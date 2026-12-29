@@ -52,7 +52,7 @@ Request and response types come from `../shared` (`@shared/types`, `@shared/sche
 
 - Server state lives in TanStack Query only. Every request goes through `apiFetch` and forwards the query `signal`. Branch on `error.code`, never on message text. Never handle `401` yourself: the session logs out and redirects.
 - Optimistic updates patch every cached copy of a post (feeds, threads, quotes) and roll back on error.
-- Colours come from tokens (`bg-accent text-accent-fg`, `text-muted`, `border-border`), never hex literals. Use the `ui/` primitives for buttons, dialogs and states.
+- Colours come from tokens (`bg-accent text-accent-fg`, `text-accent-ink`, `text-muted`, `border-border`), never hex literals or `black`/`white`, so they work in the light and the dark theme. Use the `ui/` primitives for buttons, dialogs and states.
 - Page titles: `useTitle("Page")`, which appends " / Odin Book".
 
 ## Deploying

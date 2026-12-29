@@ -90,7 +90,7 @@ Environment variables (Production and Preview): `VITE_API_URL=https://odin-book-
 `vercel.json` provides:
 
 - SPA rewrites for everything **except** `/assets/*`. A chunk deleted by a newer deploy returns 404, not `index.html` served as JavaScript.
-- `Cache-Control: public, max-age=31536000, immutable` for `/assets/*` (hashed file names) and `no-cache` for everything else (so `index.html` always revalidates).
+- `Cache-Control: public, max-age=31536000, immutable` for `/assets/*` (hashed file names) and `no-cache` for everything else (so `index.html` always revalidates), except `/theme.js`. That small script blocks the first paint, so it may be reused for an hour and refreshed in the background after that; the nginx image does the same.
 - Security headers on every response: the CSP below, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, HSTS.
 
 ## SPA with the nginx image
