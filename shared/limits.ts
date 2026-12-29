@@ -19,10 +19,13 @@ export const MIN_PAGE_LIMIT = 1;
 export const MAX_PAGE_LIMIT = 50;
 export const DEFAULT_PAGE_LIMIT = 20;
 
-/** Unicode control (Cc) and format (Cf: RTL overrides, zero-width…) characters. */
-export const CONTROL_OR_FORMAT_CHARS = /[\p{Cc}\p{Cf}]/u;
+/** What Postgres `text` can't hold: NUL, and lone surrogates (Cs), which have no UTF-8 encoding. */
+export const UNSTORABLE_CHARS = /[\0\p{Cs}]/u;
+
+/** Unicode control (Cc) and format (Cf: RTL overrides, zero-width…) characters, and lone surrogates (Cs). */
+export const CONTROL_OR_FORMAT_CHARS = /[\p{Cc}\p{Cf}\p{Cs}]/u;
 /** Same, but allowing line breaks and tabs (multi-line text such as a bio). */
-export const CONTROL_OR_FORMAT_CHARS_EXCEPT_NEWLINES = /[^\P{Cc}\n\r\t]|\p{Cf}/u;
+export const CONTROL_OR_FORMAT_CHARS_EXCEPT_NEWLINES = /[^\P{Cc}\n\r\t]|[\p{Cf}\p{Cs}]/u;
 
 export const hasControlOrFormatChars = (value: string): boolean => CONTROL_OR_FORMAT_CHARS.test(value);
 

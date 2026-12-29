@@ -18,7 +18,12 @@
  */
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { MAX_CURSOR_LENGTH, makePaginationQuerySchema, paginationQuerySchema } from "../../../shared/schemas/common.js";
+import {
+  MAX_CURSOR_LENGTH,
+  makePaginationQuerySchema,
+  paginationQuerySchema,
+  storableTextSchema,
+} from "../../../shared/schemas/common.js";
 import { AppError } from "./AppError.js";
 
 export { makePaginationQuerySchema, paginationQuerySchema };
@@ -61,7 +66,11 @@ export interface DateIdKey {
 }
 
 const dateIdCursorSchema = z
-  .object({ t: z.iso.datetime(), id: z.string().min(1).max(100) })
+  .object({
+    // Year 0000 is valid ISO 8601, but Postgres has no year zero.
+    t: z.iso.datetime().refine((value) => !value.startsWith("0000")),
+    id: storableTextSchema("Cursor").min(1).max(100),
+  })
   .transform(({ t, id }): DateIdKey => ({ date: new Date(t), id }));
 
 export const encodeDateIdCursor = (key: DateIdKey): string => encodeCursor({ t: key.date.toISOString(), id: key.id });

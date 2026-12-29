@@ -8,6 +8,7 @@ import {
   makePaginationQuerySchema,
   multilineTextSchema,
   searchQueryTextSchema,
+  storableTextSchema,
   uuidSchema,
 } from "./common.js";
 
@@ -36,14 +37,16 @@ export const postMediaInputSchema = z.object({
 export const GIPHY_HOSTNAME = /^(?:[a-z0-9-]+\.)*giphy\.com$/;
 
 export const gifInputSchema = z.object({
-  url: z.url({ protocol: /^https$/, hostname: GIPHY_HOSTNAME, error: "GIF must be a Giphy URL" }),
+  // `z.url` checks the parsed URL (which escapes a NUL) but returns the text as sent.
+  url: storableTextSchema("GIF URL").pipe(
+    z.url({ protocol: /^https$/, hostname: GIPHY_HOSTNAME, error: "GIF must be a Giphy URL" }),
+  ),
   alt: altSchema.optional(),
   width: dimensionSchema.optional(),
   height: dimensionSchema.optional(),
 });
 
-const postContentSchema = z
-  .string()
+const postContentSchema = storableTextSchema("Post")
   .trim()
   .max(MAX_POST_LENGTH, { error: `Posts cannot exceed ${MAX_POST_LENGTH} characters` });
 
@@ -76,8 +79,7 @@ export const createPostSchema = z
 
 /** `PATCH /api/post/:id` body. */
 export const editPostSchema = z.object({
-  content: z
-    .string()
+  content: storableTextSchema("Post")
     .trim()
     .min(1, { error: "Post content cannot be empty" })
     .max(MAX_POST_LENGTH, { error: `Posts cannot exceed ${MAX_POST_LENGTH} characters` }),
@@ -106,8 +108,7 @@ export const postSearchQuerySchema = makePaginationQuerySchema().extend({
 
 /** `GET /api/post/bookmarks?query&cursor&limit` (query optional, filters content). */
 export const bookmarksQuerySchema = makePaginationQuerySchema().extend({
-  query: z
-    .string()
+  query: storableTextSchema("Search")
     .trim()
     .max(MAX_SEARCH_QUERY_LENGTH)
     .optional()

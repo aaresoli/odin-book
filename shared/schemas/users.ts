@@ -8,6 +8,7 @@ import {
   makePaginationQuerySchema,
   multilineTextSchema,
   reportSchema,
+  storableTextSchema,
 } from "./common.js";
 
 export { MAX_ABOUT_LENGTH, MAX_USERNAME_LENGTH } from "./common.js";
@@ -33,7 +34,7 @@ export const reportUserSchema = reportSchema;
 
 /** `GET /api/user/search?query&limit` (queries shorter than 2 chars return no users). */
 export const userSearchQuerySchema = z.object({
-  query: z.string().trim().max(MAX_SEARCH_QUERY_LENGTH).default(""),
+  query: storableTextSchema("Search").trim().max(MAX_SEARCH_QUERY_LENGTH).default(""),
   limit: limitSchema(10, 20),
 });
 

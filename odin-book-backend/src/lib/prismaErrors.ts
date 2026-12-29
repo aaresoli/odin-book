@@ -21,10 +21,24 @@ export const isForeignKeyViolation = (error: unknown): boolean =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003";
 
 /**
- * Maps Prisma errors to client-safe AppErrors. Never exposes Prisma's message (it contains
+ * Postgres `character_not_in_repertoire` (22021): text it can't store, such as a NUL. The code is
+ * on the error itself from `pg`, in `meta` from a raw Prisma query, and only in the message from
+ * any other Prisma query.
+ */
+const isUnstorableText = (error: unknown): boolean => {
+  if (error instanceof Prisma.PrismaClientUnknownRequestError) {
+    return error.message.includes('PostgresError { code: "22021"');
+  }
+  const { code, meta } = (error ?? {}) as { code?: unknown; meta?: { code?: unknown } };
+  return code === "22021" || (code === "P2010" && meta?.code === "22021");
+};
+
+/**
+ * Maps Prisma errors (and the one `pg` error above) to client-safe AppErrors. Never exposes Prisma's message (it contains
  * source paths and query excerpts). Returns null for anything that is a genuine server error.
  */
 export const mapPrismaError = (error: unknown): AppError | null => {
+  if (isUnstorableText(error)) return AppError.badRequest("Text contains invalid characters");
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     switch (error.code) {
       case "P2002":

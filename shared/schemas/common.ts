@@ -14,7 +14,12 @@ import {
   MIN_PAGE_LIMIT,
   MIN_REPORT_REASON_LENGTH,
   MIN_SEARCH_QUERY_LENGTH,
+  UNSTORABLE_CHARS,
 } from "../limits.js";
+
+/** Any text Postgres can store. The base of every free-text field that has no stricter character rule. */
+export const storableTextSchema = (label = "Text") =>
+  z.string().refine((value) => !UNSTORABLE_CHARS.test(value), { error: `${label} contains invalid characters` });
 
 /** Trimmed single-line display text with no control/format characters. */
 export const displayTextSchema = (max: number, label = "Text") =>
@@ -55,8 +60,7 @@ export const makePaginationQuerySchema = (defaultLimit = DEFAULT_PAGE_LIMIT) =>
 
 export const paginationQuerySchema = makePaginationQuerySchema();
 
-export const searchQueryTextSchema = z
-  .string()
+export const searchQueryTextSchema = storableTextSchema("Search")
   .trim()
   .min(MIN_SEARCH_QUERY_LENGTH, {
     error: `Search must be at least ${MIN_SEARCH_QUERY_LENGTH} characters`,
@@ -65,7 +69,10 @@ export const searchQueryTextSchema = z
     error: `Search must be ${MAX_SEARCH_QUERY_LENGTH} characters or fewer`,
   });
 
-export const reportReasonSchema = z.string().trim().min(MIN_REPORT_REASON_LENGTH).max(MAX_REPORT_REASON_LENGTH);
+export const reportReasonSchema = storableTextSchema("Reason")
+  .trim()
+  .min(MIN_REPORT_REASON_LENGTH)
+  .max(MAX_REPORT_REASON_LENGTH);
 
 export const reportSchema = z.object({ reason: reportReasonSchema.optional() });
 
