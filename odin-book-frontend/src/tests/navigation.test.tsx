@@ -73,6 +73,8 @@ describe("Back buttons", () => {
 
 describe("Messages titles", () => {
   it("names the partner in a thread, also from the cache, and the inbox after returning", async () => {
+    // A phone: the thread replaces the list and has a Back button.
+    vi.spyOn(window, "matchMedia").mockReturnValue({ matches: false } as MediaQueryList);
     localStorage.setItem(TOKEN_KEY, "test-token");
     server.use(
       http.get(apiPath("/api/messages/conversations"), () =>

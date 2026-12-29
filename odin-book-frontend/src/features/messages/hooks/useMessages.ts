@@ -1,6 +1,7 @@
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useSessionMutation } from "../../../shared/api/useSessionMutation";
 import type { CountResponse, MarkReadResponse, Message } from "@shared/types";
+import { cancelRefetches } from "../../../shared/api/cancelRefetches";
 import { queryKeys } from "../../../shared/api/queryKeys";
 import * as messagesApi from "../api/messagesApi";
 import { addSentMessage, clearConversationUnread, markThreadMessagesRead } from "../lib/threadCache";
@@ -63,6 +64,13 @@ export const useSendMessageMutation = (
   });
 };
 
+const conversationsFilter = { queryKey: queryKeys.messages.conversations, exact: true };
+/** The conversation list's query while the list is on screen (never next to a thread on phones). */
+const shownConversations = (queryClient: QueryClient) => {
+  const query = queryClient.getQueryCache().find(conversationsFilter);
+  return query?.isActive() ? query : undefined;
+};
+
 /**
  * `POST /api/messages/:id/read` — call only while the thread is visible and has unread incoming
  * messages. Optimistically clears the conversation badge and the thread's unread flags.
@@ -72,11 +80,22 @@ export const useMarkThreadReadMutation = (userId: string) => {
   return useSessionMutation<MarkReadResponse, Error, void>({
     mutationFn: () => messagesApi.markThreadRead(userId),
     onMutate: () => {
+      // The list next to the thread may be refetching with the old count: `onSettled` asks again.
+      if (shownConversations(queryClient)) void cancelRefetches(queryClient, queryKeys.messages.conversations);
       markThreadMessagesRead(queryClient, userId, userId);
       clearConversationUnread(queryClient, userId);
     },
-    onSettled: () => {
+    onSettled: (_data, error) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.messages.unreadCount });
+      const list = shownConversations(queryClient);
+      if (!list) return;
+      if (list.state.data) void queryClient.refetchQueries(conversationsFilter);
+      // Its first load may have been answered before the read.
+      else if (!error)
+        void list.promise?.then(
+          () => clearConversationUnread(queryClient, userId),
+          () => undefined,
+        );
     },
   });
 };
