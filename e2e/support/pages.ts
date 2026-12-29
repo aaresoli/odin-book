@@ -66,6 +66,13 @@ export class Composer {
   }
 }
 
+/** Confirms the "Block @handle?" dialog (opened from a profile or a post menu). */
+async function confirmBlock(page: Page, handler: string) {
+  const dialog = page.getByRole("alertdialog", { name: `Block @${handler}?` });
+  await dialog.getByRole("button", { name: "Block", exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
+
 export class PostPage {
   constructor(private readonly page: Page) {}
 
@@ -106,6 +113,13 @@ export class PostPage {
 
   replyComposer() {
     return new Composer(this.page.getByPlaceholder("Write a reply…").locator("xpath=ancestor::form"));
+  }
+
+  /** Post ⋯ menu → Block, confirmed. */
+  async blockAuthor(handler: string, post: Locator = this.focalPost) {
+    await post.getByRole("button", { name: "More options" }).click();
+    await this.page.getByRole("menuitem", { name: `Block @${handler}` }).click();
+    await confirmBlock(this.page, handler);
   }
 
   async edit(newContent: string) {
@@ -235,8 +249,7 @@ export class ProfilePage {
   async block(handler: string) {
     await this.header.getByRole("button", { name: `More actions for @${handler}` }).click();
     await this.page.getByRole("menuitem", { name: `Block @${handler}` }).click();
-    const dialog = this.page.getByRole("alertdialog", { name: `Block @${handler}?` });
-    await dialog.getByRole("button", { name: "Block", exact: true }).click();
+    await confirmBlock(this.page, handler);
   }
 
   blockedNotice(handler: string) {
