@@ -31,7 +31,7 @@ export const createApiRouter = (limiters: RateLimiters) => {
 
   const protectedChain = [verifyToken, demoGuard, limiters.userWrites];
   router.use("/post", ...protectedChain, postsRoutes);
-  // Profile routes (`PATCH /me`, legacy `POST /edit`) take precedence over `/:handler` routes.
+  // The profile route (`PATCH /me`) takes precedence over `/:handler` routes.
   router.use("/user", ...protectedChain, profileRoutes, usersRoutes);
   router.use("/messages", ...protectedChain, messagesRoutes);
   router.use("/uploads", ...protectedChain, createUploadsRouter(limiters.upload));

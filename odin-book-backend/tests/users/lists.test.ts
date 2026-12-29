@@ -91,7 +91,7 @@ describe("GET /api/user/:handler/followers|following", () => {
 
     const res = await get(viewer, `/api/user/${owner.handler}/followers`);
     expect(ids(res)).toEqual([shown.id]);
-    expect(res.body.users[0]).toMatchObject({ relationship: { following: false }, followers: [] });
+    expect(res.body.users[0]).toMatchObject({ relationship: { following: false } });
 
     await block(viewer.id, owner.id);
     const blocked = await get(viewer, `/api/user/${owner.handler}/followers`);
@@ -159,19 +159,5 @@ describe("GET /api/user/suggested", () => {
     }
     expect((await get(viewer, "/api/user/suggested?limit=1")).body.users).toHaveLength(1);
     expect((await get(viewer, "/api/user/suggested?limit=0")).status).toBe(400);
-  });
-});
-
-describe("legacy GET /api/user", () => {
-  it("still returns a bare array of visible users", async () => {
-    const [viewer, other, blocker] = await Promise.all([createTestUser(), createTestUser(), createTestUser()]);
-    await block(blocker.id, viewer.id);
-    const res = await get(viewer, "/api/user");
-    expect(res.status).toBe(200);
-    expect(Array.isArray(res.body)).toBe(true);
-    const result = res.body.map((u: { id: string }) => u.id);
-    expect(result).toContain(other.id);
-    expect(result).not.toContain(blocker.id);
-    expect(result).not.toContain(viewer.id);
   });
 });

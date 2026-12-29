@@ -1,6 +1,5 @@
 /**
- * API contract v2 response types (PLAN.md §3). Dates are ISO strings on the
- * wire. Fields marked "legacy" are kept for one release only.
+ * API contract v2 response types (PLAN.md §3). Dates are ISO strings on the wire.
  */
 export type { LoginInput, RegisterInput } from "./schemas/auth.js";
 export type { PaginationQuery, ReportInput } from "./schemas/common.js";
@@ -81,8 +80,6 @@ export interface UserListItem extends PublicUserSummary {
   about: string | null;
   _count: { followers: number; following: number };
   relationship: { following: boolean; followedBy: boolean };
-  /** legacy: contains only the viewer's own follow row, if any. */
-  followers?: { followerId: string }[];
 }
 
 export interface ProfileUser extends PublicUserSummary {
@@ -92,10 +89,6 @@ export interface ProfileUser extends PublicUserSummary {
   /** `posts` = top-level, non-deleted posts. */
   _count: { followers: number; following: number; posts: number };
   relationship: Relationship;
-  /** legacy: viewer-only rows. */
-  followers?: { followerId: string }[];
-  /** legacy: viewer-only rows. */
-  following?: { followingId: string }[];
 }
 
 export type MediaKind = "IMAGE" | "VIDEO" | "GIF";

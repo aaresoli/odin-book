@@ -3,7 +3,6 @@
  * Business rules live in `services/*`; shapes in `post.serializer.ts`.
  */
 import type { Request, Response } from "express";
-import { z } from "zod";
 import { reportSchema } from "../../../../shared/schemas/common.js";
 import {
   bookmarksQuerySchema,
@@ -33,7 +32,6 @@ import {
 import {
   addInteraction,
   removeInteraction,
-  toggleInteraction,
   toInteractionResponse,
   type InteractionKind,
 } from "./services/interactions.service.js";
@@ -43,40 +41,6 @@ import { searchPosts } from "./services/search.service.js";
 import { getTrends } from "./services/trends.service.js";
 
 const postIdOf = (req: Request) => uuidParam(req, "postId", "Post not found");
-
-/**
- * `POST /api/post` body: the v2 schema, also accepting the pre-v2 client's shapes for one release
- * (transition compatibility, PLAN §6): `gif` as a URL string, `parentId`/`quotedPostId: null`,
- * and a GIF sent inside `media` as `{ url, type: "GIF" }`. Validation rules are unchanged: the
- * GIF still has to be a Giphy URL and uploaded media still needs an owned `publicId`.
- */
-const normalizeLegacyCreateBody = (body: unknown): unknown => {
-  if (!body || typeof body !== "object" || Array.isArray(body)) return body;
-  const next: Record<string, unknown> = { ...(body as Record<string, unknown>) };
-  for (const key of ["parentId", "quotedPostId"] as const) {
-    if (next[key] === null || next[key] === "") delete next[key];
-  }
-  if (Array.isArray(next.media)) {
-    const legacyGifs = next.media.filter(
-      (item): item is { url: unknown } =>
-        Boolean(item) && typeof item === "object" && (item as { type?: unknown }).type === "GIF" && "url" in item,
-    );
-    if (legacyGifs.length > 0) {
-      next.media = next.media.filter((item) => !legacyGifs.includes(item as { url: unknown }));
-      if (next.gif === undefined && legacyGifs.length === 1) next.gif = { url: legacyGifs[0].url };
-      else next.media = [...(next.media as unknown[]), ...legacyGifs]; // let validation reject extras
-    }
-    if ((next.media as unknown[]).length === 0) delete next.media;
-  }
-  if (typeof next.gif === "string") {
-    const url = next.gif.trim();
-    if (url) next.gif = { url };
-    else delete next.gif;
-  }
-  return next;
-};
-
-export const createPostBodySchema = z.preprocess(normalizeLegacyCreateBody, createPostSchema);
 
 export const getHomeFeed = async (req: Request, res: Response): Promise<void> => {
   const { feedType, cursor, limit } = getValidated(res, "query", feedQuerySchema);
@@ -127,7 +91,7 @@ export const getUserPosts = async (req: Request, res: Response): Promise<void> =
 };
 
 export const createPostHandler = async (req: Request, res: Response): Promise<void> => {
-  const input = getValidated(res, "body", createPostBodySchema);
+  const input = getValidated(res, "body", createPostSchema);
   if (input.media?.length) assertNotDemo(req, "The demo account can't attach media");
   const post = await createPost({ id: req.user.id, username: req.user.username }, input);
   res.status(201).json(post);
@@ -143,12 +107,6 @@ export const deletePostHandler = async (req: Request, res: Response): Promise<vo
   res.status(204).end();
 };
 
-/** Legacy `DELETE /api/post/:id/delete` → 200 `{ success: true }`. */
-export const legacyDeletePostHandler = async (req: Request, res: Response): Promise<void> => {
-  await deletePost(req.user.id, postIdOf(req));
-  res.json({ success: true });
-};
-
 export const reportPostHandler = async (req: Request, res: Response): Promise<void> => {
   const { reason } = getValidated(res, "body", reportSchema);
   await reportPost(req.user.id, postIdOf(req), reason);
@@ -156,10 +114,10 @@ export const reportPostHandler = async (req: Request, res: Response): Promise<vo
 };
 
 export const setInteraction =
-  (kind: InteractionKind, mode: "add" | "remove" | "toggle") =>
+  (kind: InteractionKind, mode: "add" | "remove") =>
   async (req: Request, res: Response): Promise<void> => {
     const postId = postIdOf(req);
-    const run = mode === "add" ? addInteraction : mode === "remove" ? removeInteraction : toggleInteraction;
+    const run = mode === "add" ? addInteraction : removeInteraction;
     res.json(toInteractionResponse(kind, await run(req.user.id, postId, kind)));
   };
 

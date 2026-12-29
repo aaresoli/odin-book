@@ -24,6 +24,5 @@ const readAll = async (req: Request, res: Response): Promise<void> => {
 router.get("/", validate(notificationsQuerySchema, "query"), asyncHandler(getNotifications));
 router.get("/unread-count", asyncHandler(getUnreadCount));
 router.post("/read-all", asyncHandler(readAll));
-router.post("/", asyncHandler(readAll)); // legacy alias (one release)
 
 export default router;

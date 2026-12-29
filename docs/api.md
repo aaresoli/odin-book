@@ -91,19 +91,18 @@ Notification      = { id, type: "LIKE" | "REPOST" | "FOLLOW" | "REPLY" | "MENTIO
 - `_count` comes from counter columns kept exact by Postgres triggers.
 - `quoteUnavailable: true` (with `quotedPost: null`) means the quoted post was deleted or is hidden from the viewer.
 - Notification `content` is legacy text; clients render from `type` + `actor`.
-- For one release, user lists also carry the legacy viewer-only `followers`/`following` arrays the old UI used. New code shouldn't read them. (Posts no longer carry the legacy `likes`/`reposts`/`bookmarks` arrays: use `viewer`.)
 
 ## Auth & platform
 
-| Method & path                              | Auth         | Body / query                             | Response                                                 |
-| ------------------------------------------ | ------------ | ---------------------------------------- | -------------------------------------------------------- |
-| `GET /health`                              | –            |                                          | `{ status: "ok" }` (liveness)                            |
-| `GET /health/ready`                        | –            |                                          | `200 { status, db, redis }` or `503` (readiness)         |
-| `POST /api/auth/register`                  | –            | `{ email, password, username, handler }` | `201 { success, token, user: AuthUser }`                 |
-| `POST /api/auth/login`                     | –            | `{ email, password }`                    | `{ token, user }`; `401` "Invalid email or password"     |
-| `GET /api/auth/me` (alias `/verify-token`) | ✓            |                                          | `AuthUser`                                               |
-| `POST /api/auth/password`                  | ✓ (not demo) | `{ currentPassword, newPassword }`       | `{ token }`: a new token; every other session is revoked |
-| `POST /api/auth/logout-all`                | ✓ (not demo) |                                          | `204`: revokes every token, including this one           |
+| Method & path               | Auth         | Body / query                             | Response                                                 |
+| --------------------------- | ------------ | ---------------------------------------- | -------------------------------------------------------- |
+| `GET /health`               | –            |                                          | `{ status: "ok" }` (liveness)                            |
+| `GET /health/ready`         | –            |                                          | `200 { status, db, redis }` or `503` (readiness)         |
+| `POST /api/auth/register`   | –            | `{ email, password, username, handler }` | `201 { success, token, user: AuthUser }`                 |
+| `POST /api/auth/login`      | –            | `{ email, password }`                    | `{ token, user }`; `401` "Invalid email or password"     |
+| `GET /api/auth/me`          | ✓            |                                          | `AuthUser`                                               |
+| `POST /api/auth/password`   | ✓ (not demo) | `{ currentPassword, newPassword }`       | `{ token }`: a new token; every other session is revoked |
+| `POST /api/auth/logout-all` | ✓ (not demo) |                                          | `204`: revokes every token, including this one           |
 
 Registration rules: password 8–72 **bytes**; username 1–30 characters, trimmed, no control characters; handle 2–15 of `[A-Za-z0-9_]` (a leading `@` is stripped), not a reserved word, unique case-insensitively. Email and handle are `citext`, so lookups ignore case.
 
@@ -133,7 +132,7 @@ Registration rules: password 8–72 **bytes**; username 1–30 characters, trimm
 
 **Semantics**
 
-- Interactions are idempotent `PUT`/`DELETE`: the response is the resulting state. Retries and double clicks can't corrupt it. The legacy toggle routes (`POST /api/post/:id/likes|reposts|bookmarks`, `DELETE /api/post/:id/delete`) remain for one release.
+- Interactions are idempotent `PUT`/`DELETE`: the response is the resulting state. Retries and double clicks can't corrupt it.
 - _Following_ and the profile _posts_ tab are timelines of posts **and reposts**, ordered by event time (`eventAt`, `repostedBy`). _For you_ is chronological keyset pages, ranked within each page.
 - Soft-deleted posts disappear from every list and return `404`. Replies written by others survive.
 - Blocks hide content both ways. Mutes hide the muted user's posts from the viewer only. Profile lists for a block relationship return `posts: []`; `user.relationship` says why.
@@ -161,15 +160,13 @@ The browser uploads straight to Cloudinary: it POSTs multipart to `uploadUrl` wi
 | `GET /api/user/search`                            | `query`, `limit`                                                                             | `{ users }`                                                                           |
 | `GET /api/user/suggested`                         | `limit`                                                                                      | `{ users }` (excludes you, people you follow, muted and blocked)                      |
 
-Legacy (one release): `POST /api/user/edit` (same handler as `PATCH /api/user/me`), toggle `POST /api/user/:id/follow|mute|block`, and `GET /api/user` (bare `UserListItem[]`).
-
 ## Notifications
 
 | Method & path                                                                                    | Response                                                              |
 | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
 | `GET /api/user/notifications?cursor&limit&filter` (`filter=mentions`: mentions, replies, quotes) | `{ notifications: Notification[], nextCursor, unreadCount, allRead }` |
 | `GET /api/user/notifications/unread-count`                                                       | `{ count }`                                                           |
-| `POST /api/user/notifications/read-all`                                                          | `{ success: true }` (legacy alias: `POST /api/user/notifications`)    |
+| `POST /api/user/notifications/read-all`                                                          | `{ success: true }`                                                   |
 
 Notifications from actors you blocked or muted, or who blocked you, are excluded. Likes and reposts are de-duplicated per actor and post, and follows are throttled to one per pair per 24 h.
 

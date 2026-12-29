@@ -2,6 +2,7 @@ import express from "express";
 import { reportSchema } from "../../../../shared/schemas/common.js";
 import {
   bookmarksQuerySchema,
+  createPostSchema,
   editPostSchema,
   feedQuerySchema,
   hashtagParamsSchema,
@@ -14,7 +15,6 @@ import asyncHandler from "../../lib/asyncHandler.js";
 import { rejectMultipart } from "../../lib/media.js";
 import validate from "../../middleware/validate.js";
 import {
-  createPostBodySchema,
   createPostHandler,
   deletePostHandler,
   editPostHandler,
@@ -25,7 +25,6 @@ import {
   getPostReplies,
   getTrendingTopics,
   getUserPosts,
-  legacyDeletePostHandler,
   listInteractors,
   reportPostHandler,
   searchPostsHandler,
@@ -58,20 +57,14 @@ router.get(
 );
 router.get("/:postId", asyncHandler(getPost));
 
-router.post("/", rejectMultipart, validate(createPostBodySchema), asyncHandler(createPostHandler));
+router.post("/", rejectMultipart, validate(createPostSchema), asyncHandler(createPostHandler));
 router.patch("/:postId", rejectMultipart, validate(editPostSchema), asyncHandler(editPostHandler));
 router.delete("/:postId", asyncHandler(deletePostHandler));
-router.delete("/:postId/delete", asyncHandler(legacyDeletePostHandler)); // legacy alias
 router.post("/:postId/report", validate(reportSchema), asyncHandler(reportPostHandler));
 
-for (const [path, kind, legacy] of [
-  ["like", "like", "likes"],
-  ["repost", "repost", "reposts"],
-  ["bookmark", "bookmark", "bookmarks"],
-] as const) {
-  router.put(`/:postId/${path}`, asyncHandler(setInteraction(kind, "add")));
-  router.delete(`/:postId/${path}`, asyncHandler(setInteraction(kind, "remove")));
-  router.post(`/:postId/${legacy}`, asyncHandler(setInteraction(kind, "toggle"))); // legacy toggle
+for (const kind of ["like", "repost", "bookmark"] as const) {
+  router.put(`/:postId/${kind}`, asyncHandler(setInteraction(kind, "add")));
+  router.delete(`/:postId/${kind}`, asyncHandler(setInteraction(kind, "remove")));
 }
 
 export default router;

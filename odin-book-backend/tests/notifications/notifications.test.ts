@@ -102,7 +102,7 @@ describe("GET /api/user/notifications", () => {
 });
 
 describe("unread count and read-all", () => {
-  it("counts unread, marks all read (and via the legacy alias)", async () => {
+  it("counts unread, marks all read", async () => {
     const [me, actor, other] = await Promise.all([createTestUser(), createTestUser(), createTestUser()]);
     await notify(me.id, actor.id, "FOLLOW");
     await notify(me.id, other.id, "FOLLOW", { isRead: true });
@@ -117,8 +117,5 @@ describe("unread count and read-all", () => {
     expect(list.body).toMatchObject({ unreadCount: 0, allRead: true });
     // Other users' notifications are untouched.
     expect((await get(other, "/api/user/notifications/unread-count")).body).toEqual({ count: 1 });
-
-    expect((await post(other, "/api/user/notifications")).body).toEqual({ success: true });
-    expect((await get(other, "/api/user/notifications/unread-count")).body).toEqual({ count: 0 });
   });
 });

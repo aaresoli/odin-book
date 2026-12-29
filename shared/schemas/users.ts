@@ -21,7 +21,7 @@ export const aboutSchema = multilineTextSchema(MAX_ABOUT_LENGTH, "Bio");
 /** Cloudinary public id returned by a signed upload; `null` removes the image. */
 const profileImagePublicIdSchema = z.string().trim().min(1).max(255).nullable();
 
-/** `PATCH /api/user/me` (and legacy `POST /api/user/edit`). */
+/** `PATCH /api/user/me` */
 export const updateProfileSchema = z.object({
   username: usernameSchema.optional(),
   about: aboutSchema.optional(),

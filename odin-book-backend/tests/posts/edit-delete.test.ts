@@ -146,13 +146,4 @@ describe("DELETE /api/post/:id (soft delete)", () => {
     expect(destroy).toHaveBeenCalledTimes(1);
     expect(destroy.mock.calls[0][0]).toBe(publicId);
   });
-
-  it("keeps the legacy DELETE /:id/delete alias", async () => {
-    const user = await createTestUser();
-    const created = await post(user, { content: "legacy" });
-    const res = await api().delete(`/api/post/${created.id}/delete`).set(authHeader(user.token));
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({ success: true });
-    expect((await prisma.post.findUniqueOrThrow({ where: { id: created.id } })).deletedAt).not.toBeNull();
-  });
 });

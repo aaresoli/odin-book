@@ -35,14 +35,14 @@ describe("POST /api/post", () => {
   });
 });
 
-describe("POST /api/post/:postId/likes", () => {
-  it("toggles a like", async () => {
+describe("PUT/DELETE /api/post/:postId/like", () => {
+  it("adds and removes a like", async () => {
     const author = await createTestUser();
     const liker = await createTestUser();
     const created = await createPost(author.token, "like me");
     const postId = created.body.id;
 
-    const like = await request(getTestApp()).post(`/api/post/${postId}/likes`).set(authHeader(liker.token));
+    const like = await request(getTestApp()).put(`/api/post/${postId}/like`).set(authHeader(liker.token));
     expect(like.status).toBe(200);
 
     const post = await prisma.post.findUnique({
@@ -51,7 +51,7 @@ describe("POST /api/post/:postId/likes", () => {
     });
     expect(post?.likes.length).toBe(1);
 
-    const unlike = await request(getTestApp()).post(`/api/post/${postId}/likes`).set(authHeader(liker.token));
+    const unlike = await request(getTestApp()).delete(`/api/post/${postId}/like`).set(authHeader(liker.token));
     expect(unlike.status).toBe(200);
 
     const after = await prisma.post.findUnique({
@@ -77,14 +77,14 @@ describe("GET /api/post/search", () => {
   });
 });
 
-describe("POST /api/post/:postId/bookmarks", () => {
-  it("toggles a bookmark", async () => {
+describe("PUT/DELETE /api/post/:postId/bookmark", () => {
+  it("adds and removes a bookmark", async () => {
     const author = await createTestUser();
     const reader = await createTestUser();
     const created = await createPost(author.token, "bookmark me");
     const postId = created.body.id;
 
-    const bookmark = await request(getTestApp()).post(`/api/post/${postId}/bookmarks`).set(authHeader(reader.token));
+    const bookmark = await request(getTestApp()).put(`/api/post/${postId}/bookmark`).set(authHeader(reader.token));
     expect(bookmark.status).toBe(200);
 
     const saved = await prisma.bookmark.findUnique({
@@ -92,7 +92,7 @@ describe("POST /api/post/:postId/bookmarks", () => {
     });
     expect(saved).not.toBeNull();
 
-    const remove = await request(getTestApp()).post(`/api/post/${postId}/bookmarks`).set(authHeader(reader.token));
+    const remove = await request(getTestApp()).delete(`/api/post/${postId}/bookmark`).set(authHeader(reader.token));
     expect(remove.status).toBe(200);
 
     const after = await prisma.bookmark.findUnique({

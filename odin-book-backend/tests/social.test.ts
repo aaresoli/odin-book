@@ -3,16 +3,18 @@ import request from "supertest";
 import { authHeader, createTestUser } from "./helpers.js";
 import { getTestApp } from "./testApp.js";
 
-describe("POST /api/user/:userId/follow", () => {
-  it("toggles follow state", async () => {
+describe("PUT/DELETE /api/user/:userId/follow", () => {
+  it("follows and unfollows", async () => {
     const follower = await createTestUser();
     const target = await createTestUser();
 
-    const follow = await request(getTestApp()).post(`/api/user/${target.id}/follow`).set(authHeader(follower.token));
+    const follow = await request(getTestApp()).put(`/api/user/${target.id}/follow`).set(authHeader(follower.token));
     expect(follow.status).toBe(200);
     expect(follow.body.following).toBe(true);
 
-    const unfollow = await request(getTestApp()).post(`/api/user/${target.id}/follow`).set(authHeader(follower.token));
+    const unfollow = await request(getTestApp())
+      .delete(`/api/user/${target.id}/follow`)
+      .set(authHeader(follower.token));
     expect(unfollow.status).toBe(200);
     expect(unfollow.body.following).toBe(false);
   });
@@ -23,7 +25,7 @@ describe("GET /api/user/:handler/followers", () => {
     const a = await createTestUser({ handler: "user_a" });
     const b = await createTestUser({ handler: "user_b" });
 
-    await request(getTestApp()).post(`/api/user/${a.id}/follow`).set(authHeader(b.token));
+    await request(getTestApp()).put(`/api/user/${a.id}/follow`).set(authHeader(b.token));
 
     const res = await request(getTestApp()).get(`/api/user/${a.handler}/followers`).set(authHeader(a.token));
 
@@ -32,7 +34,7 @@ describe("GET /api/user/:handler/followers", () => {
   });
 });
 
-describe("POST /api/user/:userId/block", () => {
+describe("PUT /api/user/:userId/block", () => {
   it("hides blocked author posts from home feed", async () => {
     const blocker = await createTestUser();
     const blocked = await createTestUser();
@@ -42,7 +44,7 @@ describe("POST /api/user/:userId/block", () => {
       .set(authHeader(blocked.token))
       .send({ content: "you should not see this" });
 
-    await request(getTestApp()).post(`/api/user/${blocked.id}/block`).set(authHeader(blocker.token));
+    await request(getTestApp()).put(`/api/user/${blocked.id}/block`).set(authHeader(blocker.token));
 
     const feed = await request(getTestApp()).get("/api/post").set(authHeader(blocker.token));
 

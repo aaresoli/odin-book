@@ -1,12 +1,8 @@
+import { Prisma } from "@prisma/client";
 import { describe, expect, it } from "vitest";
 import prisma from "../../src/db/prisma.js";
 import { AppError } from "../../src/lib/AppError.js";
-import {
-  getFollowCounts,
-  getProfileUserByHandler,
-  toUserListItems,
-  userListItemSelect,
-} from "../../src/lib/serializers/user.js";
+import { getFollowCounts, getProfileUserByHandler, queryUsers } from "../../src/lib/serializers/user.js";
 
 let seq = 0;
 const makeUser = (handler: string) => {
@@ -39,7 +35,7 @@ describe("user serializers", () => {
     expect(counts.get("00000000-0000-4000-8000-000000000000")).toEqual({ followers: 0, following: 0 });
   });
 
-  it("serializes list items in input order with viewer relationship and no private fields", async () => {
+  it("serializes list items in the requested order with viewer relationship and no private fields", async () => {
     const [viewer, x, y] = await Promise.all([makeUser("ser_v"), makeUser("ser_x"), makeUser("ser_y")]);
     await prisma.follows.createMany({
       data: [
@@ -48,22 +44,20 @@ describe("user serializers", () => {
       ],
     });
 
-    const rows = await prisma.user.findMany({
-      where: { id: { in: [x.id, y.id] } },
-      select: userListItemSelect,
-    });
-    const ordered = [rows.find((r) => r.id === y.id)!, rows.find((r) => r.id === x.id)!];
-    const items = await toUserListItems(viewer.id, ordered);
+    const rows = await queryUsers(
+      viewer.id,
+      Prisma.sql`SELECT t.id AS "userId", t.ord FROM unnest(${[y.id, x.id]}::text[]) WITH ORDINALITY AS t(id, ord)`,
+      Prisma.sql`src.ord`,
+    );
+    const items = rows.map((row) => row.user);
 
     expect(items.map((i) => i.id)).toEqual([y.id, x.id]);
     expect(items[0]).toMatchObject({
       relationship: { following: true, followedBy: false },
-      followers: [{ followerId: viewer.id }],
       _count: { followers: 1, following: 0 },
     });
     expect(items[1]).toMatchObject({
       relationship: { following: false, followedBy: true },
-      followers: [],
     });
     for (const item of items) {
       expect(item).not.toHaveProperty("email");

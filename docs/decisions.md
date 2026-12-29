@@ -107,7 +107,7 @@ The client reconnects with backoff and resubscribes. `/health/ready` reports `re
 
 ## ADR-011: Idempotent `PUT`/`DELETE` interactions
 
-**Decision.** Like, repost, bookmark, follow, mute and block are `PUT` (on) and `DELETE` (off), and the response is the resulting state and count. Concurrent duplicates are safe (no `500` on unique violations). Legacy toggle `POST` routes remain for one release.
+**Decision.** Like, repost, bookmark, follow, mute and block are `PUT` (on) and `DELETE` (off), and the response is the resulting state and count. Concurrent duplicates are safe (no `500` on unique violations). The `POST` toggle routes that came before them were kept for one release and are gone.
 
 Like/repost/bookmark run as one call to the `odin_set_interaction` SQL function (visibility check, user-pair lock, block re-check, idempotent write, notification, counter), so each costs one database round trip instead of ~10.
 
