@@ -21,6 +21,8 @@ const envSchema = z
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     DATABASE_URL: optionalString,
+    /** Connections of Prisma's pool (`src/db/prisma.ts`), unless DATABASE_URL sets `connection_limit`. */
+    DB_WRITE_POOL_SIZE: z.preprocess((value) => value || undefined, z.coerce.number().int().min(1).default(10)),
     JWT_SECRET: optionalString,
     CLIENT_URL: optionalString,
     REDIS_URL: optionalString,
