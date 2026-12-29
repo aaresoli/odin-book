@@ -173,6 +173,9 @@ export default defineConfig(({ command }) => ({
             },
             { name: "emoji", test: /node_modules\/(@emoji-mart|emoji-mart)\//, priority: 1 },
             { name: "giphy", test: /node_modules\/@giphy\//, priority: 1 },
+            // Everything else the first page needs, in one file: shared pieces of a few hundred bytes
+            // would each cost a request. `boot.ts` stays apart, because it runs before this downloads.
+            { name: "app", tags: ["$initial"], test: (id) => !/\/src\/boot\.ts$/.test(id) },
           ],
         },
       },
