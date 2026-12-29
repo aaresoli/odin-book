@@ -46,7 +46,7 @@ src/
   app.ts, server.ts          Express app (helmet, CORS, compression, request ids, limiters) · boot + graceful shutdown
   instrument.ts              Sentry (loaded with --import)
   config/                    env validation, Cloudinary
-  db/prisma.ts               Prisma client
+  db/prisma.ts               Prisma client (pool settings in db/connection.ts)
   lib/                       AppError, pagination (keyset cursors), relationships (block/mute rules),
                              realtime (Redis pub/sub + in-process fallback), redis, views, jobs, locks,
                              media (Cloudinary signing/validation), serializers/
