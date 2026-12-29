@@ -12,7 +12,7 @@ import RealtimeProvider from "../../realtime/RealtimeProvider";
 const SessionUnavailable = () => {
   const { retrySession, checkingSession, sessionError, logout } = useAuth();
   return (
-    <main className="flex min-h-[100dvh] flex-col items-center justify-center gap-2 bg-black px-6 text-center text-fg">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-2 bg-black px-6 text-center text-fg">
       <LogoMark size={48} title="Odin Book" />
       <ErrorState
         className="max-w-md"

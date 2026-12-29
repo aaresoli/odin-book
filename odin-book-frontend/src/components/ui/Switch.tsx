@@ -39,7 +39,7 @@ export const Switch = ({ checked, onCheckedChange, label, description, className
         <span
           aria-hidden="true"
           className={cn(
-            "inline-block h-[18px] w-[18px] rounded-full shadow transition-transform",
+            "inline-block h-[18px] w-[18px] rounded-full shadow-sm transition-transform",
             checked ? "translate-x-[22px] bg-accent-fg" : "translate-x-[2px] bg-fg",
           )}
         />

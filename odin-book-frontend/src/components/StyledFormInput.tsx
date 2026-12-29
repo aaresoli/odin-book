@@ -52,7 +52,7 @@ const StyledFormInput = ({
     placeholder,
     "aria-invalid": error ? true : undefined,
     "aria-describedby": describedBy,
-    className: "w-full bg-transparent text-[17px] text-fg outline-none placeholder:text-muted",
+    className: "w-full bg-transparent text-[17px] text-fg outline-hidden placeholder:text-muted",
   };
 
   return (

@@ -356,7 +356,7 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
                   <span className="text-muted">@{replyTo.author.handler}</span>
                 </p>
                 {replyTo.content && (
-                  <p className="line-clamp-3 whitespace-pre-wrap break-words text-fg">{replyTo.content}</p>
+                  <p className="line-clamp-3 whitespace-pre-wrap wrap-break-word text-fg">{replyTo.content}</p>
                 )}
               </div>
             </div>
@@ -372,7 +372,7 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
             aria-label="Post content"
             aria-describedby={`${counterId}${error ? ` ${errorId}` : ""}`}
             aria-invalid={over || undefined}
-            className="min-h-[56px] w-full resize-none overflow-hidden bg-transparent py-2 text-xl leading-7 text-fg outline-none placeholder:text-muted focus-visible:outline-none"
+            className="min-h-[56px] w-full resize-none overflow-hidden bg-transparent py-2 text-xl leading-7 text-fg outline-hidden placeholder:text-muted focus-visible:outline-hidden"
             rows={1}
             placeholder={placeholder}
             value={content}

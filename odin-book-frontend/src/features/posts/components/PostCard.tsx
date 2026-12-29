@@ -136,7 +136,7 @@ const PostCard = ({ post, variant = "feed", onDeleted }: PostCardProps) => {
     <article
       aria-labelledby={nameId}
       onClick={onCardClick}
-      className="cursor-pointer border-b border-border px-4 pb-1 pt-3 transition-colors hover:bg-white/[0.03]"
+      className="cursor-pointer border-b border-border px-4 pb-1 pt-3 transition-colors hover:bg-white/3"
     >
       {repostLine}
       <div className="flex gap-3">

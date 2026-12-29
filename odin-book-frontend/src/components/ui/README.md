@@ -4,7 +4,7 @@ Small, accessible, presentational building blocks. They hold no data-fetching
 logic. Use them instead of hand-rolled markup so focus, contrast and naming stay
 consistent.
 
-## Tokens (`src/index.css` + `tailwind.config.js`)
+## Tokens (`@theme` in `src/index.css`)
 
 All colours are CSS variables exposed as Tailwind colours. Never hard-code a hex
 value in a component.

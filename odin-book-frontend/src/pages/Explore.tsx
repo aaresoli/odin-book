@@ -238,7 +238,7 @@ export default function Explore() {
               }
             }}
             placeholder="Search people and posts"
-            className="h-11 w-full rounded-full border border-transparent bg-surface-raised pl-10 pr-11 text-[15px] text-fg outline-none placeholder:text-muted focus:border-accent focus:bg-black [&::-webkit-search-cancel-button]:hidden"
+            className="h-11 w-full rounded-full border border-transparent bg-surface-raised pl-10 pr-11 text-[15px] text-fg outline-hidden placeholder:text-muted focus:border-accent focus:bg-black [&::-webkit-search-cancel-button]:hidden"
           />
           {text && (
             <IconButton

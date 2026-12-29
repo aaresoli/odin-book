@@ -153,7 +153,7 @@ export default function Notifications() {
             ))}
           </Tabs.List>
         </div>
-        <TabPanel base={tabsId} value={tab} className="outline-none" tabIndex={-1}>
+        <TabPanel base={tabsId} value={tab} className="outline-hidden" tabIndex={-1}>
           {body}
         </TabPanel>
       </Tabs.Root>

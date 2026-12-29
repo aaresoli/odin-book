@@ -20,7 +20,7 @@ interface UserListProps {
 
 /** Badge shown when the user follows the viewer. */
 export const FollowsYouBadge = () => (
-  <span className="shrink-0 rounded bg-surface-raised px-1 py-px text-[11.5px] font-medium text-muted">
+  <span className="shrink-0 rounded-sm bg-surface-raised px-1 py-px text-[11.5px] font-medium text-muted">
     Follows you
   </span>
 );
@@ -47,7 +47,7 @@ const UserList = ({ users, emptyText, empty, showFollow = true, renderAction, la
                 <span className="truncate text-[15px] text-muted">{formatHandle(u.handler)}</span>
                 {u.relationship?.followedBy && <FollowsYouBadge />}
               </span>
-              {u.about && <span className="mt-1 line-clamp-2 break-words text-[15px] text-fg">{u.about}</span>}
+              {u.about && <span className="mt-1 line-clamp-2 wrap-break-word text-[15px] text-fg">{u.about}</span>}
             </span>
           </Link>
           {renderAction

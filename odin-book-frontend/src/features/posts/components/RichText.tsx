@@ -100,7 +100,7 @@ interface RichTextProps {
 }
 
 const RichText = ({ text, className, plain = false }: RichTextProps) => (
-  <p className={cn("whitespace-pre-wrap break-words", className)}>{plain ? text : tokenize(text)}</p>
+  <p className={cn("whitespace-pre-wrap wrap-break-word", className)}>{plain ? text : tokenize(text)}</p>
 );
 
 export default memo(RichText);

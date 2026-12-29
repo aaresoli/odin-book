@@ -12,7 +12,7 @@ import { copyPostLink } from "./shareLink";
 export const menuContentClass =
   "z-overlay min-w-[220px] overflow-hidden rounded-xl border border-border bg-black py-1 shadow-elevated data-[state=open]:animate-fade-in";
 export const menuItemClass =
-  "flex cursor-pointer select-none items-center gap-3 px-4 py-3 text-[15px] font-semibold text-fg outline-none data-[highlighted]:bg-surface-hover data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50";
+  "flex cursor-pointer select-none items-center gap-3 px-4 py-3 text-[15px] font-semibold text-fg outline-hidden data-highlighted:bg-surface-hover data-disabled:cursor-not-allowed data-disabled:opacity-50";
 
 interface PostMenuProps {
   post: Post;

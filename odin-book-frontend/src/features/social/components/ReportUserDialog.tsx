@@ -76,7 +76,7 @@ const ReportUserDialog = ({ open, onOpenChange, user, returnFocusRef }: ReportUs
             {REASONS.map((r) => (
               <label
                 key={r.id}
-                className="flex cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 hover:bg-surface has-[:checked]:bg-surface"
+                className="flex cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 hover:bg-surface has-checked:bg-surface"
               >
                 <input
                   type="radio"

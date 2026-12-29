@@ -36,15 +36,15 @@ export default function MainLayout() {
       >
         Skip to content
       </a>
-      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[1280px] justify-center bg-black text-fg">
+      <div className="mx-auto flex min-h-dvh w-full max-w-[1280px] justify-center bg-black text-fg">
         {smUp && <LeftSidebar onOpenShortcuts={openHelp} />}
         <main
           id="content"
           tabIndex={-1}
-          className="min-w-0 flex-1 overflow-x-clip border-border pb-[calc(3.5rem+var(--safe-bottom))] outline-none sm:max-w-[600px] sm:border-x sm:pb-0"
+          className="min-w-0 flex-1 overflow-x-clip border-border pb-[calc(3.5rem+var(--safe-bottom))] outline-hidden sm:max-w-[600px] sm:border-x sm:pb-0"
         >
           {location.pathname === "/home" && (
-            <div className="flex h-12 items-center justify-center pt-[var(--safe-top)] sm:hidden">
+            <div className="flex h-12 items-center justify-center pt-(--safe-top) sm:hidden">
               <LogoMark size={30} title="Odin Book" />
             </div>
           )}

@@ -6,6 +6,7 @@ import type { AuthUser, UploadSignResponse } from "@shared/types";
 import EditProfileForm from "../components/EditProfileForm";
 import { renderWithProviders } from "./utils";
 import { server } from "./mocks/server";
+import { uploadCors, uploadPreflight } from "./mocks/uploadPreflight";
 import { apiPath, demoUser, regularUser, TOKEN_KEY } from "./mocks/fixtures";
 
 const auth = vi.hoisted(() => ({ user: null as AuthUser | null, setUser: vi.fn() }));
@@ -66,9 +67,10 @@ describe("EditProfileForm", () => {
         signBody = await request.json();
         return HttpResponse.json(signed);
       }),
+      uploadPreflight(UPLOAD_URL),
       http.post(UPLOAD_URL, async ({ request }) => {
         uploaded = Object.fromEntries((await request.formData()).entries());
-        return HttpResponse.json({ public_id: AVATAR_ID, secure_url: "https://res.cloudinary.com/x.png" });
+        return HttpResponse.json({ public_id: AVATAR_ID, secure_url: "https://res.cloudinary.com/x.png" }, uploadCors);
       }),
       http.patch(apiPath("/api/user/me"), async ({ request }) => {
         patchBody = await request.json();

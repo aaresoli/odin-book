@@ -380,7 +380,7 @@ export default function Settings() {
 
   return (
     <div>
-      <header className="sticky top-0 z-10 border-b border-border bg-black/80 px-4 py-3 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-border bg-black/80 px-4 py-3 backdrop-blur-sm">
         <h1 className="text-[21px] font-bold leading-tight text-fg">Settings</h1>
         {user && <p className="text-[13px] leading-tight text-muted">{formatHandle(user.handler)}</p>}
       </header>

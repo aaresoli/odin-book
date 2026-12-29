@@ -54,7 +54,7 @@ const ImagePickerButtons = ({ kind, hasImage, disabled, onPick, onRemove }: Imag
         icon={<Camera size={18} />}
         disabled={disabled}
         onClick={() => inputRef.current?.click()}
-        className="bg-black/60 text-white backdrop-blur hover:bg-black/75"
+        className="bg-black/60 text-white backdrop-blur-sm hover:bg-black/75"
       />
       {hasImage && (
         <IconButton
@@ -62,7 +62,7 @@ const ImagePickerButtons = ({ kind, hasImage, disabled, onPick, onRemove }: Imag
           icon={<X size={18} />}
           disabled={disabled}
           onClick={onRemove}
-          className="bg-black/60 text-white backdrop-blur hover:bg-black/75"
+          className="bg-black/60 text-white backdrop-blur-sm hover:bg-black/75"
         />
       )}
       <input
@@ -225,7 +225,7 @@ const EditProfileDialog = ({ user, open, onOpenChange }: EditProfileFormProps & 
           )}
           <fieldset disabled={busy || isDemo} className="min-w-0">
             <legend className="sr-only">Images</legend>
-            <div className="relative -mx-4 aspect-[3/1] bg-surface-raised sm:-mx-5">
+            <div className="relative -mx-4 aspect-3/1 bg-surface-raised sm:-mx-5">
               {bannerPreview && (
                 <img
                   {...imageSources(bannerPreview, profileBannerWidths, "(min-width: 640px) 576px, 100vw")}

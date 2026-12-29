@@ -33,6 +33,14 @@ if (sentryDsn) {
         dsn: sentryDsn,
         tracesSampleRate: 0.1,
         environment: import.meta.env.MODE,
+        // Sentry 11 collects these unless told not to; keep personal data out of reports.
+        dataCollection: {
+          userInfo: false,
+          cookies: false,
+          httpHeaders: false,
+          httpBodies: [],
+          urlQueryParams: false,
+        },
       });
     });
   };

@@ -8,6 +8,7 @@ import { useComposerActions } from "../../features/posts/context/ComposerContext
 import { resetUploadAvailability } from "../../features/posts/lib/uploadAvailability";
 import { queryKeys } from "../../shared/api/queryKeys";
 import { server } from "../mocks/server";
+import { uploadCors, uploadPreflight } from "../mocks/uploadPreflight";
 import { TOKEN_KEY, apiPath, regularUser } from "../mocks/fixtures";
 import { infinite, makePost, viewer } from "../mocks/posts";
 import { renderPosts } from "./render";
@@ -82,17 +83,21 @@ describe("PostComposer", () => {
           },
         });
       }),
+      uploadPreflight(UPLOAD_URL),
       http.post(UPLOAD_URL, async ({ request }) => {
         const form = await request.formData();
         uploaded = Object.fromEntries(
           [...form.entries()].map(([k, v]) => [k, typeof v === "string" ? v : `file:${v.name}`]),
         );
-        return HttpResponse.json({
-          public_id: "odin-book/u/post/abc",
-          secure_url: "https://res.cloudinary.com/demo/image/upload/abc.png",
-          width: 800,
-          height: 600,
-        });
+        return HttpResponse.json(
+          {
+            public_id: "odin-book/u/post/abc",
+            secure_url: "https://res.cloudinary.com/demo/image/upload/abc.png",
+            width: 800,
+            height: 600,
+          },
+          uploadCors,
+        );
       }),
       http.post(apiPath("/api/post"), async ({ request }) => {
         createBody = (await request.json()) as Record<string, unknown>;

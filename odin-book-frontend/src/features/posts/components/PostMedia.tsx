@@ -120,9 +120,11 @@ const PostMedia = ({ media, interactive = true, compact = false }: PostMediaProp
           const badges = (
             <span className="pointer-events-none absolute bottom-2 left-2 flex gap-1" aria-hidden="true">
               {item.type === "GIF" && (
-                <span className="rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-bold text-white">GIF</span>
+                <span className="rounded-sm bg-black/75 px-1.5 py-0.5 text-[11px] font-bold text-white">GIF</span>
               )}
-              {alt && <span className="rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-bold text-white">ALT</span>}
+              {alt && (
+                <span className="rounded-sm bg-black/75 px-1.5 py-0.5 text-[11px] font-bold text-white">ALT</span>
+              )}
             </span>
           );
 

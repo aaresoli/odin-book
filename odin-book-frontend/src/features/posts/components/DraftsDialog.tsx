@@ -61,7 +61,7 @@ const DraftsList = ({ currentText, onUse, onSaved }: Omit<DraftsDialogProps, "op
                   onUse(draft.content);
                 }}
               >
-                <span className="line-clamp-3 whitespace-pre-wrap break-words text-[15px] text-fg">
+                <span className="line-clamp-3 whitespace-pre-wrap wrap-break-word text-[15px] text-fg">
                   {draft.content}
                 </span>
                 <span className="mt-1 block text-xs text-muted">

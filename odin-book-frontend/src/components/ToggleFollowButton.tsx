@@ -47,7 +47,7 @@ const ToggleFollowButton = ({ user, following, size = "sm", className }: ToggleF
       onBlur={() => setArmed(false)}
       className={cn(
         "shrink-0",
-        following && "min-w-[6.5rem]",
+        following && "min-w-26",
         following && armed && "border-danger/60 bg-danger-soft text-danger hover:bg-danger-soft",
         className,
       )}

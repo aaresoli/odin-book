@@ -138,7 +138,7 @@ export default function SignUp() {
             </label>
             <div
               className={cn(
-                "flex rounded-lg border bg-white/[0.04] transition-colors",
+                "flex rounded-lg border bg-white/4 transition-colors",
                 errors.handler ? "border-danger" : "border-border-strong focus-within:border-accent",
               )}
             >
@@ -155,7 +155,7 @@ export default function SignUp() {
                 autoComplete="username"
                 autoCapitalize="none"
                 spellCheck={false}
-                className="w-full min-w-0 bg-transparent py-3 pl-1 pr-3 text-sm text-fg outline-none placeholder:text-muted"
+                className="w-full min-w-0 bg-transparent py-3 pl-1 pr-3 text-sm text-fg outline-hidden placeholder:text-muted"
                 {...describe("handler")}
               />
             </div>
