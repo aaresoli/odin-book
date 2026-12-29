@@ -144,6 +144,19 @@ export class MessagesPage {
     return this.page.getByText(text).first();
   }
 
+  /** A message in the open thread (on desktop, the list next to it shows a preview too). */
+  threadMessage(text: string) {
+    return this.page.getByRole("log").getByText(text);
+  }
+
+  get list() {
+    return this.page.getByRole("list", { name: "Conversations" });
+  }
+
+  get backButton() {
+    return this.page.getByRole("button", { name: "Back to messages" });
+  }
+
   /** "Seen" / "Sent" under the last outgoing message. */
   get readReceipt() {
     return this.page.getByText(/\bSeen$/);
