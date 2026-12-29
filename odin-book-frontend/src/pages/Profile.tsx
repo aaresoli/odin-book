@@ -125,19 +125,14 @@ export default function Profile() {
   const location = useLocation();
   const tab = tabFromPath(location.pathname);
   const profileQuery = useProfileQuery(handler);
-  const profile = profileQuery.data;
+  const notFound = isApiError(profileQuery.error) && profileQuery.error.status === 404;
+  // A failed refresh keeps the profile on screen, unless the account is gone.
+  const profile = notFound ? undefined : profileQuery.data;
   const holdForPosts = useRevealGate(handler, tab, Boolean(profile));
 
-  useTitle(
-    profile
-      ? `${profile.username} (@${profile.handler})`
-      : profileQuery.isError && isApiError(profileQuery.error) && profileQuery.error.status === 404
-        ? "Profile not found"
-        : "Profile",
-  );
+  useTitle(profile ? `${profile.username} (@${profile.handler})` : notFound ? "Profile not found" : "Profile");
 
-  if (profileQuery.isError) {
-    const notFound = isApiError(profileQuery.error) && profileQuery.error.status === 404;
+  if (profileQuery.isError && !profile) {
     return (
       <div>
         <TopBar title="Profile" />
@@ -396,8 +391,8 @@ const ProfilePosts = ({ profile, tab }: { profile: ProfileUser; tab: ProfileTab 
     [],
   );
 
-  if (query.isError) {
-    const isPrivate = isApiError(query.error) && query.error.code === "likes_private";
+  const isPrivate = isApiError(query.error) && query.error.code === "likes_private";
+  if (query.isError && (isPrivate || !query.data)) {
     return (
       <ErrorState
         title={isPrivate ? "Likes are private" : "Couldn't load posts."}
@@ -419,6 +414,7 @@ const ProfilePosts = ({ profile, tab }: { profile: ProfileUser; tab: ProfileTab 
       renderItem={renderPost}
       hasNextPage={query.hasNextPage}
       isFetchingNextPage={query.isFetchingNextPage}
+      isFetchNextPageError={query.isFetchNextPageError}
       fetchNextPage={() => void query.fetchNextPage()}
       endText=""
     />

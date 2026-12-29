@@ -50,17 +50,13 @@ export default function FollowList() {
   ] as const;
 
   let body;
-  if (query.isError) {
-    body =
-      isApiError(query.error) && query.error.status === 404 ? (
-        <EmptyState title="This account doesn't exist" description={`There's no one with the handle @${handler}.`} />
-      ) : (
-        <ErrorState
-          title="Couldn't load this list."
-          onRetry={() => void query.refetch()}
-          retrying={query.isRefetching}
-        />
-      );
+  const notFound = isApiError(query.error) && query.error.status === 404;
+  if (query.isError && (notFound || !query.data)) {
+    body = notFound ? (
+      <EmptyState title="This account doesn't exist" description={`There's no one with the handle @${handler}.`} />
+    ) : (
+      <ErrorState title="Couldn't load this list." onRetry={() => void query.refetch()} retrying={query.isRefetching} />
+    );
   } else if (query.isPending) {
     body = <ListSkeleton />;
   } else {
@@ -101,6 +97,7 @@ export default function FollowList() {
           <InfiniteScrollLoader
             hasNextPage={query.hasNextPage}
             isFetchingNextPage={query.isFetchingNextPage}
+            isFetchNextPageError={query.isFetchNextPageError}
             fetchNextPage={() => void query.fetchNextPage()}
           />
         )}

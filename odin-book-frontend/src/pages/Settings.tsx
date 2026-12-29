@@ -274,7 +274,7 @@ const SafetyList = ({ kind }: SafetyListProps) => {
         ? blockMutation.variables?.userId
         : undefined;
 
-  if (query.isError) {
+  if (query.isError && !query.data) {
     return (
       <ErrorState
         compact
@@ -329,7 +329,15 @@ const SafetyList = ({ kind }: SafetyListProps) => {
           </Button>
         )}
       />
-      {query.hasNextPage && (
+      {query.isFetchNextPageError && (
+        <ErrorState
+          compact
+          title="Couldn't load more."
+          onRetry={() => void query.fetchNextPage()}
+          retrying={query.isFetchingNextPage}
+        />
+      )}
+      {query.hasNextPage && !query.isFetchNextPageError && (
         <div className="flex justify-center py-2">
           <Button
             variant="ghost"

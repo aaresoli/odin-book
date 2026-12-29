@@ -148,12 +148,13 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
     if (!el) return;
     scrollState.current.pinned = el.scrollHeight - el.scrollTop - el.clientHeight < PIN_THRESHOLD_PX;
   };
+  const loaded = Boolean(query.data);
   const firstId = messages[0]?.id ?? "";
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const state = scrollState.current;
-    if (!state.initialised && query.isSuccess) {
+    if (!state.initialised && loaded) {
       el.scrollTop = el.scrollHeight;
       state.initialised = true;
     } else if (state.firstId && firstId !== state.firstId && el.scrollHeight > state.height) {
@@ -164,15 +165,17 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
     }
     state.height = el.scrollHeight;
     state.firstId = firstId;
-  }, [messages, pending, typing, firstId, query.isSuccess]);
+  }, [messages, pending, typing, firstId, loaded]);
 
   // Load older messages when the top of the thread comes into view.
   const topRef = useRef<HTMLDivElement>(null);
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = query;
   useEffect(() => {
     const target = topRef.current;
     const root = scrollRef.current;
-    if (!target || !root || !hasNextPage || typeof IntersectionObserver === "undefined") return undefined;
+    // After a failure only the Retry button asks again.
+    if (!target || !root || !hasNextPage || isFetchNextPageError || typeof IntersectionObserver === "undefined")
+      return undefined;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting && scrollState.current.initialised && !isFetchingNextPage) void fetchNextPage();
@@ -181,7 +184,7 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
 
   // ---- sending ------------------------------------------------------------------------------
   const { mutateAsync: sendAsync } = sendMutation;
@@ -291,7 +294,7 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
                 : `You can't exchange messages with ${formatHandle(partner.handler)}.`}
             </p>
           </div>
-        ) : query.isError ? (
+        ) : query.isError && !query.data ? (
           <ErrorState
             title="Couldn't load this conversation."
             onRetry={() => void query.refetch()}
@@ -304,7 +307,9 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
         ) : (
           <>
             <div ref={topRef} className="flex min-h-12 items-center justify-center py-3">
-              {hasNextPage ? (
+              {isFetchNextPageError && !isFetchingNextPage ? (
+                <ErrorState compact title="Couldn't load older messages." onRetry={() => void fetchNextPage()} />
+              ) : hasNextPage ? (
                 <Button
                   variant="ghost"
                   size="sm"

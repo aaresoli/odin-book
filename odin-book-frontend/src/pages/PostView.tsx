@@ -32,7 +32,7 @@ const excerpt = (text: string | null, max = 50) => {
 const ParentContext = ({ parentId }: { parentId: string }) => {
   const query = usePostById(parentId);
   if (query.isPending) return <PostSkeletonLoader count={1} />;
-  if (query.isError) return <UnavailableQuote className="mx-4 mb-3" />;
+  if (!query.data || isNotFound(query.error)) return <UnavailableQuote className="mx-4 mb-3" />;
   return <PostCard post={query.data} />;
 };
 
@@ -44,7 +44,9 @@ export default function PostView() {
   const [sheet, setSheet] = useState<"likes" | "reposts" | null>(null);
 
   const postQuery = usePostById(postId);
-  const post = postQuery.data;
+  const notFound = isNotFound(postQuery.error);
+  // A failed refresh keeps the post on screen, unless it is gone.
+  const post = notFound ? undefined : postQuery.data;
   // In parallel with the post (not after it): a missing/hidden post 404s both the same way.
   const repliesQuery = usePostReplies(postId);
 
@@ -60,10 +62,21 @@ export default function PostView() {
   const goBack = useGoBack();
 
   let body: ReactNode;
-  if (postQuery.isPending) {
+  if (post) {
+    // Keyed: the reply composer must not carry its text over to another post.
+    body = (
+      <FocalThread
+        key={post.id}
+        post={post}
+        isAuthor={user?.id === post.authorId}
+        onOpenSheet={setSheet}
+        onDeleted={goBack}
+      />
+    );
+  } else if (postQuery.isPending) {
     body = <PostSkeletonLoader count={2} />;
-  } else if (postQuery.isError) {
-    body = isNotFound(postQuery.error) ? (
+  } else {
+    body = notFound ? (
       <EmptyState
         title="This post doesn't exist"
         description="It may have been deleted, or you can't see it."
@@ -81,8 +94,6 @@ export default function PostView() {
         retrying={postQuery.isRefetching}
       />
     );
-  } else if (post) {
-    body = <FocalThread post={post} isAuthor={user?.id === post.authorId} onOpenSheet={setSheet} onDeleted={goBack} />;
   }
 
   return (

@@ -16,6 +16,7 @@ export interface PostsQueryLike {
   isRefetching: boolean;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
+  isFetchNextPageError: boolean;
   fetchNextPage: () => unknown;
 }
 
@@ -63,6 +64,7 @@ const PostList = ({ query, empty, firstCommitRows, endText, errorTitle = "Couldn
       renderItem={renderPost}
       hasNextPage={query.hasNextPage}
       isFetchingNextPage={query.isFetchingNextPage}
+      isFetchNextPageError={query.isFetchNextPageError}
       fetchNextPage={loadMore}
       endText={endText}
       emptyText={empty}

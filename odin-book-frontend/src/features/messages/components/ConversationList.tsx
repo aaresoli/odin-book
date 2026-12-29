@@ -102,7 +102,7 @@ const ConversationList = () => {
   const online = usePresence(partnerIds);
 
   let body;
-  if (query.isError) {
+  if (query.isError && !query.data) {
     body = (
       <ErrorState
         title="Couldn't load your messages."
@@ -138,6 +138,7 @@ const ConversationList = () => {
         <InfiniteScrollLoader
           hasNextPage={query.hasNextPage}
           isFetchingNextPage={query.isFetchingNextPage}
+          isFetchNextPageError={query.isFetchNextPageError}
           fetchNextPage={() => void query.fetchNextPage()}
         />
       </>

@@ -70,7 +70,7 @@ export default function Notifications() {
   }, [visible, unreadCount, marking, markAllRead, attemptKey]);
 
   let body;
-  if (query.isError) {
+  if (query.isError && !query.data) {
     body = (
       <ErrorState
         title="Couldn't load notifications."
@@ -108,6 +108,7 @@ export default function Notifications() {
         <InfiniteScrollLoader
           hasNextPage={query.hasNextPage}
           isFetchingNextPage={query.isFetchingNextPage}
+          isFetchNextPageError={query.isFetchNextPageError}
           fetchNextPage={() => void query.fetchNextPage()}
           noPostsText={notifications.length > 0 ? "You're all caught up" : undefined}
         />
