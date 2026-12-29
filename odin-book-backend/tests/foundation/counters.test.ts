@@ -1,6 +1,36 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import prisma from "../../src/db/prisma.js";
 import { counters, makePost, makeUser } from "./fixtures.js";
+
+describe("follow counter trigger", () => {
+  it("locks the affected users in id order, so overlapping follows can't deadlock", async () => {
+    const users = await Promise.all(Array.from({ length: 8 }, () => makeUser()));
+    const ids = users.map((u) => u.id).sort();
+    const ring = ids.map((id, i) => ({ followerId: id, followingId: ids[(i + 1) % ids.length] }));
+
+    for (const write of [
+      () => prisma.follows.createMany({ data: ring }),
+      () => prisma.follows.deleteMany({ where: { followerId: { in: ids } } }),
+    ]) {
+      let writing: Promise<unknown> = Promise.resolve();
+      await prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT 1 FROM "User" WHERE id = ${ids[0]} FOR NO KEY UPDATE`;
+        writing = write().then(() => undefined); // `then` starts it: Prisma promises are lazy
+        await vi.waitFor(async () => {
+          const [{ n }] = await prisma.$queryRaw<{ n: number }[]>`
+            SELECT count(*)::int AS n FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+          expect(n).toBe(1);
+        });
+        // Waiting for the first id, the write must hold none of the later ones.
+        await tx.$queryRaw`SELECT 1 FROM "User" WHERE id = ANY(${ids}) FOR NO KEY UPDATE NOWAIT`;
+      });
+      await writing;
+    }
+    const rows = await prisma.user.findMany({ select: { followerCount: true, followingCount: true } });
+    expect(rows).toEqual(ids.map(() => ({ followerCount: 0, followingCount: 0 })));
+  });
+});
 
 describe("post counter triggers", () => {
   it("tracks likes, reposts and bookmarks (single and bulk, insert and delete)", async () => {

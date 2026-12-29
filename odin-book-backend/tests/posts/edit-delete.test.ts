@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import cloudinary from "../../src/config/cloudinary.js";
+import logger from "../../src/lib/logger.js";
+import { waitForPendingDestroys } from "../../src/lib/media.js";
 import {
   api,
   authHeader,
@@ -145,5 +147,32 @@ describe("DELETE /api/post/:id (soft delete)", () => {
     await api().delete(`/api/post/${created.id}`).set(authHeader(user.token)).expect(204);
     expect(destroy).toHaveBeenCalledTimes(1);
     expect(destroy.mock.calls[0][0]).toBe(publicId);
+  });
+
+  it("answers without waiting for Cloudinary, and shutdown can wait for the destroy", async () => {
+    let finish: () => void = () => undefined;
+    destroy.mockReturnValue(new Promise((resolve) => (finish = () => resolve({ result: "ok" }))));
+    const user = await createTestUser();
+    const created = await post(user, { media: [{ publicId: ownPublicId(user.id), type: "IMAGE" }] });
+    await api().delete(`/api/post/${created.id}`).set(authHeader(user.token)).timeout(5_000).expect(204);
+    expect(destroy).toHaveBeenCalledTimes(1);
+
+    let settled = false;
+    const waiting = waitForPendingDestroys().then(() => (settled = true));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(settled).toBe(false);
+    finish();
+    await waiting;
+  });
+
+  it("logs a failed destroy instead of failing the request", async () => {
+    const warn = vi.spyOn(logger, "warn");
+    destroy.mockRejectedValue(new Error("cloudinary down"));
+    const user = await createTestUser();
+    const created = await post(user, { media: [{ publicId: ownPublicId(user.id), type: "IMAGE" }] });
+    await api().delete(`/api/post/${created.id}`).set(authHeader(user.token)).expect(204);
+    await waitForPendingDestroys();
+    expect(warn).toHaveBeenCalledWith(expect.anything(), "Cloudinary destroy failed");
+    warn.mockRestore();
   });
 });

@@ -169,6 +169,8 @@ The browser uploads straight to Cloudinary: it POSTs multipart to `uploadUrl` wi
 | `GET /api/user/notifications/unread-count`                                                       | `{ count }`                                                           |
 | `POST /api/user/notifications/read-all`                                                          | `{ success: true }`                                                   |
 
+`unreadCount` and the notifications `count` stop at 100; show anything above 99 as 99+.
+
 Notifications from actors you blocked or muted, or who blocked you, are excluded. Likes and reposts are de-duplicated per actor and post, and follows are throttled to one per pair per 24 h.
 
 ## Messages

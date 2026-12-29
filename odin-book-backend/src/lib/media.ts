@@ -10,6 +10,7 @@
  * - GIFs are external Giphy URLs (allow-listed host), never uploaded.
  */
 import { randomUUID } from "node:crypto";
+import type { MediaType } from "@prisma/client";
 import type { NextFunction, Request, Response } from "express";
 import { GIPHY_HOSTNAME } from "../../../shared/schemas/posts.js";
 import type { UploadPurpose, UploadSignResponse } from "../../../shared/types.js";
@@ -134,6 +135,17 @@ export interface DestroyTarget {
   resourceType: ResourceType;
 }
 
+/** The assets of `media` that may be destroyed on behalf of `ownerId`, the author of the post they are on. */
+export const postMediaTargets = (
+  media: ReadonlyArray<{ urlPublicId: string | null; type: MediaType }>,
+  ownerId: string,
+): DestroyTarget[] =>
+  media.flatMap(({ urlPublicId, type }) =>
+    urlPublicId && type !== "GIF" && canDestroy(urlPublicId, ownerId)
+      ? [{ publicId: urlPublicId, resourceType: type === "VIDEO" ? ("video" as const) : ("image" as const) }]
+      : [],
+  );
+
 /** Best-effort destroy after commit. Never throws; failures are logged. */
 export const destroyAssets = async (targets: readonly DestroyTarget[]): Promise<void> => {
   if (targets.length === 0) return;
@@ -149,6 +161,21 @@ export const destroyAssets = async (targets: readonly DestroyTarget[]): Promise<
       logger.warn({ err: result.reason, publicId: targets[index].publicId }, "Cloudinary destroy failed");
     }
   });
+};
+
+const pendingDestroys = new Set<Promise<void>>();
+
+/** {@link destroyAssets} without making the response wait for Cloudinary (whose SDK allows 60 s). */
+export const destroyAssetsInBackground = (targets: readonly DestroyTarget[]): void => {
+  const task: Promise<void> = destroyAssets(targets)
+    .catch((error: unknown) => logger.warn({ err: error }, "Cloudinary destroy failed"))
+    .finally(() => pendingDestroys.delete(task));
+  pendingDestroys.add(task);
+};
+
+/** Graceful shutdown: resolves once the background destroys started so far have finished. */
+export const waitForPendingDestroys = async (): Promise<void> => {
+  await Promise.all(pendingDestroys);
 };
 
 /**

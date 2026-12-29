@@ -20,6 +20,7 @@
 import type { Prisma } from "@prisma/client";
 import { createHash } from "node:crypto";
 import pg from "pg";
+import { AppError } from "../lib/AppError.js";
 import type { Db } from "../lib/relationships.js";
 
 // `timestamp(3)` columns hold UTC (Prisma's convention): parse them as UTC, not local time.
@@ -107,6 +108,12 @@ export async function sql<T>(query: Prisma.Sql, options: SqlOptions = {}): Promi
 
 /** True for Postgres `query_canceled` (statement timeout), from either driver. */
 export const isStatementTimeout = (error: unknown): boolean => (error as { code?: string } | null)?.code === "57014";
+
+/** Error handler for `search` pool queries: a statement timeout becomes a friendly 400. */
+export const rethrowSearchError = (error: unknown): never => {
+  if (isStatementTimeout(error)) throw AppError.badRequest("Search took too long; try a more specific query");
+  throw error;
+};
 
 /** Closes the pools (graceful shutdown, tests). */
 export async function closeSqlPools(): Promise<void> {

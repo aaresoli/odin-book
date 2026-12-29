@@ -123,6 +123,9 @@ const presenceKey = (userId: string) => `presence:user:${userId}`;
 const localConnections = new Map<string, number>();
 let refreshTimer: NodeJS.Timeout | null = null;
 
+/** Does this instance hold at least one stream for the user? */
+export const hasLocalConnection = (userId: string): boolean => localConnections.has(userId);
+
 const hasLiveEntry = (values: string[], now = Date.now()) => values.some((value) => Number(value) > now);
 
 const writePresence = async (userIds: string[]) => {
@@ -177,7 +180,7 @@ export const registerPresence = async (userId: string): Promise<boolean> => {
 
 /**
  * Releases one stream. Resolves to true when the user went offline (last stream on every
- * instance). Never throws.
+ * instance, and none reopened here while Redis was answering). Never throws.
  */
 export const releasePresence = async (userId: string): Promise<boolean> => {
   const count = (localConnections.get(userId) ?? 0) - 1;
@@ -189,10 +192,11 @@ export const releasePresence = async (userId: string): Promise<boolean> => {
   try {
     const client = getReadyCommandClient();
     if (client) await client.hDel(presenceKey(userId), INSTANCE_ID);
-    return !(await onlineElsewhere(userId));
+    const elsewhere = await onlineElsewhere(userId);
+    return !elsewhere && !hasLocalConnection(userId);
   } catch (error) {
     logger.debug({ err: error }, "Failed to release presence");
-    return true;
+    return !hasLocalConnection(userId);
   }
 };
 
