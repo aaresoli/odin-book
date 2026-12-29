@@ -169,6 +169,8 @@ Legacy (one release): `POST /api/user/edit` (same handler as `PATCH /api/user/me
 | `GET /api/user/notifications/unread-count`                                                       | `{ count }`                                                           |
 | `POST /api/user/notifications/read-all`                                                          | `{ success: true }` (legacy alias: `POST /api/user/notifications`)    |
 
+`unreadCount` and the notifications `count` stop at 100; show anything above 99 as 99+.
+
 Notifications from actors you blocked or muted, or who blocked you, are excluded. Likes and reposts are de-duplicated per actor and post, and follows are throttled to one per pair per 24 h.
 
 ## Messages
