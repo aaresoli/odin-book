@@ -1,6 +1,6 @@
 import bcrypt from "bcrypt";
 import type { Request, Response } from "express";
-import type { z } from "zod";
+import { z } from "zod";
 import { changePasswordSchema, loginSchema, registerSchema } from "../../../../shared/schemas/auth.js";
 import prisma from "../../db/prisma.js";
 import { AppError } from "../../lib/AppError.js";
@@ -61,7 +61,7 @@ const parse = <S extends z.ZodType>(schema: S, input: unknown): z.infer<S> => {
   // Express 5 leaves `req.body` undefined when a request has no body.
   const result = schema.safeParse(input ?? {});
   if (!result.success) {
-    throw AppError.validation(result.error.issues[0]?.message || "Invalid input", result.error.flatten());
+    throw AppError.validation(result.error.issues[0]?.message || "Invalid input", z.flattenError(result.error));
   }
   return result.data;
 };
@@ -124,7 +124,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
   res.status(201).json({ success: true, token: signAccessToken(user), user: toAuthUser(user) });
 };
 
-/** `GET /api/auth/verify-token` and `GET /api/auth/me`: the current user (bare AuthUser). */
+/** `GET /api/auth/me`: the current user (bare AuthUser). */
 export const getUser = async (req: Request, res: Response): Promise<void> => {
   res.json(toAuthUser(await currentUser(req)));
 };

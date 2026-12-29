@@ -48,7 +48,7 @@ export const createRealtimeRouter = (ticketLimiter?: RequestHandler) => {
     asyncHandler(async (req, res) => {
       const parsed = presenceQuerySchema.safeParse({ ids: typeof req.query.ids === "string" ? req.query.ids : "" });
       if (!parsed.success) {
-        throw AppError.validation(parsed.error.issues[0]?.message || "Invalid ids", parsed.error.flatten());
+        throw AppError.validation(parsed.error.issues[0]?.message || "Invalid ids", z.flattenError(parsed.error));
       }
       const partners = await filterDmPartners(req.user.id, parsed.data.ids);
       const visible = await filterBlocked(req.user.id, partners);

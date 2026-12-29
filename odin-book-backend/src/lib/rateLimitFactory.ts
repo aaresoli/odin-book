@@ -1,7 +1,8 @@
 import type { Request, RequestHandler, Response } from "express";
-import rateLimit, {
+import {
   ipKeyGenerator,
   MemoryStore,
+  rateLimit,
   type IncrementResponse,
   type Options,
   type Store,
