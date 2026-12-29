@@ -21,7 +21,6 @@
     "removeComments": false,
     "noUncheckedIndexedAccess": false,
     "allowImportingTsExtensions": false,
-    "baseUrl": ".",
     "paths": {
       "@shared/*": ["../shared/*"],
       "zod": ["./node_modules/zod/index.d.ts"]
