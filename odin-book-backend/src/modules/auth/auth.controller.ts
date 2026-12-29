@@ -6,7 +6,7 @@ import prisma from "../../db/prisma.js";
 import { AppError } from "../../lib/AppError.js";
 import { publishRealtimeEvent } from "../../lib/realtime.js";
 import logger from "../../lib/logger.js";
-import { isUniqueViolation } from "../../lib/prismaErrors.js";
+import { isRecordNotFound, isUniqueViolation } from "../../lib/prismaErrors.js";
 import { currentUser } from "../../middleware/auth.js";
 import { assertNotDemo } from "../../middleware/demoGuard.js";
 import type { AuthUserPayload } from "../../types/express.js";
@@ -79,11 +79,13 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     throw AppError.unauthorized("Invalid email or password");
   }
 
-  // Transparently upgrade legacy (cost < 12) hashes.
+  // Transparently upgrade legacy (cost < 12) hashes, unless the password was replaced since it was
+  // read: writing then would bring the old one back. The token below needs no such check: it
+  // carries the token version read with the hash, which a password change has made stale.
   if (bcrypt.getRounds(user.password) < BCRYPT_COST) {
     try {
-      await prisma.user.update({
-        where: { id: user.id },
+      await prisma.user.updateMany({
+        where: { id: user.id, password: user.password },
         data: { password: await bcrypt.hash(password, BCRYPT_COST) },
       });
     } catch (error) {
@@ -149,14 +151,19 @@ export const changePassword = async (req: Request, res: Response): Promise<void>
     throw new AppError("Current password is incorrect", 400, "invalid_password");
   }
 
-  const updated = await prisma.user.update({
-    where: { id: req.user.id },
-    data: {
-      password: await bcrypt.hash(newPassword, BCRYPT_COST),
-      tokenVersion: { increment: 1 },
-    },
-    select: { id: true, tokenVersion: true },
-  });
+  const password = await bcrypt.hash(newPassword, BCRYPT_COST);
+  let updated;
+  try {
+    // Only over the hash verified above: a concurrent change (or a login's hash upgrade) wins.
+    updated = await prisma.user.update({
+      where: { id: req.user.id, password: current.password },
+      data: { password, tokenVersion: { increment: 1 } },
+      select: { id: true, tokenVersion: true },
+    });
+  } catch (error) {
+    if (isRecordNotFound(error)) throw AppError.conflict("Your account was just updated elsewhere. Please try again.");
+    throw error;
+  }
 
   await revokeRealtimeSessions(updated.id, updated.tokenVersion);
   res.json({ token: signAccessToken(updated) });
