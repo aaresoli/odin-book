@@ -183,6 +183,36 @@ describe("PostComposer", () => {
     expect(screen.getByText("-5")).toHaveAttribute("aria-live", "polite");
   });
 
+  it("highlights what is past the limit in a copy hidden from assistive tech", async () => {
+    const user = userEvent.setup();
+    const { container } = renderPosts(<CreatePost />);
+    const field = screen.getByLabelText<HTMLTextAreaElement>("Post content");
+    await user.click(field);
+    await user.paste(`${"x".repeat(299)} `);
+    expect(container.querySelector("mark")).toBeNull();
+
+    await user.paste("yes\n");
+    const mark = container.querySelector("mark");
+    expect(mark).toHaveTextContent(/^yes$/);
+    const mirror = mark?.parentElement;
+    expect(mirror).toHaveAttribute("aria-hidden", "true");
+    // The same text (plus the line break that keeps its last, empty line).
+    expect(mirror?.textContent).toBe(`${field.value}\n`);
+    expect(screen.getByText("-3")).toBeInTheDocument();
+    expect(field).toHaveFocus();
+
+    await user.keyboard("{Backspace}{Backspace}{Backspace}{Backspace}");
+    expect(container.querySelector("mark")).toBeNull();
+  });
+
+  it("counts like the API: spaces around the text are free", async () => {
+    const user = userEvent.setup();
+    renderPosts(<CreatePost />);
+    await user.click(screen.getByLabelText("Post content"));
+    await user.paste(`  ${"x".repeat(300)}  `);
+    expect(screen.getByRole("button", { name: "Post" })).toBeEnabled();
+  });
+
   it("sends replies with parentId and shows who is being replied to", async () => {
     const user = userEvent.setup();
     const parent = makePost();

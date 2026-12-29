@@ -310,6 +310,20 @@ describe("PostCard", () => {
     expect(screen.getByRole("button", { name: "More options" })).toHaveFocus();
   });
 
+  it("highlights text past the limit in the edit dialog", async () => {
+    const user = userEvent.setup();
+    const own = makePost({ author: viewer, authorId: viewer.id, content: "x".repeat(300) });
+    renderPosts(<PostCard post={own} />);
+    await user.click(screen.getByRole("button", { name: "More options" }));
+    await user.click(screen.getByRole("menuitem", { name: "Edit post" }));
+    const field = await screen.findByLabelText("Edit post content");
+    const dialog = screen.getByRole("dialog", { name: "Edit post" });
+    expect(dialog.querySelector("mark")).toBeNull();
+    await user.type(field, "{End}abc");
+    expect(dialog.querySelector("mark")).toHaveTextContent(/^abc$/);
+    expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
+  });
+
   it("asks before deleting and only then calls DELETE /api/post/:id", async () => {
     const user = userEvent.setup();
     const own = makePost({ author: viewer, authorId: viewer.id });
