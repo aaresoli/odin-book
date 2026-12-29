@@ -14,7 +14,15 @@ import {
   MIN_PAGE_LIMIT,
   MIN_REPORT_REASON_LENGTH,
   MIN_SEARCH_QUERY_LENGTH,
+  UNSTORABLE_CHARS,
 } from "../limits.js";
+
+/** Any text Postgres can store. The base of every free-text field that has no stricter character rule. */
+export const storableTextSchema = (label = "Text") =>
+  z
+    .string()
+    .refine((value) => !UNSTORABLE_CHARS.test(value), { error: `${label} contains invalid characters` })
+    .meta({ description: "No NUL characters or lone surrogates." });
 
 /** Trimmed single-line display text with no control/format characters. */
 export const displayTextSchema = (max: number, label = "Text") =>
@@ -25,7 +33,8 @@ export const displayTextSchema = (max: number, label = "Text") =>
     .max(max, { error: `${label} must be ${max} characters or fewer` })
     .refine((value) => !CONTROL_OR_FORMAT_CHARS.test(value), {
       error: `${label} contains invalid characters`,
-    });
+    })
+    .meta({ description: "Trimmed; no control or format characters." });
 
 /** Trimmed multi-line text (newlines allowed), possibly empty. */
 export const multilineTextSchema = (max: number, label = "Text") =>
@@ -35,12 +44,17 @@ export const multilineTextSchema = (max: number, label = "Text") =>
     .max(max, { error: `${label} must be ${max} characters or fewer` })
     .refine((value) => !CONTROL_OR_FORMAT_CHARS_EXCEPT_NEWLINES.test(value), {
       error: `${label} contains invalid characters`,
-    });
+    })
+    .meta({ description: "Trimmed; line breaks and tabs allowed, no other control or format characters." });
 
 export const uuidSchema = z.uuid({ error: "Invalid id" });
 
 /** Opaque keyset cursor (D7). Clients pass back exactly what they received. */
-export const cursorSchema = z.string().min(1).max(MAX_CURSOR_LENGTH);
+export const cursorSchema = z
+  .string()
+  .min(1)
+  .max(MAX_CURSOR_LENGTH)
+  .meta({ description: "The previous page's `nextCursor`, unchanged." });
 
 /** `limit` query param: integer 1–50 with an endpoint-specific default. */
 export const limitSchema = (defaultLimit = DEFAULT_PAGE_LIMIT, max = MAX_PAGE_LIMIT) =>
@@ -55,8 +69,7 @@ export const makePaginationQuerySchema = (defaultLimit = DEFAULT_PAGE_LIMIT) =>
 
 export const paginationQuerySchema = makePaginationQuerySchema();
 
-export const searchQueryTextSchema = z
-  .string()
+export const searchQueryTextSchema = storableTextSchema("Search")
   .trim()
   .min(MIN_SEARCH_QUERY_LENGTH, {
     error: `Search must be at least ${MIN_SEARCH_QUERY_LENGTH} characters`,
@@ -65,19 +78,14 @@ export const searchQueryTextSchema = z
     error: `Search must be ${MAX_SEARCH_QUERY_LENGTH} characters or fewer`,
   });
 
-export const reportReasonSchema = z.string().trim().min(MIN_REPORT_REASON_LENGTH).max(MAX_REPORT_REASON_LENGTH);
+export const reportReasonSchema = storableTextSchema("Reason")
+  .trim()
+  .min(MIN_REPORT_REASON_LENGTH)
+  .max(MAX_REPORT_REASON_LENGTH);
 
 export const reportSchema = z.object({ reason: reportReasonSchema.optional() });
 
-export const userIdParamsSchema = z.object({ userId: uuidSchema });
 export const postIdParamsSchema = z.object({ postId: uuidSchema });
-export const handlerParamsSchema = z.object({
-  handler: z
-    .string()
-    .trim()
-    .transform((value) => value.replace(/^@+/, ""))
-    .pipe(z.string().regex(/^[A-Za-z0-9_]{1,30}$/, { error: "Invalid handle" })),
-});
 
 /** `/tag/:tag` param: optional leading "#", normalized to lowercase. */
 export const hashtagSchema = z
@@ -89,7 +97,10 @@ export const hashtagSchema = z
       .string()
       .regex(/^[a-z0-9_]*[a-z][a-z0-9_]*$/, { error: "Invalid hashtag" })
       .max(MAX_HASHTAG_LENGTH),
-  );
+  )
+  .meta({
+    description: `1–${MAX_HASHTAG_LENGTH} letters, digits or underscores with at least one letter. A leading "#" and case are ignored.`,
+  });
 
 export type PaginationQuery = z.infer<typeof paginationQuerySchema>;
 export type ReportInput = z.infer<typeof reportSchema>;

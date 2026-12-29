@@ -14,6 +14,7 @@ import {
   sliceWithCursor,
 } from "../../../lib/pagination.js";
 import { getProfileUserByHandler } from "../../../lib/serializers/user.js";
+import { normalizeHandle } from "../../users/users.service.js";
 import {
   queryPosts,
   toPostFeedItem,
@@ -391,7 +392,7 @@ export async function getProfilePosts(
   tab: ProfileTab,
   page: Page,
 ): Promise<ProfilePostsResult> {
-  const handler = rawHandler.replace(/^@+/, "");
+  const handler = normalizeHandle(rawHandler);
   const tabPage = loadProfileTab(viewerId, handler, tab, page);
   tabPage.catch(() => undefined); // awaited below unless the profile checks fail first
   const user = await getProfileUserByHandler(viewerId, handler);

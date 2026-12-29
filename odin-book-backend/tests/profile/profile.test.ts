@@ -132,16 +132,3 @@ describe("PATCH /api/user/me", () => {
     expect(res.body.code).toBe("demo_read_only");
   });
 });
-
-describe("POST /api/user/edit (legacy alias)", () => {
-  it("uses the same handler", async () => {
-    const user = await createTestUser();
-    const res = await api().post("/api/user/edit").set(authHeader(user.token)).send({ about: "legacy" });
-    expect(res.status).toBe(200);
-    expect(res.body.about).toBe("legacy");
-    expect(res.body).not.toHaveProperty("password");
-
-    const multipart = await api().post("/api/user/edit").set(authHeader(user.token)).field("about", "x");
-    expect(multipart.status).toBe(415);
-  });
-});

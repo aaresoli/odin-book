@@ -86,8 +86,12 @@ export const USER_RATE_LIMIT_RULES: Rule[] = [
   },
 ];
 
-/** Full request path (no query string), e.g. `/api/post/123/like`. */
-export const fullPath = (req: Request): string => (req.originalUrl || req.url).split("?")[0];
+/**
+ * The path Express routes on, e.g. `/api/post/123/like`. Not `originalUrl`: that is the request
+ * target as sent, which may be absolute (`http://host/api/post`) or carry a fragment. A mounted
+ * router's `/` also matches a doubled trailing slash (`/api/post//`), so that is reduced to one.
+ */
+export const fullPath = (req: Request): string => (req.baseUrl + req.path).replace(/\/\/$/, "/");
 
 export type RateLimiters = {
   /** Coarse per-IP limiter for everything under /api. */
@@ -163,7 +167,9 @@ export const createRateLimiters = (enabled: boolean): RateLimiters => {
 
   const userWrites: RequestHandler = (req, res, next) => {
     const path = fullPath(req);
-    const matched = ruleLimiters.find(({ rule }) => rule.methods.includes(req.method) && rule.path.test(path));
+    // Express answers HEAD with the GET handler, so it costs the same.
+    const method = req.method === "HEAD" ? "GET" : req.method;
+    const matched = ruleLimiters.find(({ rule }) => rule.methods.includes(method) && rule.path.test(path));
     const isWrite = !["GET", "HEAD", "OPTIONS"].includes(req.method);
 
     const runGeneric = () => (isWrite ? anyWrite(req, res, next) : next());

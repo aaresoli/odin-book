@@ -157,7 +157,7 @@ describe("session tokens", () => {
   it("loads req.user fresh from the database on every request", async () => {
     const user = await createTestUser();
     await prisma.user.update({ where: { id: user.id }, data: { username: "Renamed" } });
-    const me = await app().get("/api/auth/verify-token").set(authHeader(user.token));
+    const me = await app().get("/api/auth/me").set(authHeader(user.token));
     expect(me.status).toBe(200);
     expect(me.body.username).toBe("Renamed");
 

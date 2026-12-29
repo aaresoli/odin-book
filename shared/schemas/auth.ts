@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { MAX_USERNAME_LENGTH } from "./common.js";
 // Display-name rules are defined once (users.ts) and shared by register + profile edit.
 import { usernameSchema } from "./users.js";
 
@@ -8,8 +7,6 @@ export const handleRegex = /^[a-zA-Z0-9_]{2,15}$/;
 /** bcrypt only uses the first 72 bytes of a password; reject longer ones instead of truncating. */
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_BYTES = 72;
-/** Alias of `MAX_USERNAME_LENGTH` (shared/schemas/common.ts), kept for existing imports. */
-export const USERNAME_MAX_LENGTH = MAX_USERNAME_LENGTH;
 export const EMAIL_MAX_LENGTH = 254;
 
 /**
@@ -80,7 +77,8 @@ export const passwordSchema = z
   .min(PASSWORD_MIN_LENGTH, `Password must be at least ${PASSWORD_MIN_LENGTH} characters`)
   .refine((value) => utf8Length(value) <= PASSWORD_MAX_BYTES, {
     message: `Password must be at most ${PASSWORD_MAX_BYTES} bytes`,
-  });
+  })
+  .meta({ description: `At most ${PASSWORD_MAX_BYTES} bytes in UTF-8 (bcrypt ignores the rest).` });
 
 export const handleSchema = z
   .string()
@@ -91,7 +89,10 @@ export const handleSchema = z
       .string()
       .regex(handleRegex, "Handle can only contain letters, numbers, and underscores (2-15 chars)")
       .refine((value) => !isReservedHandle(value), { message: "This handle is reserved" }),
-  );
+  )
+  .meta({
+    description: `Matches ${handleRegex.source} once a leading "@" is removed; reserved words are refused. Unique, ignoring case.`,
+  });
 
 /**
  * Sign-in accepts any password up to a DoS guard: accounts created before the 72-byte cap may have
@@ -120,7 +121,8 @@ export const changePasswordSchema = z
   .refine((value) => value.currentPassword !== value.newPassword, {
     message: "New password must be different from the current one",
     path: ["newPassword"],
-  });
+  })
+  .meta({ description: "`newPassword` must differ from `currentPassword`." });
 
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;

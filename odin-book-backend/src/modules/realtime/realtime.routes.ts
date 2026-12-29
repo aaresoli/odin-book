@@ -11,7 +11,7 @@ import { TICKET_TTL_SECONDS, issueTicket } from "./tickets.js";
 const MAX_PRESENCE_IDS = 100;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const presenceQuerySchema = z.object({
+export const presenceQuerySchema = z.object({
   ids: z
     .string()
     .max(MAX_PRESENCE_IDS * 37)
@@ -24,7 +24,8 @@ const presenceQuerySchema = z.object({
       ),
     ])
     .refine((ids) => ids.length <= MAX_PRESENCE_IDS, { message: `At most ${MAX_PRESENCE_IDS} ids` })
-    .refine((ids) => ids.every((id) => UUID.test(id)), { message: "ids must be UUIDs" }),
+    .refine((ids) => ids.every((id) => UUID.test(id)), { message: "ids must be UUIDs" })
+    .meta({ description: `Up to ${MAX_PRESENCE_IDS} user ids, comma-separated.` }),
 });
 
 export const createRealtimeRouter = (ticketLimiter?: RequestHandler) => {
@@ -48,7 +49,7 @@ export const createRealtimeRouter = (ticketLimiter?: RequestHandler) => {
     asyncHandler(async (req, res) => {
       const parsed = presenceQuerySchema.safeParse({ ids: typeof req.query.ids === "string" ? req.query.ids : "" });
       if (!parsed.success) {
-        throw AppError.validation(parsed.error.issues[0]?.message || "Invalid ids", parsed.error.flatten());
+        throw AppError.validation(parsed.error.issues[0]?.message || "Invalid ids", z.flattenError(parsed.error));
       }
       const partners = await filterDmPartners(req.user.id, parsed.data.ids);
       const visible = await filterBlocked(req.user.id, partners);

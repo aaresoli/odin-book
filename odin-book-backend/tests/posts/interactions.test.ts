@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { api, authHeader, block, createTestUser, post, prisma } from "./support.js";
 
 const KINDS = [
-  { path: "like", legacy: "likes", flag: "liked", count: "likeCount", notification: "LIKE" },
-  { path: "repost", legacy: "reposts", flag: "reposted", count: "repostCount", notification: "REPOST" },
-  { path: "bookmark", legacy: "bookmarks", flag: "bookmarked", count: "bookmarkCount", notification: null },
+  { path: "like", flag: "liked", count: "likeCount", notification: "LIKE" },
+  { path: "repost", flag: "reposted", count: "repostCount", notification: "REPOST" },
+  { path: "bookmark", flag: "bookmarked", count: "bookmarkCount", notification: null },
 ] as const;
 
-describe.each(KINDS)("$path", ({ path, legacy, flag, count, notification }) => {
+describe.each(KINDS)("$path", ({ path, flag, count, notification }) => {
   it("PUT/DELETE are idempotent and return the resulting state", async () => {
     const [author, fan] = await Promise.all([createTestUser(), createTestUser()]);
     const target = await post(author, { content: "target" });
@@ -42,11 +42,7 @@ describe.each(KINDS)("$path", ({ path, legacy, flag, count, notification }) => {
     expect(await prisma.notification.count()).toBe(notification ? 1 : 0);
 
     const mixed = await Promise.all(
-      Array.from({ length: 8 }, (_, i) =>
-        (i % 3 === 0 ? api().post(`/api/post/${target.id}/${legacy}`) : i % 2 ? api().delete(url) : api().put(url)).set(
-          authHeader(fan.token),
-        ),
-      ),
+      Array.from({ length: 8 }, (_, i) => (i % 2 ? api().delete(url) : api().put(url)).set(authHeader(fan.token))),
     );
     expect(mixed.every((r) => r.status === 200)).toBe(true);
     const after = await prisma.post.findUniqueOrThrow({ where: { id: target.id } });
@@ -59,15 +55,6 @@ describe.each(KINDS)("$path", ({ path, legacy, flag, count, notification }) => {
     expect(after[count]).toBe(rows);
   });
 
-  it("legacy POST toggle flips state and returns the new shape", async () => {
-    const [author, fan] = await Promise.all([createTestUser(), createTestUser()]);
-    const target = await post(author, { content: "toggle" });
-    const on = await api().post(`/api/post/${target.id}/${legacy}`).set(authHeader(fan.token));
-    expect(on.body).toEqual({ [flag]: true, [count]: 1 });
-    const off = await api().post(`/api/post/${target.id}/${legacy}`).set(authHeader(fan.token));
-    expect(off.body).toEqual({ [flag]: false, [count]: 0 });
-  });
-
   it("is denied in both block directions and 404s for missing or malformed posts", async () => {
     const [alice, bob, carol] = await Promise.all([createTestUser(), createTestUser(), createTestUser()]);
     const alicePost = await post(alice, { content: "alice" });
@@ -78,8 +65,6 @@ describe.each(KINDS)("$path", ({ path, legacy, flag, count, notification }) => {
     for (const id of [alicePost.id, carolPost.id, crypto.randomUUID(), "nope"]) {
       const put = await api().put(`/api/post/${id}/${path}`).set(authHeader(bob.token));
       expect(put.status, id).toBe(404);
-      const legacyRes = await api().post(`/api/post/${id}/${legacy}`).set(authHeader(bob.token));
-      expect(legacyRes.status, id).toBe(404);
     }
     expect(await prisma.notification.count()).toBe(0);
     // Undo stays possible even when the post became hidden.

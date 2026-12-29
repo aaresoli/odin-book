@@ -91,7 +91,6 @@ describe("demo guard", () => {
     const blocked: ["post" | "patch", string][] = [
       ["post", "/api/auth/password"],
       ["post", "/api/auth/logout-all"],
-      ["post", "/api/user/edit"],
       ["patch", "/api/user/me"],
       ["patch", "/api/User/Me/"],
       ["post", "/api/uploads/sign"],

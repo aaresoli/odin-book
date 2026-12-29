@@ -8,6 +8,7 @@ import {
   makePaginationQuerySchema,
   multilineTextSchema,
   reportSchema,
+  storableTextSchema,
 } from "./common.js";
 
 export { MAX_ABOUT_LENGTH, MAX_USERNAME_LENGTH } from "./common.js";
@@ -18,9 +19,15 @@ export const usernameSchema = displayTextSchema(MAX_USERNAME_LENGTH, "Display na
 export const aboutSchema = multilineTextSchema(MAX_ABOUT_LENGTH, "Bio");
 
 /** Cloudinary public id returned by a signed upload; `null` removes the image. */
-const profileImagePublicIdSchema = z.string().trim().min(1).max(255).nullable();
+const profileImagePublicIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(255)
+  .nullable()
+  .meta({ description: "`public_id` of your own upload for this purpose; `null` removes the image." });
 
-/** `PATCH /api/user/me` (and legacy `POST /api/user/edit`). */
+/** `PATCH /api/user/me` */
 export const updateProfileSchema = z.object({
   username: usernameSchema.optional(),
   about: aboutSchema.optional(),
@@ -33,7 +40,7 @@ export const reportUserSchema = reportSchema;
 
 /** `GET /api/user/search?query&limit` (queries shorter than 2 chars return no users). */
 export const userSearchQuerySchema = z.object({
-  query: z.string().trim().max(MAX_SEARCH_QUERY_LENGTH).default(""),
+  query: storableTextSchema("Search").trim().max(MAX_SEARCH_QUERY_LENGTH).default(""),
   limit: limitSchema(10, 20),
 });
 

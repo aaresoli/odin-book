@@ -150,7 +150,7 @@ describe("POST /api/post", () => {
     expect(res.body.code).toBe("uploads_disabled");
   });
 
-  it("accepts Giphy GIFs only (object or legacy string) and caps media at 4 incl. the GIF", async () => {
+  it("accepts Giphy GIFs only and caps media at 4 incl. the GIF", async () => {
     const user = await createTestUser();
     const gifUrl = "https://media.giphy.com/media/abc/giphy.gif";
     const res = await api()
@@ -159,10 +159,6 @@ describe("POST /api/post", () => {
       .send({ gif: { url: gifUrl, alt: "dance", width: 200, height: 100 } });
     expect(res.status).toBe(201);
     expect(res.body.media[0]).toMatchObject({ url: gifUrl, type: "GIF", alt: "dance", width: 200 });
-
-    const legacy = await api().post("/api/post").set(authHeader(user.token)).send({ gif: gifUrl });
-    expect(legacy.status).toBe(201);
-    expect(legacy.body.media[0]).toMatchObject({ url: gifUrl, type: "GIF" });
 
     for (const url of [
       "https://evil.example/a.gif",
@@ -184,32 +180,10 @@ describe("POST /api/post", () => {
     expect(five.status).toBe(400);
   });
 
-  it("accepts the pre-v2 client body for one release (null ids, GIF inside media)", async () => {
-    const [user, other] = await Promise.all([createTestUser(), createTestUser()]);
-    const parent = await post(other, { content: "parent" });
-    const gifUrl = "https://media.giphy.com/media/legacy/giphy.gif";
-    const text = await api()
-      .post("/api/post")
-      .set(authHeader(user.token))
-      .send({ content: "legacy", parentId: null, quotedPostId: null, media: [] });
-    expect(text.status).toBe(201);
-    expect(text.body.media).toEqual([]);
-
-    const reply = await api()
-      .post("/api/post")
-      .set(authHeader(user.token))
-      .send({
-        content: "",
-        parentId: parent.id,
-        quotedPostId: null,
-        media: [{ url: gifUrl, type: "GIF", urlPublicId: null }],
-      });
-    expect(reply.status).toBe(201);
-    expect(reply.body.parentId).toBe(parent.id);
-    expect(reply.body.media[0]).toMatchObject({ url: gifUrl, type: "GIF" });
-
+  it("rejects media described by URL instead of an uploaded publicId", async () => {
+    const user = await createTestUser();
     for (const media of [
-      [{ url: "https://evil.example/x.gif", type: "GIF", urlPublicId: null }],
+      [{ url: "https://media.giphy.com/media/abc/giphy.gif", type: "GIF" }],
       [{ url: "https://res.cloudinary.com/x/image/upload/a.png", type: "IMAGE", urlPublicId: "social_media/x" }],
     ]) {
       const bad = await api().post("/api/post").set(authHeader(user.token)).send({ content: "x", media });

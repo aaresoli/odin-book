@@ -8,6 +8,7 @@ import {
   makePaginationQuerySchema,
   multilineTextSchema,
   searchQueryTextSchema,
+  storableTextSchema,
   uuidSchema,
 } from "./common.js";
 
@@ -25,7 +26,12 @@ const dimensionSchema = z.number().int().min(1).max(20_000);
  * checks the `odin-book/<me>/post/` prefix and builds the URL itself (D2).
  */
 export const postMediaInputSchema = z.object({
-  publicId: z.string().trim().min(1).max(255),
+  publicId: z
+    .string()
+    .trim()
+    .min(1)
+    .max(255)
+    .meta({ description: "`public_id` of your own upload, signed with purpose `post`." }),
   type: uploadMediaTypeSchema,
   alt: altSchema.optional(),
   width: dimensionSchema.optional(),
@@ -36,14 +42,16 @@ export const postMediaInputSchema = z.object({
 export const GIPHY_HOSTNAME = /^(?:[a-z0-9-]+\.)*giphy\.com$/;
 
 export const gifInputSchema = z.object({
-  url: z.url({ protocol: /^https$/, hostname: GIPHY_HOSTNAME, error: "GIF must be a Giphy URL" }),
+  // `z.url` checks the parsed URL (which escapes a NUL) but returns the text as sent.
+  url: storableTextSchema("GIF URL")
+    .pipe(z.url({ protocol: /^https$/, hostname: GIPHY_HOSTNAME, error: "GIF must be a Giphy URL" }))
+    .meta({ description: "HTTPS URL on giphy.com or one of its subdomains." }),
   alt: altSchema.optional(),
   width: dimensionSchema.optional(),
   height: dimensionSchema.optional(),
 });
 
-const postContentSchema = z
-  .string()
+const postContentSchema = storableTextSchema("Post")
   .trim()
   .max(MAX_POST_LENGTH, { error: `Posts cannot exceed ${MAX_POST_LENGTH} characters` });
 
@@ -72,12 +80,14 @@ export const createPostSchema = z
         message: "Posts must include content, media, a GIF, or a quoted post",
       });
     }
+  })
+  .meta({
+    description: `Needs at least one of content (after trimming), media, a GIF or a quoted post, and at most ${MAX_POST_MEDIA} media items, GIF included.`,
   });
 
 /** `PATCH /api/post/:id` body. */
 export const editPostSchema = z.object({
-  content: z
-    .string()
+  content: storableTextSchema("Post")
     .trim()
     .min(1, { error: "Post content cannot be empty" })
     .max(MAX_POST_LENGTH, { error: `Posts cannot exceed ${MAX_POST_LENGTH} characters` }),
@@ -106,8 +116,7 @@ export const postSearchQuerySchema = makePaginationQuerySchema().extend({
 
 /** `GET /api/post/bookmarks?query&cursor&limit` (query optional, filters content). */
 export const bookmarksQuerySchema = makePaginationQuerySchema().extend({
-  query: z
-    .string()
+  query: storableTextSchema("Search")
     .trim()
     .max(MAX_SEARCH_QUERY_LENGTH)
     .optional()

@@ -9,8 +9,8 @@ import prisma from "../../db/prisma.js";
 import { AppError } from "../../lib/AppError.js";
 import { decodeDateIdCursor, encodeDateIdCursor, keysetSqlCondition, sliceWithCursor } from "../../lib/pagination.js";
 import { isUniqueViolation } from "../../lib/prismaErrors.js";
-import { assertUserExists, userVisibilityWhere } from "../../lib/relationships.js";
-import { queryUsers, toUserListItems, userListItemSelect } from "../../lib/serializers/user.js";
+import { assertUserExists } from "../../lib/relationships.js";
+import { queryUsers } from "../../lib/serializers/user.js";
 import { limitSql, notBlockedSql } from "../../lib/sql.js";
 
 export interface UserPage {
@@ -280,17 +280,6 @@ export async function suggestedUsers(viewerId: string, limit: number): Promise<U
     return suggestedUsers(viewerId, limit);
   }
   return rows.map((row) => row.user);
-}
-
-/** Legacy `GET /api/user` (one release): newest visible accounts, bare array. */
-export async function latestUsers(viewerId: string, limit = 10): Promise<UserListItem[]> {
-  const rows = await prisma.user.findMany({
-    where: { id: { not: viewerId }, ...userVisibilityWhere(viewerId) },
-    select: userListItemSelect,
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    take: limit,
-  });
-  return toUserListItems(viewerId, rows);
 }
 
 export const DEFAULT_USER_REPORT_REASON = "User report";

@@ -42,12 +42,7 @@ export const applyUserPatch = <U extends AnyUser>(user: U, patch: UserPatch): U 
   }
   if ("muting" in user.relationship && patch.muting !== undefined) relationship.muting = patch.muting;
   if ("blocking" in user.relationship && patch.blocking !== undefined) relationship.blocking = patch.blocking;
-  const next = { ...user, relationship, _count: patchCounts(user._count, patch) } as U;
-  // Legacy viewer-only arrays (one release) stay consistent with `relationship`.
-  if (patch.following !== undefined || patch.clearFollows) {
-    delete (next as { followers?: unknown }).followers;
-  }
-  return next;
+  return { ...user, relationship, _count: patchCounts(user._count, patch) };
 };
 
 const patchValue = (value: unknown, userId: string, patch: UserPatch): unknown => {

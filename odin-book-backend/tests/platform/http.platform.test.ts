@@ -69,9 +69,6 @@ describe("error envelope", () => {
     expect(zodError.code).toBe("validation_error");
     expect(zodError.details).toMatchObject({ fieldErrors: { name: expect.any(Array) } });
 
-    const multer = Object.assign(new Error("File too large"), { name: "MulterError", code: "LIMIT_FILE_SIZE" });
-    expect(toAppError(multer)).toMatchObject({ status: 413, code: "payload_too_large" });
-
     const httpError = Object.assign(new Error("secret internals"), { status: 405, expose: false });
     expect(toAppError(httpError)).toMatchObject({ status: 405, message: "Bad request" });
 
