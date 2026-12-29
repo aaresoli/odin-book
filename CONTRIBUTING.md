@@ -4,13 +4,13 @@ Thanks for your interest in Odin Book. This guide covers local development, test
 
 ## Prerequisites
 
-- Node.js **22.23** (`.nvmrc`; `nvm use` picks it up). Every `package.json` declares `engines: >=22.18 <23`.
+- Node.js **22.24** (`.nvmrc`; `nvm use` picks it up). Every `package.json` declares `engines: >=22.18 <23`.
 - Docker (for Postgres 16 + Redis 7), or your own PostgreSQL 16+ and optionally Redis 7+.
 
 ## Setup
 
 ```bash
-npm run setup      # npm ci in odin-book-backend, odin-book-frontend and e2e + prisma generate
+npm run setup      # npm ci in the root, odin-book-backend, odin-book-frontend and e2e + prisma generate
 npm run db:up      # Postgres + Redis from compose.local.yml (bound to 127.0.0.1)
 
 cd odin-book-backend
@@ -134,7 +134,7 @@ The same `E2E_*` variables apply (e.g. `E2E_WEB_SERVER=off` against servers you 
 | The browser console shows CORS errors                           | `CLIENT_URL` in the backend `.env` must list the SPA origin exactly (e.g. `http://localhost:5173`)                                                         |
 | `429 rate_limited` during e2e or scripted runs                  | Start the API with `RATE_LIMITS=off` (ignored in production); Playwright's `webServer` does this                                                           |
 | "Photo and video uploads are unavailable right now"             | Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET`                                                                              |
-| No GIF button                                                   | Set `VITE_GIPHY_API_KEY` and rebuild/restart Vite                                                                                                          |
+| The GIF button is disabled                                      | Set `VITE_GIPHY_API_KEY` and rebuild/restart Vite                                                                                                          |
 | Live updates don't arrive                                       | Check the network tab for `/api/realtime/stream`. `VITE_API_URL` must be the API origin as the browser sees it, and multi-instance setups need `REDIS_URL` |
 
 ## Continuous integration
@@ -143,9 +143,10 @@ The same `E2E_*` variables apply (e.g. `E2E_WEB_SERVER=off` against servers you 
 
 | Job                 | What it checks                                                                                                                                                                                                                                                                              |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `backend`           | `npm ci`, prisma generate, lint, typecheck, tests with a coverage summary, no threshold (Postgres service), `tsc` build, **migration drift** (`prisma migrate diff --from-migrations … --to-schema-datamodel … --exit-code` with a shadow DB), `npm audit --omit=dev` (report only)         |
+| `format`            | Prettier (`npm run format:check`); the same Node minor version in `.nvmrc` and both Dockerfiles (`npm run check:node`)                                                                                                                                                                      |
+| `backend`           | `npm ci`, prisma generate, lint, typecheck, tests with a coverage summary, no threshold (Postgres and Redis services; they include the **migration drift** check, `tests/foundation/drift.test.ts`, with a shadow DB), `tsc` build, `npm audit --omit=dev` (report only)                    |
 | `frontend`          | lint, typecheck, tests with a coverage summary, production build, CSP sync check (`npm run check:csp`), **first-load bundle budget** (`npm run check:bundle`: brotli size of what `index.html` loads first; the emoji and GIF pickers must stay lazy), `npm audit --omit=dev` (report only) |
-| `docker`            | builds both images; runs the API release command, boots the API (health, non-root, demo login) and nginx (CSP header, caching, SPA fallback, 404 for missing assets, non-root)                                                                                                              |
+| `docker`            | after backend + frontend: builds both images; runs the API release command, boots the API (health, non-root, demo login) and nginx (CSP header, caching, web manifest type, SPA fallback, 404 for missing assets, non-root)                                                                 |
 | `e2e`               | after backend + frontend: built API (via Playwright `webServer`, `RATE_LIMITS=off`) + the nginx image, Chromium, including axe checks for WCAG 2.2 A/AA on the main pages; uploads the HTML report and traces on failure                                                                    |
 | `dependency-review` | PRs only: fails on newly added high-severity vulnerable dependencies                                                                                                                                                                                                                        |
 | CodeQL              | `.github/workflows/codeql.yml`: static security analysis of the JavaScript and TypeScript, on PRs, `main` and weekly                                                                                                                                                                        |

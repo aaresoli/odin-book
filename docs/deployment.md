@@ -11,34 +11,38 @@ Odin Book ships as two pieces:
 
 ### API
 
-| Variable                                                               | Required    | Notes                                                                                                      |
-| ---------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                                                         | yes         | PostgreSQL 16 connection string                                                                            |
-| `JWT_SECRET`                                                           | yes         | ≥ 32 random characters (`openssl rand -hex 32`); the API refuses weak secrets in production                |
-| `CLIENT_URL`                                                           | yes (prod)  | Comma-separated allowed CORS origins, e.g. `https://odin-book.vercel.app`                                  |
-| `REDIS_URL`                                                            | recommended | Rate-limit store, realtime fan-out across machines, view counters. Without it the API runs single-instance |
-| `TRUST_PROXY`                                                          | no          | Express `trust proxy`; default `loopback`. Fly: `1` (set in `fly.toml`)                                    |
-| `PORT`                                                                 | no          | default `3000`                                                                                             |
-| `LOG_LEVEL`                                                            | no          | pino level, default `info`                                                                                 |
-| `SENTRY_DSN`                                                           | no          | enables Sentry (loaded via `--import ./dist/odin-book-backend/src/instrument.js`)                          |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | no          | media uploads; without them uploads are disabled                                                           |
-| `RATE_LIMITS`                                                          | no          | `off` disables rate limiting **only** when `NODE_ENV` is not `production` (e2e)                            |
-| `SKIP_REDIS`                                                           | no          | `true` ignores `REDIS_URL` (tests)                                                                         |
-| `DB_WRITE_POOL_SIZE`                                                   | no          | Prisma's pool for writes (default `10`); a `connection_limit` in `DATABASE_URL` wins                       |
-| `DB_READ_POOL_SIZE`                                                    | no          | connections of the lean read pool (default `20`), in addition to Prisma's pool                             |
-| `DB_SEARCH_POOL_SIZE`                                                  | no          | connections reserved for search (default `3`, each with a 2 s statement timeout)                           |
-| `DB_PREPARE`                                                           | no          | `0` turns off named prepared statements on the read pools (needed behind a transaction-mode pooler)        |
+| Variable                                                               | Required    | Notes                                                                                                            |
+| ---------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                         | yes         | PostgreSQL 16 connection string                                                                                  |
+| `JWT_SECRET`                                                           | yes         | ≥ 32 random characters (`openssl rand -hex 32`); the API refuses weak secrets in production                      |
+| `CLIENT_URL`                                                           | yes (prod)  | Comma-separated allowed CORS origins, e.g. `https://odin-book.vercel.app`                                        |
+| `REDIS_URL`                                                            | recommended | Rate-limit store, realtime fan-out across machines, view counters. Without it the API runs single-instance       |
+| `TRUST_PROXY`                                                          | no          | Express `trust proxy`; default `loopback`. Fly: `1` (set in `fly.toml`)                                          |
+| `NODE_ENV`                                                             | no          | `production` in the Docker image; default `development`                                                          |
+| `PORT`                                                                 | no          | default `3000`                                                                                                   |
+| `LOG_LEVEL`                                                            | no          | pino level, default `info`                                                                                       |
+| `SENTRY_DSN`                                                           | no          | enables Sentry (loaded via `--import ./dist/odin-book-backend/src/instrument.js`)                                |
+| `SENTRY_TRACES_SAMPLE_RATE`                                            | no          | share of requests traced, `0` to `1` (default `0.1`)                                                             |
+| `SENTRY_ENVIRONMENT`                                                   | no          | environment name shown in Sentry; default `NODE_ENV`                                                             |
+| `SENTRY_RELEASE`                                                       | no          | release name shown in Sentry; default `FLY_IMAGE_REF`, which Fly sets                                            |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | no          | media uploads; without them uploads are disabled                                                                 |
+| `RATE_LIMITS`                                                          | no          | `off` disables rate limiting **only** when `NODE_ENV` is not `production` (e2e)                                  |
+| `SKIP_REDIS`                                                           | no          | `true` ignores `REDIS_URL` (tests)                                                                               |
+| `DB_WRITE_POOL_SIZE`                                                   | no          | Prisma's pool for writes (default `10`); a `connection_limit` in `DATABASE_URL` wins                             |
+| `DB_READ_POOL_SIZE`                                                    | no          | connections of the lean read pool (default `20`), in addition to Prisma's pool                                   |
+| `DB_SEARCH_POOL_SIZE`                                                  | no          | connections reserved for search (default `3`, each with a 2 s statement timeout)                                 |
+| `DB_PREPARE`                                                           | no          | `0` turns off named prepared statements on the read pools (needed behind a transaction-mode pooler); default `1` |
 
 Each API instance opens up to `DB_WRITE_POOL_SIZE` + `DB_READ_POOL_SIZE` + `DB_SEARCH_POOL_SIZE` Postgres connections: 10 + 20 + 3 = **33** by default. Keep the total across instances, plus the release command's migration, under the server's `max_connections` (PostgreSQL's default of 100 leaves headroom for two default-size instances), or put PgBouncer in front.
 
 ### SPA (build time — baked into the bundle)
 
-| Variable             | Required | Notes                                               |
-| -------------------- | -------- | --------------------------------------------------- |
-| `VITE_API_URL`       | yes      | API base URL, e.g. `https://odin-book-api.fly.dev`  |
-| `VITE_TOKEN`         | no       | localStorage key for the JWT; use `odin_book_token` |
-| `VITE_SENTRY_DSN`    | no       | browser Sentry                                      |
-| `VITE_GIPHY_API_KEY` | no       | GIF picker (hidden without a key)                   |
+| Variable             | Required | Notes                                                             |
+| -------------------- | -------- | ----------------------------------------------------------------- |
+| `VITE_API_URL`       | yes      | API base URL, e.g. `https://odin-book-api.fly.dev`                |
+| `VITE_TOKEN`         | no       | localStorage key for the JWT; use `odin_book_token`               |
+| `VITE_SENTRY_DSN`    | no       | browser Sentry                                                    |
+| `VITE_GIPHY_API_KEY` | no       | GIF picker; without a key the GIF button is disabled and says why |
 
 ### nginx image (run time)
 
@@ -70,7 +74,7 @@ What happens:
 2. **Release command** (`[deploy] release_command`) runs once in a temporary machine:
    `node_modules/.bin/prisma migrate deploy && node dist/odin-book-backend/scripts/ensure-demo-user.js`.
    If it fails, the deploy stops and the running machines keep serving the old version. The app container itself never migrates.
-3. Machines are replaced one at a time (`strategy = "rolling"`). A machine gets traffic only once `GET /health/ready` (database + Redis) passes.
+3. Machines are replaced one at a time (`strategy = "rolling"`). A machine gets traffic only once `GET /health/ready` passes. It fails only when the database is unreachable: a Redis outage reports `degraded` but still returns `200`.
 4. Old machines get `SIGTERM` and up to `kill_timeout = 20s` to drain (SSE clients receive a `shutdown` event and reconnect to the new machine).
 
 Notes:
@@ -92,6 +96,7 @@ Environment variables (Production and Preview): `VITE_API_URL=https://odin-book-
 
 - SPA rewrites for everything **except** `/assets/*`. A chunk deleted by a newer deploy returns 404, not `index.html` served as JavaScript.
 - `Cache-Control: public, max-age=31536000, immutable` for `/assets/*` (hashed file names) and `no-cache` for everything else (so `index.html` always revalidates), except `/theme.js`. That small script blocks the first paint, so it may be reused for an hour and refreshed in the background after that; the nginx image does the same.
+  Vercel sets these headers by path, whatever the status, so a 404 under `/assets/*` probably carries the one-year header too (not checked on a live deployment). `vercel.json` has no condition on the status. The nginx image doesn't have this problem.
 - Security headers on every response: the CSP below, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, HSTS.
 
 ## SPA with the nginx image
@@ -104,7 +109,7 @@ docker build -f odin-book-frontend/Dockerfile \
 docker run -d -p 8080:8080 odin-book-web          # optional: -e API_ORIGIN=https://api.example.com
 ```
 
-The image is `nginxinc/nginx-unprivileged` (runs as uid 101, listens on **8080**), hides the nginx version, serves the precompressed (gzip -9) text assets the build writes (`gzip_static`), uses the same caching rules as Vercel, and has a `HEALTHCHECK` on `/healthz`. Put it behind a TLS-terminating proxy, and let that proxy add HSTS.
+The image is `nginxinc/nginx-unprivileged` (runs as uid 101, listens on **8080**), hides the nginx version, serves the precompressed (gzip -9) text assets the build writes (`gzip_static`), uses the same caching rules as Vercel (except that a 404 under `/assets/` is sent with `no-cache`), and has a `HEALTHCHECK` on `/healthz`. Put it behind a TLS-terminating proxy, and let that proxy add HSTS.
 
 ## Content-Security-Policy
 

@@ -20,6 +20,7 @@
 import type { Prisma } from "@prisma/client";
 import { createHash } from "node:crypto";
 import pg from "pg";
+import { getEnv } from "../config/env.js";
 import { AppError } from "../lib/AppError.js";
 import type { Db } from "../lib/relationships.js";
 
@@ -28,10 +29,10 @@ pg.types.setTypeParser(pg.types.builtins.TIMESTAMP, (value) => new Date(`${value
 
 type PoolName = "read" | "search";
 
-const POOL_CONFIG: Record<PoolName, { max: number; statementTimeoutMs: number }> = {
-  read: { max: Number(process.env.DB_READ_POOL_SIZE ?? 20), statementTimeoutMs: 5_000 },
-  search: { max: Number(process.env.DB_SEARCH_POOL_SIZE ?? 3), statementTimeoutMs: 2_000 },
-};
+const POOL_CONFIG = {
+  read: { sizeVariable: "DB_READ_POOL_SIZE", statementTimeoutMs: 5_000 },
+  search: { sizeVariable: "DB_SEARCH_POOL_SIZE", statementTimeoutMs: 2_000 },
+} as const satisfies Record<PoolName, { sizeVariable: string; statementTimeoutMs: number }>;
 
 const pools = new Map<PoolName, pg.Pool>();
 
@@ -63,7 +64,7 @@ const getPool = (name: PoolName): pg.Pool => {
     const config = POOL_CONFIG[name];
     pool = new pg.Pool({
       connectionString: connectionString(),
-      max: config.max,
+      max: getEnv()[config.sizeVariable],
       statement_timeout: config.statementTimeoutMs,
       idleTimeoutMillis: 30_000,
       application_name: `odin-book-api:${name}`,
@@ -89,15 +90,14 @@ export interface SqlOptions {
   prepare?: boolean;
 }
 
-const PREPARE = process.env.DB_PREPARE !== "0";
-
 /** Statement name for a query text: the same text always maps to the same prepared statement. */
 const statementName = (text: string): string => `q${createHash("sha1").update(text).digest("base64url").slice(0, 20)}`;
 
 /** Runs a `Prisma.sql` query and returns its rows. */
 export async function sql<T>(query: Prisma.Sql, options: SqlOptions = {}): Promise<T[]> {
   if (options.db) return options.db.$queryRawUnsafe<T[]>(query.text, ...query.values);
-  const name = PREPARE && options.prepare !== false ? (options.name ?? statementName(query.text)) : undefined;
+  const prepare = options.prepare !== false && getEnv().DB_PREPARE === "1";
+  const name = prepare ? (options.name ?? statementName(query.text)) : undefined;
   const result = await getPool(options.pool ?? "read").query<T & pg.QueryResultRow>({
     text: query.text,
     values: query.values,

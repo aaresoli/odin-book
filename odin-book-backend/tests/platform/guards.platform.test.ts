@@ -176,4 +176,23 @@ describe("environment validation", () => {
     expect(loadEnv({ ...base, RATE_LIMITS: "off" }).rateLimitsEnabled).toBe(false);
     expect(loadEnv({ ...prod, RATE_LIMITS: "off" }).rateLimitsEnabled).toBe(true);
   });
+
+  it("validates the read pool settings instead of passing NaN to the pool", () => {
+    expect(loadEnv(base)).toMatchObject({ DB_READ_POOL_SIZE: 20, DB_SEARCH_POOL_SIZE: 3, DB_PREPARE: "1" });
+    expect(loadEnv({ ...base, DB_READ_POOL_SIZE: "", DB_SEARCH_POOL_SIZE: " ", DB_PREPARE: "" })).toMatchObject({
+      DB_READ_POOL_SIZE: 20,
+      DB_SEARCH_POOL_SIZE: 3,
+      DB_PREPARE: "1",
+    });
+    expect(loadEnv({ ...base, DB_READ_POOL_SIZE: "8", DB_SEARCH_POOL_SIZE: "2", DB_PREPARE: "0" })).toMatchObject({
+      DB_READ_POOL_SIZE: 8,
+      DB_SEARCH_POOL_SIZE: 2,
+      DB_PREPARE: "0",
+    });
+    for (const size of ["2O", "0", "-1", "1.5"]) {
+      expect(() => loadEnv({ ...base, DB_READ_POOL_SIZE: size })).toThrow(/DB_READ_POOL_SIZE/);
+      expect(() => loadEnv({ ...base, DB_SEARCH_POOL_SIZE: size })).toThrow(/DB_SEARCH_POOL_SIZE/);
+    }
+    expect(() => loadEnv({ ...base, DB_PREPARE: "false" })).toThrow(/DB_PREPARE/);
+  });
 });

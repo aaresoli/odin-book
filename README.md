@@ -6,6 +6,20 @@
 
 ![Odin Book home feed: the sidebar with unread badges, a "For you" feed with an image post, trending hashtags and suggestions](docs/screenshots/home.png)
 
+Measured on a seeded database with about 5,000 users and 270,000 posts, before and after the performance work ([method and full results](bench/README.md)):
+
+- **264 ms** until the home feed shows content on a cold load, down from 900 ms ([browser benchmark](bench/README.md#browser): phone viewport, 40 ms RTT, 12 Mbps, 4× CPU throttling).
+- **140 ms** for the sum of 24 median API latencies, down from 1,188 ms ([API benchmark](bench/README.md#api)).
+- **2,466 requests per second** at 32 concurrent clients, up from 950 ([API benchmark](bench/README.md#api)).
+
+## What was hard
+
+- **Fast feeds.** A feed page took about 15 queries. It now builds its JSON in one Postgres statement and picks its plan by how many accounts you follow ([ADR-017](docs/decisions.md#adr-017-performance-architecture)).
+- **Live updates without a token in the URL.** `EventSource` can't send headers, so the client trades its JWT for a single-use, 60-second ticket ([ADR-001](docs/decisions.md#adr-001-server-sent-events-with-single-use-tickets)).
+- **Running without Redis.** Rate limits, presence and live events fall back to one process instead of failing ([ADR-004](docs/decisions.md#adr-004-redis-is-optional-and-failures-degrade-instead-of-erroring)).
+- **Exact counters.** Likes, replies and followers are counted by Postgres triggers, so they stay right whatever writes the rows ([ADR-007](docs/decisions.md#adr-007-counters-and-hashtags-maintained-by-postgres-triggers)).
+- **Double clicks and retries.** Likes, reposts and follows are idempotent, and safe when the same request arrives twice at once ([ADR-011](docs/decisions.md#adr-011-idempotent-putdelete-interactions)).
+
 > **Try it:** sign in with the demo account `demo@example.com` / `123456789` (the login page has a one-click "Try the demo account" button). The demo account is read-only for identity settings and uploads. Run it locally in a few minutes with the [quick start](#quick-start).
 
 ## Screenshots
@@ -23,7 +37,7 @@ Every image is a real capture of the seeded app, regenerated with one command (`
 ## Features
 
 - **Posts and threads**: text, up to 4 images or a video, GIFs (Giphy), alt text, replies, quotes, reposts, likes, bookmarks, edit (with an "Edited" label), soft delete, reports, over-limit text highlighting, linkified URLs, @mentions and #hashtags.
-- **Timelines**: _For you_ and _Following_ (including reposts with "X reposted"), profile tabs (posts, replies, media and an owner-only likes tab), hashtag feeds, trends (last 7 days, ranked by distinct authors) and search. Everything is infinite-scrolling and virtualized, with keyset pagination.
+- **Timelines**: _For you_ and _Following_ (including reposts with "X reposted"), profile tabs (posts, replies, media and an owner-only likes tab), hashtag feeds, trends (last 7 days, ranked by distinct authors) and search. Feeds and lists scroll infinitely with keyset pagination; ranked search uses a capped offset.
 - **Real time over SSE**: live notifications and DMs, unread badges (sidebar, mobile tabs and the document title), typing indicators, read receipts and online presence. On wide screens, Messages shows the conversation list and the thread side by side.
 - **Social graph and safety**: follow, mute (with undo) and block (with confirmation; hides everything both ways) from profiles and post menus, muted and blocked lists in Settings, and owner-only likes.
 - **Account**: change password (signs out other sessions), log out everywhere, a keyboard-shortcuts toggle, a light and a dark theme (or whichever the device uses), and a read-only demo account.
@@ -48,7 +62,7 @@ flowchart LR
 - **API** (`odin-book-backend`): Express 5 + TypeScript in modules (auth, posts, users, profile, notifications, messages, uploads, realtime). Prisma 5 on Postgres, Redis for pub/sub and shared state, pino logs with request ids, optional Sentry.
 - **SPA** (`odin-book-frontend`): React 19 + Vite, shipped on Preact (`preact/compat`) in production builds. TanStack Query (one cache, optimistic updates with rollback), React Router 7, Tailwind with design tokens, Radix primitives, Sonner, optional Sentry.
 - **Contracts** (`shared/`): zod 4 request schemas and response types that both apps import.
-- **Data model**: post, follower and following counters and hashtags maintained by Postgres triggers, soft-deleted posts, `citext` emails and handles, and keyset cursors everywhere.
+- **Data model**: post, follower and following counters and hashtags maintained by Postgres triggers, soft-deleted posts, `citext` emails and handles, and keyset cursors for every paginated list except ranked search.
 - **Performance**: hot reads build their JSON in Postgres while authentication runs in parallel. The SPA starts its first API requests while the bundle downloads. In the benchmark, the cold home page is ready in under 300 ms (down from 900 ms), with 57% fewer bytes. The sum of 24 API medians fell from 1,188 ms to 140 ms. [Architecture](docs/decisions.md#adr-017-performance-architecture) · [Benchmarks](bench/README.md)
 
 Details: [API reference](docs/api.md) (OpenAPI 3.1 at `GET /api/openapi.json`) · [architecture decisions](docs/decisions.md) · [deployment](docs/deployment.md).
@@ -79,7 +93,7 @@ Details: [API reference](docs/api.md) (OpenAPI 3.1 at `GET /api/openapi.json`) �
 Prerequisites: Node 22 (`.nvmrc`), and Docker for Postgres + Redis (or your own PostgreSQL 16 and, optionally, Redis 7).
 
 ```bash
-npm run setup                     # npm ci in all three packages + prisma generate
+npm run setup                     # npm ci in the root and all three packages + prisma generate
 npm run db:up                     # Postgres + Redis from compose.local.yml (localhost only)
 
 cp odin-book-backend/.env.example odin-book-backend/.env

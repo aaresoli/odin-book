@@ -95,9 +95,9 @@ The client reconnects with backoff and resubscribes. `/health/ready` reports `re
 
 ## ADR-009: Opaque keyset cursors
 
-**Decision.** Every list paginates with base64url-encoded keyset cursors over `(timestamp, id)`. That includes feeds, profile tabs, replies, followers, interactors, notifications, conversations and DM history. Clients treat cursors as opaque strings.
+**Decision.** Paginated lists use base64url-encoded keyset cursors over `(timestamp, id)`. That includes feeds, profile tabs, replies, followers, interactors, notifications, conversations and DM history. Post search is the exception: it is ordered by a computed rank, which has no stable key to continue from, so its cursor holds an offset, capped at 500 ([ADR-002](#adr-002-postgres-full-text--trigram-search)). Clients treat cursors as opaque strings.
 
-**Consequences.** There are no skipped or duplicated rows when new items arrive between pages, and deep pages stay fast.
+**Consequences.** Keyset lists have no skipped or duplicated rows when new items arrive between pages, and deep pages stay fast. Search results can shift between pages, and the cap keeps its deepest page cheap.
 
 ## ADR-010: Signed direct uploads to Cloudinary
 
