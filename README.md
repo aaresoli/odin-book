@@ -24,7 +24,7 @@ Every image is a real capture of the seeded app, regenerated with one command (`
 
 - **Posts and threads**: text, up to 4 images or a video, GIFs (Giphy), alt text, replies, quotes, reposts, likes, bookmarks, edit (with an "Edited" label), soft delete, reports, over-limit text highlighting, linkified URLs, @mentions and #hashtags.
 - **Timelines**: _For you_ and _Following_ (including reposts with "X reposted"), profile tabs (posts, replies, media and an owner-only likes tab), hashtag feeds, trends (last 7 days, ranked by distinct authors) and search. Everything is infinite-scrolling and virtualized, with keyset pagination.
-- **Real time over SSE**: live notifications and DMs, unread badges (sidebar, mobile tabs and the document title), typing indicators, read receipts and online presence.
+- **Real time over SSE**: live notifications and DMs, unread badges (sidebar, mobile tabs and the document title), typing indicators, read receipts and online presence. On wide screens, Messages shows the conversation list and the thread side by side.
 - **Social graph and safety**: follow, mute (with undo) and block (with confirmation; hides everything both ways) from profiles and post menus, muted and blocked lists in Settings, and owner-only likes.
 - **Account**: change password (signs out other sessions), log out everywhere, a keyboard-shortcuts toggle, a light and a dark theme (or whichever the device uses), and a read-only demo account.
 - **Accessibility and UX**: keyboard shortcuts (`?` lists them), visible focus rings, Radix dialogs, menus and tabs with focus management, live regions, reduced motion, skeletons with empty and error states, and confirmations for destructive actions. Layout is responsive from 320 px phones (bottom tabs, full-screen composer) to wide desktops.
@@ -118,7 +118,7 @@ Backend (`odin-book-backend/`): `npm run db:seed` (wipes and re-seeds), `npm run
 
 - **API**: Vitest + Supertest against a real Postgres. It covers every route, including the block matrix, idempotency under concurrency, soft-delete effects, cursors, triggers, rate-limit keying, SSE tickets and presence, and graceful shutdown.
 - **SPA**: Vitest + Testing Library + MSW with real API shapes. It covers optimistic updates and rollback across caches, the composer and upload flow, session handling, the realtime client, messages and settings.
-- **End-to-end**: Playwright against **production builds**, with users registered through the API and a fixture that fails any test with a CSP violation. It covers sign-in, posting, liking and replying, bookmarks and edits, DMs, blocking, live DMs across two browsers (typing and "Seen"), password-change revocation, likes privacy, live notification badges, hashtags and a mobile viewport. CI runs it against the real nginx image.
+- **End-to-end**: Playwright against **production builds**, with users registered through the API and a fixture that fails any test with a CSP violation. It covers sign-in, posting, liking and replying, bookmarks and edits, DMs, blocking, live DMs across two browsers (typing and "Seen"), the two-pane Messages layout, password-change revocation, likes privacy, live notification badges, hashtags and a mobile viewport. CI runs it against the real nginx image.
 
 How to run each suite: [CONTRIBUTING.md](CONTRIBUTING.md#testing).
 
@@ -128,7 +128,6 @@ The API ships as a Docker image to **Fly.io**; its release command runs migratio
 
 ## Roadmap
 
-- Two-pane desktop Messages layout (list and thread side by side).
 - A server-side "Mentions" notification filter.
 - Hover cards, link-preview unfurls, account deletion.
 - Major upgrades held back on purpose (Prisma 6+, TypeScript 7, …): see [ADR-016](docs/decisions.md#adr-016-deferred-major-upgrades).

@@ -29,10 +29,14 @@ const ConversationRow = ({
   conversation,
   online,
   myId,
+  selected,
+  narrow,
 }: {
   conversation: Conversation;
   online: boolean;
   myId?: string;
+  selected: boolean;
+  narrow: boolean;
 }) => {
   const { user, lastMessage, unreadCount } = conversation;
   const unread = unreadCount > 0;
@@ -40,7 +44,11 @@ const ConversationRow = ({
   return (
     <Link
       to={`/messages/${user.handler}`}
-      className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface"
+      aria-current={selected ? "page" : undefined}
+      className={cn(
+        "flex items-center gap-3 px-4 py-3 transition-colors",
+        selected ? "bg-tint/8 shadow-[inset_3px_0_0_var(--color-accent-ink)]" : "hover:bg-surface",
+      )}
     >
       <span className="relative shrink-0">
         <UserAvatar user={user} size={48} />
@@ -49,7 +57,7 @@ const ConversationRow = ({
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-baseline gap-1.5">
           <span className="truncate font-bold text-fg">{user.username}</span>
-          <span className="truncate text-[15px] text-muted">{formatHandle(user.handler)}</span>
+          <span className={narrow ? "sr-only" : "truncate text-[15px] text-muted"}>{formatHandle(user.handler)}</span>
           <span aria-hidden="true" className="text-muted">
             ·
           </span>
@@ -92,8 +100,15 @@ const ListSkeleton = () => (
   </div>
 );
 
-/** `/messages`: the inbox (list half of the list/detail flow, UX-14). */
-const ConversationList = () => {
+interface ConversationListProps {
+  /** Handle of the conversation open next to the list. */
+  selectedHandle?: string;
+  /** The left pane: too narrow for a name and a handle, so only the name is visible. */
+  narrow?: boolean;
+}
+
+/** The inbox: the whole page at `/messages`, or the left pane next to a thread. */
+const ConversationList = ({ selectedHandle, narrow = false }: ConversationListProps) => {
   const { user: me } = useAuth();
   const [composeOpen, setComposeOpen] = useState(false);
   const query = useConversationsQuery();
@@ -131,7 +146,13 @@ const ConversationList = () => {
         <ul aria-label="Conversations">
           {conversations.map((conversation) => (
             <li key={conversation.user.id}>
-              <ConversationRow conversation={conversation} online={online.has(conversation.user.id)} myId={me?.id} />
+              <ConversationRow
+                conversation={conversation}
+                online={online.has(conversation.user.id)}
+                myId={me?.id}
+                selected={conversation.user.handler.toLowerCase() === selectedHandle?.toLowerCase()}
+                narrow={narrow}
+              />
             </li>
           ))}
         </ul>

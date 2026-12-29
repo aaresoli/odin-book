@@ -30,7 +30,7 @@ npm run dev               # http://localhost:5173 (the API must be running, see 
 
 ```text
 src/
-  app/                 router (lazy routes), providers, layouts (MainLayout: three columns → icon rail → mobile tabs)
+  app/                 router (lazy routes), providers, layouts (MainLayout: three columns → icon rail → mobile tabs; Messages: list + thread from 1000 px)
   features/
     auth/              session context (useAuth), login/sign-up logic, route guards
     posts/             post card, composer (uploads, GIFs, emoji, alt text, drafts), feeds, interactions

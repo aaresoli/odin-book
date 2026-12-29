@@ -1,6 +1,6 @@
 import { Link, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { UserX } from "lucide-react";
+import { MessagesSquare, UserX } from "lucide-react";
 import type { PublicUserSummary } from "@shared/types";
 import useTitle from "../hooks/useTitle";
 import useAuth from "../features/auth/context/useAuth";
@@ -14,6 +14,8 @@ import { ErrorState } from "../components/ui/ErrorState";
 import { buttonClasses } from "../components/ui/buttonClasses";
 import { queryKeys } from "../shared/api/queryKeys";
 import { isApiError } from "../shared/api/ApiError";
+import { cn } from "../shared/lib/cn";
+import { TWO_PANE_UP, useMediaQuery } from "../hooks/useMediaQuery";
 
 /** Partner summary from the conversation list cache, so the thread header renders instantly. */
 const useCachedPartner = (handle: string): PublicUserSummary | undefined => {
@@ -27,7 +29,7 @@ const useCachedPartner = (handle: string): PublicUserSummary | undefined => {
   return undefined;
 };
 
-const ThreadPage = ({ handle }: { handle: string }) => {
+const ThreadPage = ({ handle, besideList }: { handle: string; besideList: boolean }) => {
   const { user: me } = useAuth();
   const cached = useCachedPartner(handle);
   const profileQuery = useProfileQuery(handle);
@@ -38,7 +40,7 @@ const ThreadPage = ({ handle }: { handle: string }) => {
 
   useTitle(partner ? `Messages with ${partner.username}` : "Messages");
 
-  const back = (
+  const back = besideList ? undefined : (
     <Link to="/messages" className={buttonClasses({ variant: "secondary" })}>
       Back to messages
     </Link>
@@ -76,19 +78,48 @@ const ThreadPage = ({ handle }: { handle: string }) => {
       />
     );
   }
-  return <MessageThread key={partner.id} partner={partner} relationship={profile?.relationship} />;
+  return (
+    <MessageThread key={partner.id} partner={partner} relationship={profile?.relationship} besideList={besideList} />
+  );
 };
 
-const Inbox = () => {
+/** The page title while no conversation is open. */
+const InboxTitle = () => {
   useTitle("Messages");
-  return <ConversationList />;
+  return null;
 };
+
+const NothingOpen = () => (
+  <div className="flex h-dvh items-center">
+    <EmptyState
+      icon={<MessagesSquare size={26} />}
+      title="Your conversations"
+      description="Pick one from the list, or start a new one with the button at its top."
+    />
+  </div>
+);
 
 /**
- * Messages: `/messages` is the inbox, `/messages/:handle` one conversation (UX-14). The same
- * list → detail flow works on phones and inside the 600px desktop column.
+ * Messages: `/messages` is the inbox, `/messages/:handle` one conversation. Wide screens show the
+ * list and the conversation side by side, each with its own scrolling; elsewhere it is one or the
+ * other. Both keep their place in the tree, so resizing the window keeps an unsent draft.
  */
 export default function Messages() {
   const { handle } = useParams<{ handle?: string }>();
-  return handle ? <ThreadPage handle={handle} /> : <Inbox />;
+  const twoPane = useMediaQuery(TWO_PANE_UP);
+  return (
+    <div className={cn(twoPane && "flex h-dvh")}>
+      {!handle && <InboxTitle />}
+      {(twoPane || !handle) && (
+        <div className={cn(twoPane && "w-[320px] shrink-0 overflow-y-auto border-r border-border xl:w-[360px]")}>
+          <ConversationList selectedHandle={handle} narrow={twoPane} />
+        </div>
+      )}
+      {(twoPane || handle) && (
+        <div className={cn(twoPane && "min-w-0 flex-1")}>
+          {handle ? <ThreadPage handle={handle} besideList={twoPane} /> : <NothingOpen />}
+        </div>
+      )}
+    </div>
+  );
 }

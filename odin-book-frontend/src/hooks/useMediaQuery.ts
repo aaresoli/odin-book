@@ -47,3 +47,5 @@ export function useMediaQuery(query: string): boolean {
 /** Tailwind breakpoints the layout switches at (keep in sync with the classes they replace). */
 export const SM_UP = "(min-width: 640px)";
 export const RIGHT_SIDEBAR_UP = "(min-width: 1000px)";
+/** Messages shows the list and the thread side by side, in the space of the right sidebar (also in `boot.ts`). */
+export const TWO_PANE_UP = RIGHT_SIDEBAR_UP;
