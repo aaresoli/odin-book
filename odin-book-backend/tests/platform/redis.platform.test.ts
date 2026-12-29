@@ -1,6 +1,6 @@
 import express from "express";
 import request from "supertest";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../../src/app.js";
 import prisma from "../../src/db/prisma.js";
 import { throttle, withRedisLock } from "../../src/lib/locks.js";
@@ -18,6 +18,7 @@ import {
 import { disconnectRedis, getReadyCommandClient, initRedis, pingRedis, waitForRedis } from "../../src/lib/redis.js";
 import {
   FLUSHING_VIEWS_PREFIX,
+  FLUSHING_VIEWS_SET,
   PENDING_VIEWS_KEY,
   flushPendingViews,
   getPendingViewCounts,
@@ -118,9 +119,45 @@ describe.runIf(enabled)("with Redis", () => {
         [post.id]: "5",
         "00000000-0000-0000-0000-000000000000": "2",
       });
+      await redis().sAdd(FLUSHING_VIEWS_SET, `${FLUSHING_VIEWS_PREFIX}crashed`);
       await flushPendingViews();
       expect((await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).viewCount).toBe(5);
       expect(await redis().exists(`${FLUSHING_VIEWS_PREFIX}crashed`)).toBe(0);
+      expect(await redis().exists(FLUSHING_VIEWS_SET)).toBe(0);
+    });
+
+    it("tracks the claimed key while it is being applied and never scans Redis", async () => {
+      const { post } = await createPost();
+      const viewer = await createTestUser();
+      await recordPostView(post.id, viewer.id);
+      const scan = vi.spyOn(redis(), "scanIterator");
+
+      let flushing: Promise<number> = Promise.resolve(0);
+      await prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT 1 FROM "Post" WHERE id = ${post.id} FOR UPDATE`;
+        flushing = flushPendingViews();
+        // The UPDATE waits for the row: a crash here leaves a key the next run can find.
+        await waitUntil(async () => (await redis().sCard(FLUSHING_VIEWS_SET)) === 1);
+        const [key] = await redis().sMembers(FLUSHING_VIEWS_SET);
+        expect(await redis().hGet(key, post.id)).toBe("1");
+      });
+      expect(await flushing).toBe(1);
+      expect(await redis().exists(FLUSHING_VIEWS_SET)).toBe(0);
+      expect(await flushPendingViews()).toBe(0);
+      expect(scan).not.toHaveBeenCalled();
+      scan.mockRestore();
+    });
+
+    it("puts the counts back when the SQL update fails", async () => {
+      const { post } = await createPost();
+      const viewer = await createTestUser();
+      await recordPostView(post.id, viewer.id);
+      const failing = vi.spyOn(prisma, "$executeRaw").mockRejectedValueOnce(new Error("db down"));
+      await expect(flushPendingViews()).rejects.toThrow("db down");
+      failing.mockRestore();
+      expect((await getPendingViewCounts([post.id])).get(post.id)).toBe(1);
+      expect(await redis().exists(FLUSHING_VIEWS_SET)).toBe(0);
+      expect(await flushPendingViews()).toBe(1);
     });
 
     it("runs on a single instance at a time (lock)", async () => {
