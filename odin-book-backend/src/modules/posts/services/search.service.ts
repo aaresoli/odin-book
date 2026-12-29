@@ -16,8 +16,7 @@
  */
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { isStatementTimeout } from "../../../db/sql.js";
-import { AppError } from "../../../lib/AppError.js";
+import { rethrowSearchError } from "../../../db/sql.js";
 import { decodeCursor, encodeCursor } from "../../../lib/pagination.js";
 import { limitSql, visibleAuthorSql } from "../../../lib/sql.js";
 import { queryPosts } from "../post.serializer.js";
@@ -89,10 +88,7 @@ export async function searchPosts(viewerId: string, rawQuery: string, page: Page
       { pool: "search", prepare: false },
     );
   } catch (error) {
-    if (isStatementTimeout(error)) {
-      throw AppError.badRequest("Search took too long; try a more specific query");
-    }
-    throw error;
+    return rethrowSearchError(error);
   }
 
   const hasMore = rows.length > page.limit;

@@ -1,6 +1,7 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import prisma from "../../src/db/prisma.js";
+import { searchUsers } from "../../src/modules/users/users.service.js";
 import { authHeader, createTestUser, type TestUser } from "../helpers.js";
 import { getTestApp } from "../testApp.js";
 
@@ -101,6 +102,22 @@ describe("GET /api/user/:handler/followers|following", () => {
 });
 
 describe("GET /api/user/search", () => {
+  it("gives up after the search pool's 2 s with a friendly 400", async () => {
+    const viewer = await createTestUser();
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`LOCK TABLE "User" IN ACCESS EXCLUSIVE MODE`;
+        const started = Date.now();
+        await expect(searchUsers(viewer.id, "raven", 10)).rejects.toMatchObject({
+          status: 400,
+          message: "Search took too long; try a more specific query",
+        });
+        expect(Date.now() - started).toBeLessThan(4_000);
+      },
+      { timeout: 15_000 },
+    );
+  });
+
   it("ranks exact and prefix handle matches first and hides blocked users", async () => {
     const viewer = await createTestUser();
     const [exact, prefix, contains, nameOnly, blocked] = await Promise.all([
