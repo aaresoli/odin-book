@@ -10,7 +10,7 @@ import { brotliCompressSync } from "node:zlib";
 import { report } from "./step-summary.mjs";
 
 /** Brotli bytes, about 5% over the size when this was last set. Raise it only for a change that is worth the download. */
-const BUDGET = 97_500;
+const BUDGET = 95_500;
 /** Chunk names (vite.config.ts) that only load when their picker opens. */
 const LAZY_CHUNKS = ["emoji", "giphy"];
 
