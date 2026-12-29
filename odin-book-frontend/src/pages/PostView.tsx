@@ -10,6 +10,7 @@ import PostCard from "../features/posts/components/PostCard";
 import PostList from "../features/posts/components/PostList";
 import { UnavailableQuote } from "../features/posts/components/QuoteCard";
 import { postPath } from "../features/posts/lib/postPath";
+import { useOnUserBlocked } from "../features/social/context/BlockDialogContext";
 import { formatCount } from "../features/posts/lib/media";
 import PostInteractorsSheet from "../components/PostInteractorsSheet";
 import { PostSkeletonLoader } from "../components/LoadingSkeleton";
@@ -61,6 +62,7 @@ export default function PostView() {
     if (idx > 0) void navigate(-1);
     else void navigate("/home");
   };
+  useOnUserBlocked(post?.authorId, goBack);
 
   let body: ReactNode;
   if (postQuery.isPending) {
