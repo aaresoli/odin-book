@@ -66,10 +66,12 @@ interface MessageThreadProps {
   partner: PublicUserSummary;
   /** From the partner's profile; blocks disable the composer. */
   relationship?: Relationship;
+  /** Shown next to the conversation list, which has the page's `<h1>` and needs no way back. */
+  besideList?: boolean;
 }
 
 /** `/messages/:handle`: one conversation (detail half of the list/detail flow). */
-const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
+const MessageThread = ({ partner, relationship, besideList = false }: MessageThreadProps) => {
   const { user: me } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -246,6 +248,7 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   }, [draft]);
 
+  const Heading = besideList ? "h2" : "h1";
   const lastOutgoingId = [...messages].reverse().find((m) => m.senderId === me?.id)?.id;
   const remaining = MAX_MESSAGE_LENGTH - draft.trim().length;
 
@@ -263,19 +266,26 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
 
   return (
     <div className="flex h-[calc(100dvh-3.5rem-var(--safe-bottom))] flex-col sm:h-dvh">
-      <div className="flex h-[53px] shrink-0 items-center gap-3 border-b border-border bg-header px-2 backdrop-blur-md">
-        <IconButton
-          label="Back to messages"
-          icon={<ArrowLeft size={20} />}
-          onClick={() => void navigate("/messages")}
-        />
+      <div
+        className={cn(
+          "flex h-[53px] shrink-0 items-center gap-3 border-b border-border bg-header backdrop-blur-md",
+          besideList ? "px-4" : "px-2",
+        )}
+      >
+        {!besideList && (
+          <IconButton
+            label="Back to messages"
+            icon={<ArrowLeft size={20} />}
+            onClick={() => void navigate("/messages")}
+          />
+        )}
         <Link to={`/${partner.handler}`} className="flex min-w-0 items-center gap-3 rounded-full pr-2">
           <span className="relative">
             <UserAvatar user={partner} size={32} />
             {online && <PresenceDot className="h-2.5 w-2.5" />}
           </span>
           <span className="min-w-0">
-            <h1 className="truncate text-[17px] font-bold leading-5 text-fg">{partner.username}</h1>
+            <Heading className="truncate text-[17px] font-bold leading-5 text-fg">{partner.username}</Heading>
             <span className="block truncate text-[13px] leading-4 text-muted">
               {online ? <span className="text-success">Online</span> : formatHandle(partner.handler)}
             </span>
@@ -283,7 +293,16 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
         </Link>
       </div>
 
-      <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
+      <div
+        ref={scrollRef}
+        onScroll={onScroll}
+        role="region"
+        aria-label="Conversation"
+        // Scrollable with the keyboard, also in browsers that don't make scrollers focusable.
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        className="focus-visible:-outline-offset-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4"
+      >
         {forbidden ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
             <Ban size={28} aria-hidden="true" className="text-muted" />

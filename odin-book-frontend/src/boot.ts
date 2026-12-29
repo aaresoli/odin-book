@@ -42,6 +42,10 @@ const pageRequests = ({ pathname, search }: Location): string[] => {
     if (first === "messages") return ["/api/messages/conversations"];
     if (first === "bookmarks" && !search) return ["/api/post/bookmarks"];
   }
+  // A conversation shows the list next to it on wide screens (TWO_PANE_UP in hooks/useMediaQuery.ts).
+  if (first === "messages" && segments.length === 2 && matchMedia("(min-width: 1000px)").matches) {
+    return ["/api/messages/conversations"];
+  }
   if (RESERVED.has(first)) return [];
   if (second === "status" && third && segments.length === 3) {
     return [`/api/post/${enc(third)}`, `/api/post/${enc(third)}/replies`];

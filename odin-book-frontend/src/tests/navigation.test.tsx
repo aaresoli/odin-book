@@ -6,6 +6,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { HttpResponse, delay, http } from "msw";
 import { BrowserRouter, Link, Route, Routes, useLocation } from "react-router-dom";
 import { ScrollRestoration } from "../app/routes/ScrollRestoration";
+import { BlockDialogProvider } from "../features/social/context/BlockDialogContext";
 import FollowList from "../pages/FollowList";
 import HashtagFeed from "../pages/HashtagFeed";
 import Messages from "../pages/Messages";
@@ -26,12 +27,14 @@ const renderAt = (path: string, routes: ReactElement) => {
   return render(
     <QueryClientProvider client={createTestQueryClient()}>
       <BrowserRouter>
-        <Where />
-        <Routes>
-          <Route path="/start" element={<Link to="/tag/webdev">go</Link>} />
-          {routes}
-          <Route path="*" element={null} />
-        </Routes>
+        <BlockDialogProvider>
+          <Where />
+          <Routes>
+            <Route path="/start" element={<Link to="/tag/webdev">go</Link>} />
+            {routes}
+            <Route path="*" element={null} />
+          </Routes>
+        </BlockDialogProvider>
       </BrowserRouter>
     </QueryClientProvider>,
   );
@@ -73,6 +76,8 @@ describe("Back buttons", () => {
 
 describe("Messages titles", () => {
   it("names the partner in a thread, also from the cache, and the inbox after returning", async () => {
+    // A phone: the thread replaces the list and has a Back button.
+    vi.spyOn(window, "matchMedia").mockReturnValue({ matches: false } as MediaQueryList);
     localStorage.setItem(TOKEN_KEY, "test-token");
     server.use(
       http.get(apiPath("/api/messages/conversations"), () =>
