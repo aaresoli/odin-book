@@ -9,8 +9,12 @@
   --breakpoint-2xl: 1536px;
 
   --color-bg: rgb(0 0 0);
+  /* Sticky page headers, blurred over the content. */
+  --color-header: rgb(0 0 0 / 80%);
   --color-fg: rgb(231 233 234);
   --color-muted: rgb(139 152 165);
+  /* Hover fills and faint surfaces, used with an alpha: `hover:bg-tint/8`. */
+  --color-tint: rgb(255 255 255);
   --color-surface: rgb(13 13 13);
   --color-surface-hover: rgb(24 24 24);
   --color-surface-raised: rgb(32 35 39);
@@ -18,11 +22,16 @@
   --color-border-strong: rgb(91 96 102);
   --color-accent: rgb(245 184 61);
   --color-accent-fg: rgb(20 16 6);
+  /* The accent as text, icons, focus rings and thin borders; `accent` itself is for fills. */
+  --color-accent-ink: rgb(245 184 61);
   --color-accent-soft: rgb(42 31 9);
   --color-danger: rgb(244 33 46);
   /* Solid danger fills behind white text (#DC1E28, 4.9:1 with white; --color-danger is 4.1:1). */
   --color-danger-strong: rgb(220 30 40);
   --color-danger-soft: rgb(32 9 12);
+  /* Error text on the page, and on a `danger/10` fill. */
+  --color-danger-ink: oklch(70.4% 0.191 22.216);
+  --color-danger-ink-soft: oklch(80.8% 0.114 19.571);
   --color-success: rgb(0 186 124);
   --color-warning: rgb(255 173 51);
   --color-like: rgb(249 24 128);
@@ -41,7 +50,8 @@
 
   --radius-card: 1rem;
 
-  --shadow-elevated: 0 8px 40px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  /* Tailwind copies shadow values into its utilities, so the parts that change per theme are variables. */
+  --shadow-elevated: 0 8px 40px var(--elevated-shadow), 0 0 0 1px var(--elevated-ring);
 
   --z-index-overlay: 50;
   --z-index-toast: 60;
@@ -145,27 +155,79 @@
 
 @utility field {
   /* Text input surface with a 3:1 boundary (WCAG 1.4.11). */
-  @apply w-full rounded-lg border border-border-strong bg-white/4 px-3 py-3 text-sm text-fg outline-hidden transition-colors placeholder:text-muted focus:border-accent aria-invalid:border-danger;
+  @apply w-full rounded-lg border border-border-strong bg-tint/4 px-3 py-3 text-sm text-fg outline-hidden transition-colors placeholder:text-muted focus:border-accent-ink aria-invalid:border-danger;
 }
 
 @utility link-inline {
   /* Inline links inside running text can't rely on colour alone (WCAG 1.4.1). */
-  @apply text-accent underline decoration-accent/40 decoration-1 underline-offset-2 hover:decoration-accent;
+  @apply text-accent-ink underline decoration-accent-ink/40 decoration-1 underline-offset-2 hover:decoration-accent-ink;
+}
+
+/*
+ * The light theme applies when Settings says so (`data-theme` on <html>, set before first paint by
+ * public/theme.js) or when nothing is chosen and the system is light. Only for `:root`.
+ */
+@custom-variant light-root {
+  &:where([data-theme="light"]) {
+    @slot;
+  }
+  @media (prefers-color-scheme: light) {
+    &:where(:not([data-theme])) {
+      @slot;
+    }
+  }
 }
 
 /*
  * Odin Book design tokens.
- * The tokens live in `@theme` above; Tailwind applies alpha itself (`bg-accent/10`).
- * Contrast notes (on #000 unless stated):
- *   fg 17.2:1 · muted 7.1:1 (6.6 on surface, 5.4 on surface-raised)
- *   accent 11.8:1 · accent-fg on accent 11.4:1 · border-strong 3.3:1 (input boundary)
- * The accent is a single token: change --color-accent / --color-accent-fg to rebrand.
+ * The dark values live in `@theme` above and the light ones below; Tailwind applies alpha itself
+ * (`bg-accent/10`). Contrast notes (on the page background unless stated):
+ *   dark:  fg 17.2:1 · muted 7.1:1 (6.6 on surface, 5.4 on surface-raised)
+ *          accent 11.8:1 · accent-fg on accent 11.4:1 · border-strong 3.3:1 (input boundary)
+ *   light: fg 18.0:1 · muted 6.4:1 (6.0 on surface, 5.6 on surface-raised)
+ *          accent-ink 6.3:1 (gold itself is 1.8:1, so never text) · border-strong 3.9:1
+ * To rebrand, change --color-accent and --color-accent-fg, and --color-accent-ink in both themes.
  */
 @layer base {
   :root {
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --elevated-shadow: rgba(0, 0, 0, 0.65);
+    --elevated-ring: rgba(255, 255, 255, 0.06);
+    --scrollbar-thumb: rgba(255, 255, 255, 0.12);
+    --key-edge: rgba(255, 255, 255, 0.08);
     color-scheme: dark;
+
+    @variant light-root {
+      --color-bg: rgb(255 255 255);
+      /* More opaque than the dark one: muted text has to stay readable over a dark photo. */
+      --color-header: rgb(255 255 255 / 92%);
+      --color-fg: rgb(20 23 26);
+      --color-muted: rgb(85 96 107);
+      --color-tint: rgb(0 0 0);
+      --color-surface: rgb(247 248 249);
+      --color-surface-hover: rgb(238 240 242);
+      --color-surface-raised: rgb(236 239 241);
+      --color-border: rgb(217 222 226);
+      --color-border-strong: rgb(121 131 141);
+      --color-accent-ink: rgb(133 86 0);
+      --color-accent-soft: rgb(253 241 216);
+      --color-danger: rgb(196 28 41);
+      --color-danger-soft: rgb(253 236 238);
+      --color-danger-ink: rgb(184 24 36);
+      --color-danger-ink-soft: rgb(184 24 36);
+      --color-success: rgb(0 115 76);
+      --color-warning: rgb(143 82 0);
+      --color-like: rgb(196 15 100);
+      --color-like-soft: rgb(253 234 243);
+      --color-repost: rgb(0 115 76);
+      --color-repost-soft: rgb(226 246 238);
+      --elevated-shadow: rgba(20, 23, 26, 0.18);
+      --elevated-ring: rgba(20, 23, 26, 0.06);
+      --scrollbar-thumb: rgba(20, 23, 26, 0.28);
+      --key-edge: rgba(20, 23, 26, 0.16);
+      color-scheme: light;
+    }
   }
 
   /* Tailwind 4 defaults borders to currentcolor and buttons to the arrow cursor; keep the earlier look. */
@@ -196,7 +258,7 @@
 
   /* One focus style everywhere. Outlines follow the element's own radius. */
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-accent-ink);
     outline-offset: 2px;
   }
 
@@ -208,7 +270,7 @@
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -217,7 +279,7 @@
 }
 
 *::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--scrollbar-thumb);
   border-radius: 8px;
 }
 

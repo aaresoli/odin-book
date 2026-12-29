@@ -268,7 +268,7 @@ describe("PostCard", () => {
     renderPosts(<PostCard post={post} />);
     await user.click(screen.getByRole("button", { name: /^reply/i }));
     const dialog = await screen.findByRole("dialog", { name: "Reply" });
-    expect(within(dialog).getByText("@grace", { selector: "span.text-accent" })).toBeInTheDocument();
+    expect(within(dialog).getByText("@grace", { selector: "span.text-accent-ink" })).toBeInTheDocument();
     expect(within(dialog).getByLabelText("Post content")).toHaveFocus();
   });
 });

@@ -29,14 +29,14 @@ const ProfileHeaderSkeleton = () => {
   const goBack = useGoBack();
   return (
     <div className="relative">
-      <div className="sticky top-0 z-10 flex h-14 items-center gap-6 border-b border-border bg-black/80 pl-2 backdrop-blur-md">
+      <div className="sticky top-0 z-10 flex h-14 items-center gap-6 border-b border-border bg-header pl-2 backdrop-blur-md">
         <IconButton label="Back" icon={<ArrowLeft size={20} />} onClick={goBack} />
         <Skeleton className="h-4 w-32" />
       </div>
 
       <Skeleton className="h-36 w-full rounded-none sm:h-48" />
       <div className="relative px-4">
-        <Skeleton className="absolute -top-10 left-4 h-20 w-20 rounded-full border-4 border-black sm:-top-16 sm:h-[134px] sm:w-[134px]" />
+        <Skeleton className="absolute -top-10 left-4 h-20 w-20 rounded-full border-4 border-bg sm:-top-16 sm:h-[134px] sm:w-[134px]" />
         <div className="flex justify-end py-3">
           <Skeleton className="h-9 w-28 rounded-full" />
         </div>

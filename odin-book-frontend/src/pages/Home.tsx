@@ -60,19 +60,19 @@ export default function Home() {
       >
         <Tabs.List
           aria-label="Timelines"
-          className="sticky top-0 z-10 grid h-[53px] grid-cols-2 border-b border-border bg-black/80 backdrop-blur-md"
+          className="sticky top-0 z-10 grid h-[53px] grid-cols-2 border-b border-border bg-header backdrop-blur-md"
         >
           {FEEDS.map(({ value, label }) => (
             <Tabs.Trigger
               key={value}
               value={value}
               {...tabTriggerProps(tabsId, value)}
-              className="group relative flex items-center justify-center text-[15px] font-medium text-muted transition-colors hover:bg-white/4 data-[state=active]:font-bold data-[state=active]:text-fg"
+              className="group relative flex items-center justify-center text-[15px] font-medium text-muted transition-colors hover:bg-tint/4 data-[state=active]:font-bold data-[state=active]:text-fg"
             >
               {label}
               <span
                 aria-hidden="true"
-                className="absolute bottom-0 left-1/2 hidden h-1 w-14 -translate-x-1/2 rounded-full bg-accent group-data-[state=active]:block"
+                className="absolute bottom-0 left-1/2 hidden h-1 w-14 -translate-x-1/2 rounded-full bg-accent-ink group-data-[state=active]:block"
               />
             </Tabs.Trigger>
           ))}
@@ -82,7 +82,7 @@ export default function Home() {
           key={feedType}
           base={tabsId}
           value={feedType}
-          className="outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+          className="outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-ink"
         >
           <Feed feedType={feedType} />
         </TabPanel>

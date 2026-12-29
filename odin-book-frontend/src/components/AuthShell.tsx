@@ -9,7 +9,7 @@ interface AuthShellProps {
 }
 
 const AuthShell = ({ title, subtitle, children, footer }: AuthShellProps) => (
-  <div className="flex min-h-dvh flex-col bg-black text-fg lg:flex-row">
+  <div className="flex min-h-dvh flex-col bg-bg text-fg lg:flex-row">
     <section
       aria-label="About Odin Book"
       className="relative hidden flex-1 overflow-hidden border-r border-border lg:flex lg:flex-col lg:justify-between lg:p-14"

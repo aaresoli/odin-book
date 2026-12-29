@@ -363,7 +363,7 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
           )}
           {replyTo && (
             <p className="mb-1 text-[15px] text-muted">
-              Replying to <span className="text-accent">@{replyTo.author.handler}</span>
+              Replying to <span className="text-accent-ink">@{replyTo.author.handler}</span>
             </p>
           )}
 
@@ -588,7 +588,7 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
               role="dialog"
               aria-label={popover === "gif" ? "Choose a GIF" : "Choose an emoji"}
               className={cn(
-                "rounded-2xl border border-border bg-black",
+                "rounded-2xl border border-border bg-bg",
                 variant === "modal"
                   ? "relative mt-2 w-fit max-w-full"
                   : "absolute left-0 top-full z-30 mt-1 shadow-elevated",

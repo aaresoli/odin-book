@@ -98,7 +98,7 @@ const ReportUserDialog = ({ open, onOpenChange, user, returnFocusRef }: ReportUs
           </div>
         </fieldset>
         {error && (
-          <p id={`${baseId}-error`} role="alert" className="mt-2 text-sm text-red-400">
+          <p id={`${baseId}-error`} role="alert" className="mt-2 text-sm text-danger-ink">
             {error}
           </p>
         )}

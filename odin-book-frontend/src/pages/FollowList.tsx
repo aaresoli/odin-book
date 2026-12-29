@@ -107,7 +107,7 @@ export default function FollowList() {
 
   return (
     <div>
-      <div className="sticky top-0 z-10 border-b border-border bg-black/80 backdrop-blur-md">
+      <div className="sticky top-0 z-10 border-b border-border bg-header backdrop-blur-md">
         <div className="flex h-[53px] items-center gap-6 px-2">
           <IconButton label="Back" icon={<ArrowLeft size={20} />} onClick={goBack} />
           <div className="min-w-0">
@@ -129,7 +129,7 @@ export default function FollowList() {
             >
               {tab.label}
               {mode === tab.id && (
-                <span aria-hidden="true" className="absolute bottom-0 h-1 w-14 rounded-full bg-accent" />
+                <span aria-hidden="true" className="absolute bottom-0 h-1 w-14 rounded-full bg-accent-ink" />
               )}
             </Link>
           ))}

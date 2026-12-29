@@ -263,7 +263,7 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
 
   return (
     <div className="flex h-[calc(100dvh-3.5rem-var(--safe-bottom))] flex-col sm:h-dvh">
-      <div className="flex h-[53px] shrink-0 items-center gap-3 border-b border-border bg-black/80 px-2 backdrop-blur-md">
+      <div className="flex h-[53px] shrink-0 items-center gap-3 border-b border-border bg-header px-2 backdrop-blur-md">
         <IconButton
           label="Back to messages"
           icon={<ArrowLeft size={20} />}
@@ -386,7 +386,7 @@ const MessageThread = ({ partner, relationship }: MessageThreadProps) => {
 
       {forbidden ? null : (
         <form onSubmit={onSubmit} className="flex shrink-0 items-end gap-2 border-t border-border px-3 py-2">
-          <div className="flex min-w-0 flex-1 flex-col rounded-2xl bg-surface-raised px-4 py-2.5 focus-within:ring-2 focus-within:ring-accent">
+          <div className="flex min-w-0 flex-1 flex-col rounded-2xl bg-surface-raised px-4 py-2.5 focus-within:ring-2 focus-within:ring-accent-ink">
             <textarea
               ref={textareaRef}
               aria-label="Message text"

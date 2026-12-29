@@ -12,7 +12,7 @@ import { copyPostLink } from "./shareLink";
 type Tone = "accent" | "like" | "repost";
 
 const toneClasses: Record<Tone, { hover: string; active: string; halo: string }> = {
-  accent: { hover: "hover:text-accent", active: "text-accent", halo: "group-hover:bg-accent-soft" },
+  accent: { hover: "hover:text-accent-ink", active: "text-accent-ink", halo: "group-hover:bg-accent-soft" },
   like: { hover: "hover:text-like", active: "text-like", halo: "group-hover:bg-like-soft" },
   repost: { hover: "hover:text-repost", active: "text-repost", halo: "group-hover:bg-repost-soft" },
 };

@@ -33,7 +33,7 @@ export const Switch = ({ checked, onCheckedChange, label, description, className
         onClick={() => onCheckedChange(!checked)}
         className={cn(
           "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors",
-          checked ? "border-accent bg-accent" : "border-border-strong bg-white/10",
+          checked ? "border-accent-ink bg-accent" : "border-border-strong bg-tint/10",
         )}
       >
         <span

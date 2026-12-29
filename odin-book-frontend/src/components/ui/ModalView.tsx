@@ -76,7 +76,7 @@ const ModalView = ({
           onEscapeKeyDown={onEscapeKeyDown}
           onInteractOutside={onInteractOutside}
           className={cn(
-            "fixed z-overlay flex w-full flex-col overflow-y-auto overscroll-contain border border-border bg-black p-4 text-fg shadow-elevated outline-hidden",
+            "fixed z-overlay flex w-full flex-col overflow-y-auto overscroll-contain border border-border bg-bg p-4 text-fg shadow-elevated outline-hidden",
             mobileClasses[mobile],
             "sm:inset-auto sm:left-1/2 sm:top-1/2 sm:h-auto sm:max-h-[88vh] sm:w-[92vw] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:p-5",
             "sm:data-[state=open]:animate-dialog-in sm:data-[state=closed]:animate-dialog-out",
@@ -99,7 +99,7 @@ const ModalView = ({
                   type="button"
                   aria-label="Close"
                   data-modal-close=""
-                  className="-mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-fg transition-colors hover:bg-white/10"
+                  className="-mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-fg transition-colors hover:bg-tint/10"
                 >
                   <X size={20} aria-hidden="true" />
                 </button>

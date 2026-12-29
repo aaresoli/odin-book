@@ -28,13 +28,13 @@ function RouteErrorPage({ error }: { error: unknown }) {
   return (
     <main
       role="alert"
-      className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-black p-6 text-center text-fg"
+      className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-bg p-6 text-center text-fg"
     >
       <LogoMark size={48} />
       <h1 className="mt-4 text-2xl font-extrabold tracking-tight">{message}</h1>
       <p className="max-w-sm text-[15px] text-muted">Reload the page, or go back to your timeline.</p>
       {detail && (
-        <pre className="max-h-48 max-w-lg overflow-auto rounded-lg border border-border bg-surface p-3 text-left text-xs text-red-300">
+        <pre className="max-h-48 max-w-lg overflow-auto rounded-lg border border-border bg-surface p-3 text-left text-xs text-danger-ink-soft">
           {detail}
         </pre>
       )}
