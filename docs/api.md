@@ -31,7 +31,7 @@ The REST + SSE API served by `odin-book-backend`. Request schemas live in `share
 | 403    | `demo_read_only`         | action not allowed for the demo account                                                          |
 | 403    | `likes_private`          | someone else's Likes tab                                                                         |
 | 404    | `not_found`              | unknown route, missing or soft-deleted resource, malformed UUID                                  |
-| 409    | `conflict`               | email or handle already taken                                                                    |
+| 409    | `conflict`               | email or handle already taken; the account was updated elsewhere during a password change        |
 | 413    | `payload_too_large`      | body over the JSON limit                                                                         |
 | 415    | `unsupported_media_type` | multipart sent to a JSON endpoint                                                                |
 | 429    | `rate_limited`           | rate limit hit; `Retry-After` header is set                                                      |
