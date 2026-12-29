@@ -153,6 +153,8 @@ describe("GET /api/messages/:userId", () => {
     expect(new Set(all).size).toBe(25);
     const oldest = await prisma.message.findFirstOrThrow({ where: { content: "m0" } });
     expect(all[0]).toBe(oldest.id);
+    const thread = await prisma.message.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
+    expect(all).toEqual(thread.map((m) => m.id));
 
     expect(await prisma.message.count({ where: { isRead: true } })).toBe(0);
     expect(events).toEqual([]);
