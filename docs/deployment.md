@@ -29,6 +29,13 @@ Odin Book ships as two pieces:
 | `DB_SEARCH_POOL_SIZE`                                                  | no          | connections reserved for search (default `3`, each with a 2 s statement timeout)                           |
 | `DB_PREPARE`                                                           | no          | `0` turns off named prepared statements on the read pools (needed behind a transaction-mode pooler)        |
 
+Two more options can be set in `DATABASE_URL`, for example `?schema=social&pool_timeout=20`:
+
+- `pool_timeout`: seconds a write waits for one of Prisma's connections before it fails (default `10`; `0` waits forever).
+- `schema`: the PostgreSQL schema (default `public`), used by all pools.
+
+Other Prisma-only options, such as `socket_timeout`, `statement_cache_size` and `pgbouncer`, have no effect.
+
 Each API instance opens up to `DB_WRITE_POOL_SIZE` + `DB_READ_POOL_SIZE` + `DB_SEARCH_POOL_SIZE` Postgres connections: 10 + 20 + 3 = **33** by default. Keep the total across instances, plus the release command's migration, under the server's `max_connections` (PostgreSQL's default of 100 leaves headroom for two default-size instances), or put PgBouncer in front.
 
 ### SPA (build time — baked into the bundle)

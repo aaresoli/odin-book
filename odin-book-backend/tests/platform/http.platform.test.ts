@@ -49,7 +49,7 @@ describe("error envelope", () => {
 
   it("maps library errors to client-safe AppErrors", () => {
     const known = (code: string) =>
-      new Prisma.PrismaClientKnownRequestError("internal details /home/x.ts", { code, clientVersion: "5" });
+      new Prisma.PrismaClientKnownRequestError("internal details /home/x.ts", { code, clientVersion: "7" });
     expect(toAppError(known("P2002")).status).toBe(409);
     expect(toAppError(known("P2025")).status).toBe(404);
     expect(toAppError(known("P2003")).status).toBe(404);
@@ -58,7 +58,7 @@ describe("error envelope", () => {
     expect(toAppError(known("P2002")).message).not.toContain("/home");
 
     const validation = toAppError(
-      new Prisma.PrismaClientValidationError("Invalid `prisma.x()` /home/y.ts", { clientVersion: "5" }),
+      new Prisma.PrismaClientValidationError("Invalid `prisma.x()` /home/y.ts", { clientVersion: "7" }),
     );
     expect(validation.status).toBe(400);
     expect(validation.message).not.toContain("prisma");

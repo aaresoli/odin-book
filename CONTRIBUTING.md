@@ -22,6 +22,8 @@ cd ../odin-book-frontend
 cp .env.example .env
 ```
 
+The Prisma CLI reads its settings from `odin-book-backend/prisma.config.ts`, which loads `.env`. Run it from `odin-book-backend`; variables already set in the shell win over `.env`.
+
 After seeding, sign in as the read-only demo account `demo@example.com` / `123456789`, or as any seeded persona with full access: `<handle>@example.com` / `password123` (e.g. `maya_codes@example.com`). The seed is deterministic and takes about a second, so re-run it whenever you want a clean slate.
 
 ### Dev and test databases are separate
@@ -141,17 +143,17 @@ The same `E2E_*` variables apply (e.g. `E2E_WEB_SERVER=off` against servers you 
 
 `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests (superseded PR runs are cancelled):
 
-| Job                 | What it checks                                                                                                                                                                                                                                |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `backend`           | `npm ci`, prisma generate, lint, typecheck, tests (Postgres service), `tsc` build, **migration drift** (`prisma migrate diff --from-migrations … --to-schema-datamodel … --exit-code` with a shadow DB), `npm audit --omit=dev` (report only) |
-| `frontend`          | lint, typecheck, tests, production build, CSP sync check (`npm run check:csp`), `npm audit --omit=dev` (report only)                                                                                                                          |
-| `docker`            | builds both images; runs the API release command, boots the API (health, non-root, demo login) and nginx (CSP header, caching, SPA fallback, 404 for missing assets, non-root)                                                                |
-| `e2e`               | after backend + frontend: built API (via Playwright `webServer`, `RATE_LIMITS=off`) + the nginx image, Chromium; uploads the HTML report and traces on failure                                                                                |
-| `dependency-review` | PRs only: fails on newly added high-severity vulnerable dependencies                                                                                                                                                                          |
+| Job                 | What it checks                                                                                                                                                                                                                      |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `backend`           | `npm ci`, prisma generate, lint, typecheck, tests (Postgres service), `tsc` build, **migration drift** (`prisma migrate diff --from-migrations … --to-schema … --exit-code` with a shadow DB), `npm audit --omit=dev` (report only) |
+| `frontend`          | lint, typecheck, tests, production build, CSP sync check (`npm run check:csp`), `npm audit --omit=dev` (report only)                                                                                                                |
+| `docker`            | builds both images; runs the API release command, boots the API (health, non-root, demo login) and nginx (CSP header, caching, SPA fallback, 404 for missing assets, non-root)                                                      |
+| `e2e`               | after backend + frontend: built API (via Playwright `webServer`, `RATE_LIMITS=off`) + the nginx image, Chromium; uploads the HTML report and traces on failure                                                                      |
+| `dependency-review` | PRs only: fails on newly added high-severity vulnerable dependencies                                                                                                                                                                |
 
 Actions are pinned to commit SHAs; Dependabot (`.github/dependabot.yml`) proposes grouped updates for the npm packages, GitHub Actions and Docker base images.
 
-If you change the schema, add a migration (`npx prisma migrate dev --create-only`) so the drift check stays empty. If you change the SPA's security headers, update both `odin-book-frontend/nginx/security-headers.conf.template` and `odin-book-frontend/vercel.json` (see [docs/deployment.md](docs/deployment.md)).
+If you change the schema, add a migration (`npx prisma migrate dev --create-only`) so the drift check stays empty, then run `npx prisma generate` (Prisma 7 no longer does it for you). If you change the SPA's security headers, update both `odin-book-frontend/nginx/security-headers.conf.template` and `odin-book-frontend/vercel.json` (see [docs/deployment.md](docs/deployment.md)).
 
 ## Pull requests
 
