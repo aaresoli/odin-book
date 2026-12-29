@@ -70,6 +70,7 @@ const routePage = ({ pathname }: Location, signedIn: boolean): string | null => 
     };
     return pages[first] ?? null;
   }
+  if (segments.length === 3 && !RESERVED.has(first) && second === "status") return "PostView";
   if (segments.length !== 2) return null;
   if (first === "messages") return "Messages";
   if (first === "tag") return "HashtagFeed";

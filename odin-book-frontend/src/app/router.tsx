@@ -34,10 +34,10 @@ const NavigationPrefetch = () => {
  * Routing (declarative React Router: half the code of its data router, and no router
  * bootstrapping on the critical path).
  *
- * The signed-in shell (auth guard, layout) and the most visited pages (home timeline, profiles;
- * post pages are small and merged in) are part of the entry bundle: Vite preloads it in
- * parallel with the entry script, so these pages need no second round of downloads. Other pages
- * are lazy (`routePrefetch.ts`); their code and data are requested on intent and on navigation.
+ * The signed-in shell (auth guard, layout) and the most visited pages (home timeline, profiles)
+ * are part of the entry bundle: Vite preloads it in parallel with the entry script, so these
+ * pages need no second round of downloads. Other pages are lazy (`routePrefetch.ts`): `boot.ts`
+ * preloads the code of the page being opened, and later ones load on intent and on navigation.
  */
 const AppRoutes = () => (
   <Routes>
