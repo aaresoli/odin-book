@@ -153,12 +153,10 @@ These major versions are deliberately not adopted yet. Each needs its own migrat
 | Package          | Stays on | Deferred |
 | ---------------- | -------- | -------- |
 | Prisma           | 5.x      | 6 / 7    |
-| React            | 18       | 19       |
-| Tailwind CSS     | 3.4      | 4        |
 | ESLint (web app) | 9        | 10       |
 | TypeScript       | 5.x      | 7        |
-| msw              | 2.x      | 3        |
-| pino             | 9.x      | 10       |
+
+React 19, Tailwind 4, msw 3 and pino 10 were on this list until December 29, 2026, when they were adopted together. `@emoji-mart/react` has no React 19 release, so `package.json` overrides its React version. Tailwind 4 needs Safari 16.4, Chrome 111 or Firefox 128 and later.
 
 The API already uses ESLint 10. The web app waits because `eslint-plugin-react` and `eslint-plugin-jsx-a11y` do not support ESLint 10 yet.
 
