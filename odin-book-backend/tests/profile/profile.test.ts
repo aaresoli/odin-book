@@ -80,6 +80,20 @@ describe("PATCH /api/user/me", () => {
     expect(destroy.mock.calls[1][0]).toBe(second);
   });
 
+  it("answers without waiting for Cloudinary", async () => {
+    destroy.mockReturnValue(new Promise(() => undefined));
+    const user = await createTestUser();
+    const avatarPublicId = ownPublicId(user.id, "avatar");
+    await prisma.user.update({ where: { id: user.id }, data: { avatarPublicId } });
+    await api()
+      .patch("/api/user/me")
+      .set(authHeader(user.token))
+      .send({ avatarPublicId: null })
+      .timeout(5_000)
+      .expect(200);
+    expect(destroy).toHaveBeenCalledTimes(1);
+  });
+
   it("never destroys an asset it does not own", async () => {
     const user = await createTestUser();
     await prisma.user.update({
