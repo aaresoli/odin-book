@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import type { FeedItem, Post, ProfileUser } from "@shared/types";
 import useTitle from "../hooks/useTitle";
+import useGoBack from "../hooks/useGoBack";
 import { useUserPosts } from "../features/posts/hooks/usePosts";
 import PostCard from "../features/posts/components/PostCard";
 import InfiniteList from "../components/InfiniteList";
@@ -95,14 +96,10 @@ export const OwnProfileRedirect = () => {
 };
 
 const TopBar = ({ title, subtitle }: { title: string; subtitle?: string }) => {
-  const navigate = useNavigate();
+  const goBack = useGoBack();
   return (
     <div className="sticky top-0 z-10 flex h-[53px] items-center gap-6 border-b border-border bg-black/80 px-2 backdrop-blur-md">
-      <IconButton
-        label="Back"
-        icon={<ArrowLeft size={20} />}
-        onClick={() => void (window.history.length > 1 ? navigate(-1) : navigate("/home"))}
-      />
+      <IconButton label="Back" icon={<ArrowLeft size={20} />} onClick={goBack} />
       <div className="min-w-0">
         <h1 className="truncate text-[19px] font-bold leading-6 text-fg">{title}</h1>
         {subtitle && <p className="truncate text-[13px] leading-4 text-muted">{subtitle}</p>}

@@ -17,6 +17,16 @@ const readStored = (): Map<string, number> => {
   }
 };
 
+/** The id a `#hash` points to; a malformed escape (`#%`) is taken literally. */
+const hashTargetId = (hash: string): string => {
+  const id = hash.slice(1);
+  try {
+    return decodeURIComponent(id);
+  } catch {
+    return id;
+  }
+};
+
 /**
  * Scroll restoration (FE-21): back/forward returns to where that history entry was left, new
  * pages start at the top (or at their `#hash` target), and positions survive a reload
@@ -92,7 +102,7 @@ export function ScrollRestoration() {
       return;
     }
     if (location.hash) {
-      const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      const target = document.getElementById(hashTargetId(location.hash));
       if (target) {
         target.scrollIntoView();
         return;

@@ -1,5 +1,6 @@
 import { ArrowLeft } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import useGoBack from "../hooks/useGoBack";
+import { IconButton } from "./ui/IconButton";
 import { Skeleton } from "./ui/Skeleton";
 
 /** Mirrors the real post card: 40px avatar, two header bars, body lines, action row. */
@@ -25,18 +26,11 @@ const PostSkeleton = () => (
 );
 
 const ProfileHeaderSkeleton = () => {
-  const navigate = useNavigate();
+  const goBack = useGoBack();
   return (
     <div className="relative">
       <div className="sticky top-0 z-10 flex h-14 items-center gap-6 border-b border-border bg-black/80 pl-2 backdrop-blur-md">
-        <button
-          type="button"
-          aria-label="Go back"
-          className="grid h-9 w-9 place-items-center rounded-full text-fg hover:bg-white/10"
-          onClick={() => void navigate(-1)}
-        >
-          <ArrowLeft size={20} aria-hidden="true" />
-        </button>
+        <IconButton label="Back" icon={<ArrowLeft size={20} />} onClick={goBack} />
         <Skeleton className="h-4 w-32" />
       </div>
 

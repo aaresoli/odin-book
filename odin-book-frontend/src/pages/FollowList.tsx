@@ -1,7 +1,8 @@
 import { useMemo } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { ArrowLeft, Users } from "lucide-react";
 import useTitle from "../hooks/useTitle";
+import useGoBack from "../hooks/useGoBack";
 import UserList from "../components/UserList";
 import InfiniteScrollLoader from "../components/InfiniteScrollLoader";
 import { IconButton } from "../components/ui/IconButton";
@@ -31,7 +32,7 @@ const ListSkeleton = () => (
 /** `/:handle/followers` and `/:handle/following`, as two link tabs (each is its own URL). */
 export default function FollowList() {
   const { handler = "" } = useParams<{ handler: string }>();
-  const navigate = useNavigate();
+  const goBack = useGoBack(`/${handler}`);
   const { pathname } = useLocation();
   const { user: me } = useAuth();
   const mode: "followers" | "following" = pathname.endsWith("/following") ? "following" : "followers";
@@ -111,11 +112,7 @@ export default function FollowList() {
     <div>
       <div className="sticky top-0 z-10 border-b border-border bg-black/80 backdrop-blur-md">
         <div className="flex h-[53px] items-center gap-6 px-2">
-          <IconButton
-            label="Back"
-            icon={<ArrowLeft size={20} />}
-            onClick={() => void (window.history.length > 1 ? navigate(-1) : navigate(`/${handler}`))}
-          />
+          <IconButton label="Back" icon={<ArrowLeft size={20} />} onClick={goBack} />
           <div className="min-w-0">
             <h1 className="truncate text-[19px] font-bold leading-6 text-fg">{name}</h1>
             <p className="truncate text-[13px] leading-4 text-muted">@{handler}</p>

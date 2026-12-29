@@ -79,12 +79,16 @@ const ThreadPage = ({ handle }: { handle: string }) => {
   return <MessageThread key={partner.id} partner={partner} relationship={profile?.relationship} />;
 };
 
+const Inbox = () => {
+  useTitle("Messages");
+  return <ConversationList />;
+};
+
 /**
  * Messages: `/messages` is the inbox, `/messages/:handle` one conversation (UX-14). The same
  * list → detail flow works on phones and inside the 600px desktop column.
  */
 export default function Messages() {
   const { handle } = useParams<{ handle?: string }>();
-  useTitle("Messages");
-  return handle ? <ThreadPage handle={handle} /> : <ConversationList />;
+  return handle ? <ThreadPage handle={handle} /> : <Inbox />;
 }

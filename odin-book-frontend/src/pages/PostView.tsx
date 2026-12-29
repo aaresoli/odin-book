@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, BarChart3, Bookmark, Heart, Repeat2 } from "lucide-react";
 import type { Post } from "@shared/types";
 import useTitle from "../hooks/useTitle";
+import useGoBack from "../hooks/useGoBack";
 import useAuth from "../features/auth/context/useAuth";
 import { usePostById, usePostReplies } from "../features/posts/hooks/usePosts";
 import CreatePost from "../features/posts/components/CreatePost";
@@ -56,11 +57,7 @@ export default function PostView() {
     }
   }, [handler, navigate, post]);
 
-  const goBack = () => {
-    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-    if (idx > 0) void navigate(-1);
-    else void navigate("/home");
-  };
+  const goBack = useGoBack();
 
   let body: ReactNode;
   if (postQuery.isPending) {
