@@ -42,23 +42,25 @@ The REST + SSE API served by `odin-book-backend`. Request schemas live in `share
 
 **Rate limits** (off when `RATE_LIMITS=off` outside production; Redis-backed when `REDIS_URL` is set, in-memory otherwise; a Redis failure lets requests through rather than failing them):
 
-| Limiter                                   | Key             | Limit                                       |
-| ----------------------------------------- | --------------- | ------------------------------------------- |
-| all `/api`                                | IP              | 1000 / 15 min                               |
-| login + register                          | IP              | 30 / 15 min                                 |
-| register                                  | IP              | 10 / hour                                   |
-| login                                     | account (email) | 10 / 15 min                                 |
-| any write (`POST`/`PUT`/`PATCH`/`DELETE`) | user            | 600 / 15 min (deferred, see below)          |
-| create post                               | user            | 30 / 10 min                                 |
-| send DM                                   | user            | 60 / 10 min                                 |
-| typing                                    | user            | 60 / min (plus a silent 1 per 2 s per pair) |
-| follow / mute / block                     | user            | 100 / hour                                  |
-| reports                                   | user            | 20 / hour                                   |
-| search (posts, users)                     | user            | 60 / min                                    |
-| upload signatures                         | user            | 100 / hour                                  |
-| realtime tickets                          | user            | 30 / min                                    |
+| Limiter                                   | Key                              | Limit                                                                            |
+| ----------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------- |
+| all `/api`                                | IP                               | 1000 / 15 min                                                                    |
+| login + register + password change        | IP                               | 30 / 15 min                                                                      |
+| register                                  | IP                               | 10 / hour                                                                        |
+| login, failed attempts only               | account (email) and network (IP) | 10 / 15 min                                                                      |
+| login, failed attempts only               | account (email)                  | 100 / hour                                                                       |
+| any write (`POST`/`PUT`/`PATCH`/`DELETE`) | user                             | 600 / 15 min (deferred, see below); not `/auth/logout-all` or `/realtime/ticket` |
+| create post                               | user                             | 30 / 10 min                                                                      |
+| send DM                                   | user                             | 60 / 10 min                                                                      |
+| typing                                    | user                             | 60 / min (plus a silent 1 per 2 s per pair)                                      |
+| follow / mute / block                     | user                             | 100 / hour                                                                       |
+| reports                                   | user                             | 20 / hour                                                                        |
+| search (posts, users)                     | user                             | 60 / min (deferred)                                                              |
+| all `/api/uploads`                        | IP                               | 120 / 15 min                                                                     |
+| upload signatures                         | user                             | 100 / hour                                                                       |
+| realtime tickets                          | user                             | 30 / min                                                                         |
 
-The two coarse limiters (all `/api`, any write) are _deferred_: they decide from the last count they saw and update Redis in the background, so they never add a round trip; a burst can overshoot them by a few requests. The others wait for the store.
+Three limiters (all `/api`, any write, search) are _deferred_: they decide from the last count they saw and update Redis in the background, so they never add a round trip; a burst can overshoot them by a few requests. The others wait for the store.
 
 **Read tunnel.** `POST /api/read` with `{ "path": "/api/…" }` answers exactly like `GET <path>`, with the same auth, validation, status, body, `ETag` and `304` for a matching `If-None-Match`. The path must start with `/api/` (query string allowed, ≤ 2048 characters, no whitespace, `#` or `\`) and can't be `/api/read` itself; otherwise the answer is `400`. It exists for cross-origin clients: browsers cache CORS preflights per URL, so every new `GET` URL with an `Authorization` header costs a preflight round trip, while one tunnel URL is preflighted once. The SPA uses it for in-app reads when the API is on another origin, and plain `GET`s for its first-load requests (those keep HTTP-cache revalidation on repeat visits). CORS allows `If-None-Match` and exposes `ETag`.
 
