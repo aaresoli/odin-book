@@ -261,6 +261,15 @@ export class SettingsPage {
     await expect(this.page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   }
 
+  theme(name: "System" | "Light" | "Dark") {
+    return this.page.getByRole("group", { name: "Theme" }).getByRole("radio", { name });
+  }
+
+  /** The radio itself is visually hidden; people click its label. */
+  async chooseTheme(name: "System" | "Light" | "Dark") {
+    await this.page.getByRole("group", { name: "Theme" }).getByText(name, { exact: true }).click();
+  }
+
   async changePassword(current: string, next: string) {
     await this.page.getByLabel("Current password", { exact: true }).fill(current);
     await this.page.getByLabel("New password", { exact: true }).fill(next);

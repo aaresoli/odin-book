@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type ReactElement } from "react";
 import { Loader2, Search } from "lucide-react";
 import { ErrorState } from "../../../components/ui/ErrorState";
+import { useResolvedTheme } from "../../../shared/lib/theme";
 
 /** The parts of a Giphy GIF object the composer uses. */
 export interface GiphyGif {
@@ -172,6 +173,7 @@ type EmojiPickerComponent = (props: {
 export const EmojiPicker = ({ onPick }: { onPick: (emoji: string) => void }) => {
   const [loaded, setLoaded] = useState<{ Picker: EmojiPickerComponent; data: unknown } | null>(null);
   const [failed, setFailed] = useState(false);
+  const theme = useResolvedTheme();
 
   useEffect(() => {
     let cancelled = false;
@@ -201,7 +203,7 @@ export const EmojiPicker = ({ onPick }: { onPick: (emoji: string) => void }) => 
     <Picker
       data={data}
       onEmojiSelect={(emoji) => onPick(emoji.native)}
-      theme="dark"
+      theme={theme}
       set="native"
       emojiButtonColors={["rgba(245, 184, 61, 0.25)"]}
       emojiSize={20}
