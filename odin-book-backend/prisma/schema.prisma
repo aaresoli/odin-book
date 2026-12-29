@@ -212,6 +212,7 @@ model Notification {
   // (unique dedupe, migration 20261201001000_notification_dedupe).
   @@index([userId, createdAt(sort: Desc), id(sort: Desc)])
   @@index([postId])
+  @@index([relatedUserId])
 }
 
 model Message {
