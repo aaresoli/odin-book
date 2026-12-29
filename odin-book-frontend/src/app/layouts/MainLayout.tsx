@@ -7,6 +7,7 @@ import ShortcutsHelp from "../../components/ShortcutsHelp";
 import Spinner from "../../components/Spinner";
 import { LogoMark } from "../../components/ui/Logo";
 import useKeyboardShortcuts from "../../hooks/useKeyboardShortcuts";
+import { BlockDialogProvider } from "../../features/social/context/BlockDialogContext";
 import GlobalComposer from "../../features/posts/components/GlobalComposer";
 import { RIGHT_SIDEBAR_UP, SM_UP, useMediaQuery } from "../../hooks/useMediaQuery";
 
@@ -29,7 +30,7 @@ export default function MainLayout() {
   }
 
   return (
-    <>
+    <BlockDialogProvider>
       <a
         href="#content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-skip focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:font-semibold focus:text-accent-fg"
@@ -58,6 +59,6 @@ export default function MainLayout() {
       {!smUp && <MobileNav onOpenShortcuts={openHelp} />}
       <GlobalComposer />
       <ShortcutsHelp open={helpOpen} onOpenChange={setHelpOpen} />
-    </>
+    </BlockDialogProvider>
   );
 }

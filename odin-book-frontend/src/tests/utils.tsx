@@ -2,6 +2,7 @@ import type { ReactElement, ReactNode } from "react";
 import { render, type RenderOptions } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
+import { BlockDialogProvider } from "../features/social/context/BlockDialogContext";
 
 interface WrapperOptions {
   initialEntries?: string[];
@@ -21,7 +22,9 @@ export const renderWithProviders = (ui: ReactElement, options: RenderOptions & W
 
   const Wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={initialEntries}>{children}</MemoryRouter>
+      <MemoryRouter initialEntries={initialEntries}>
+        <BlockDialogProvider>{children}</BlockDialogProvider>
+      </MemoryRouter>
     </QueryClientProvider>
   );
 

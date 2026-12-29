@@ -3,6 +3,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, delay, http } from "msw";
 import { useQuery } from "@tanstack/react-query";
+import { toast } from "@/shared/lib/toast";
 import type { LikeStateResponse, Post } from "@shared/types";
 import PostCard from "../../features/posts/components/PostCard";
 import { queryKeys } from "../../shared/api/queryKeys";
@@ -179,7 +180,7 @@ describe("PostCard", () => {
     });
   });
 
-  it("offers Report (with a reason) on others' posts and Edit/Delete on own posts", async () => {
+  it("offers Mute, Block and Report (with a reason) on others' posts and Edit/Delete on own posts", async () => {
     const user = userEvent.setup();
     let reported: unknown = null;
     server.use(
@@ -191,7 +192,12 @@ describe("PostCard", () => {
     const other = makePost();
     const { unmount } = renderPosts(<PostCard post={other} />);
     await user.click(screen.getByRole("button", { name: "More options" }));
-    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Report post", "Copy link"]);
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Mute @grace",
+      "Block @grace",
+      "Report post",
+      "Copy link",
+    ]);
     await user.click(screen.getByRole("menuitem", { name: "Report post" }));
     const dialog = await screen.findByRole("dialog", { name: "Report post" });
     const submit = within(dialog).getByRole("button", { name: "Report" });
@@ -210,6 +216,112 @@ describe("PostCard", () => {
       "Delete post",
       "Copy link",
     ]);
+  });
+
+  it("mutes the author from the menu, with Undo in the toast", async () => {
+    const user = userEvent.setup();
+    const calls: string[] = [];
+    server.use(
+      http.put(apiPath("/api/user/:id/mute"), ({ params }) => {
+        calls.push(`PUT ${String(params.id)}`);
+        return HttpResponse.json({ muting: true });
+      }),
+      http.delete(apiPath("/api/user/:id/mute"), ({ params }) => {
+        calls.push(`DELETE ${String(params.id)}`);
+        return HttpResponse.json({ muting: false });
+      }),
+    );
+    const post = makePost();
+    const { unmount } = renderPosts(<PostCard post={post} />);
+    await user.click(screen.getByRole("button", { name: "More options" }));
+    await user.click(screen.getByRole("menuitem", { name: "Mute @grace" }));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith("Muted @grace", expect.objectContaining({ action: expect.anything() })),
+    );
+    // The card leaves the feed; Undo still works.
+    unmount();
+    const options = vi.mocked(toast).mock.calls.find(([title]) => title === "Muted @grace")?.[1];
+    const action = options?.action as { onClick: () => void } | undefined;
+    action?.onClick();
+    await waitFor(() => expect(calls).toEqual([`PUT ${post.authorId}`, `DELETE ${post.authorId}`]));
+  });
+
+  it("asks before blocking the author; the dialog outlives the card and focus moves to the page", async () => {
+    const user = userEvent.setup();
+    const post = makePost();
+    const blocked = vi.fn();
+    let respond = () => {};
+    const pending = new Promise<void>((resolve) => {
+      respond = resolve;
+    });
+    server.use(
+      http.put(apiPath("/api/user/:id/block"), async ({ params }) => {
+        blocked(params.id);
+        await pending;
+        return HttpResponse.json({ blocking: true });
+      }),
+    );
+    const { queryClient } = renderPosts(
+      <main id="content" tabIndex={-1}>
+        <CachedCard id={post.id} />
+      </main>,
+    );
+    act(() => {
+      queryClient.setQueryData(queryKeys.posts.detail(post.id), post);
+    });
+
+    const openDialog = async () => {
+      await user.click(await screen.findByRole("button", { name: "More options" }));
+      await user.click(screen.getByRole("menuitem", { name: "Block @grace" }));
+      return screen.findByRole("alertdialog", { name: "Block @grace?" });
+    };
+    await user.click(within(await openDialog()).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "More options" })).toHaveFocus();
+    expect(blocked).not.toHaveBeenCalled();
+
+    await user.click(within(await openDialog()).getByRole("button", { name: "Block" }));
+    await waitFor(() => expect(blocked).toHaveBeenCalledWith(post.authorId));
+    // The post leaves the caches and its card unmounts while the request is still running.
+    act(() => {
+      queryClient.setQueryData(queryKeys.posts.detail(post.id), null);
+    });
+    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+    expect(screen.getByRole("alertdialog", { name: "Block @grace?" })).toBeInTheDocument();
+    respond();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(screen.getByRole("main")).toHaveFocus();
+    expect(toast).toHaveBeenCalledWith("Blocked @grace");
+  });
+
+  it("keeps the post and returns focus to the menu when blocking fails", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.put(apiPath("/api/user/:id/block"), () =>
+        HttpResponse.json({ code: "internal_error", message: "boom" }, { status: 500 }),
+      ),
+    );
+    renderPosts(<PostCard post={makePost()} />);
+    await user.click(screen.getByRole("button", { name: "More options" }));
+    await user.click(screen.getByRole("menuitem", { name: "Block @grace" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Block" }));
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Couldn't block @grace", expect.anything()));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "More options" })).toHaveFocus();
+  });
+
+  it("highlights text past the limit in the edit dialog", async () => {
+    const user = userEvent.setup();
+    const own = makePost({ author: viewer, authorId: viewer.id, content: "x".repeat(300) });
+    renderPosts(<PostCard post={own} />);
+    await user.click(screen.getByRole("button", { name: "More options" }));
+    await user.click(screen.getByRole("menuitem", { name: "Edit post" }));
+    const field = await screen.findByLabelText("Edit post content");
+    const dialog = screen.getByRole("dialog", { name: "Edit post" });
+    expect(dialog.querySelector("mark")).toBeNull();
+    await user.type(field, "{End}abc");
+    expect(dialog.querySelector("mark")).toHaveTextContent(/^abc$/);
+    expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
   it("asks before deleting and only then calls DELETE /api/post/:id", async () => {

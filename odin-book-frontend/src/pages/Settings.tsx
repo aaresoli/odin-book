@@ -403,7 +403,7 @@ const SafetySection = () => (
       </h3>
       <p className="mt-1 text-sm text-muted">
         You won&apos;t see posts or notifications from muted accounts, and they aren&apos;t told. Mute someone from the
-        ⋯ menu on their profile.
+        ⋯ menu on their profile or on one of their posts.
       </p>
       <SafetyList kind="muted" />
     </div>
@@ -413,7 +413,7 @@ const SafetySection = () => (
       </h3>
       <p className="mt-1 text-sm text-muted">
         Blocked accounts can&apos;t follow you, message you or see your posts. Block someone from the ⋯ menu on their
-        profile.
+        profile or on one of their posts.
       </p>
       <SafetyList kind="blocked" />
     </div>

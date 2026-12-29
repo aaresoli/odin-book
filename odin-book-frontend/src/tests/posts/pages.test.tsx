@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import Home from "../../pages/Home";
@@ -110,6 +110,28 @@ describe("post pages", () => {
     await user.click(parent);
     await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(parentPost.id));
     expect(screen.getByPlaceholderText("Write a reply…")).toHaveValue("");
+  });
+
+  it.each([
+    ["the post itself", 0],
+    ["a reply by the same author", 1],
+  ])("PostView: leaves the page when its author is blocked from %s", async (_name, card) => {
+    const user = userEvent.setup();
+    const post = makePost({ content: "focal content" });
+    const reply = makePost({ content: "a reply", parentId: post.id });
+    server.use(
+      http.get(apiPath("/api/post/:id"), () => HttpResponse.json(post)),
+      http.get(apiPath("/api/post/:id/replies"), () =>
+        HttpResponse.json({ parentPost: post, posts: [reply], nextCursor: null }),
+      ),
+      http.put(apiPath("/api/user/:id/block"), () => HttpResponse.json({ blocking: true })),
+    );
+    renderPosts(<PostView />, { path: `/grace/status/${post.id}`, route: "/:handler/status/:postId" });
+    await screen.findByText("a reply");
+    await user.click(screen.getAllByRole("button", { name: "More options" })[card]);
+    await user.click(screen.getByRole("menuitem", { name: "Block @grace" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Block" }));
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/home"));
   });
 
   it("Bookmarks: empty state; Hashtag: lowercase canonical URL and error state", async () => {

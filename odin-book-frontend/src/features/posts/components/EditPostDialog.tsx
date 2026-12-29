@@ -5,7 +5,9 @@ import { Modal } from "../../../components/ui/Modal";
 import { Button } from "../../../components/ui/Button";
 import { getErrorMessage } from "../../../shared/api/ApiError";
 import { useEditPost } from "../hooks/usePostMutations";
+import { postLength } from "../lib/postLength";
 import CharacterCounter from "./CharacterCounter";
+import PostTextarea from "./PostTextarea";
 
 interface EditPostDialogProps {
   post: Post;
@@ -24,7 +26,8 @@ const EditPostDialog = ({ post, open, onOpenChange, returnFocusRef }: EditPostDi
 
   const trimmed = draft.trim();
   const unchanged = trimmed === (post.content ?? "").trim();
-  const over = draft.length > MAX_POST_LENGTH;
+  const length = postLength(draft);
+  const over = length > MAX_POST_LENGTH;
   const canSave = Boolean(trimmed) && !unchanged && !over && !edit.isPending;
 
   return (
@@ -47,7 +50,7 @@ const EditPostDialog = ({ post, open, onOpenChange, returnFocusRef }: EditPostDi
           edit.mutate({ post, content: trimmed }, { onSuccess: () => onOpenChange(false) });
         }}
       >
-        <textarea
+        <PostTextarea
           ref={textareaRef}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
@@ -63,7 +66,7 @@ const EditPostDialog = ({ post, open, onOpenChange, returnFocusRef }: EditPostDi
           </p>
         )}
         <div className="flex items-center justify-between gap-3">
-          <CharacterCounter id={counterId} length={draft.length} />
+          <CharacterCounter id={counterId} length={length} />
           <div className="flex gap-2">
             <Button variant="secondary" size="sm" onClick={() => onOpenChange(false)} disabled={edit.isPending}>
               Cancel

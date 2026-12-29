@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useRef, type ReactNode, type RefObject } from "react";
 import { Button } from "./Button";
 import { Modal } from "./Modal";
 
@@ -15,6 +15,8 @@ export interface ConfirmDialogProps {
   tone?: "danger" | "primary";
   loading?: boolean;
   onConfirm: () => void;
+  /** Element to focus on close. Defaults to whatever had focus when the dialog opened. */
+  returnFocusRef?: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -32,6 +34,7 @@ export const ConfirmDialog = ({
   tone = "danger",
   loading = false,
   onConfirm,
+  returnFocusRef,
 }: ConfirmDialogProps) => {
   const cancelRef = useRef<HTMLButtonElement>(null);
   return (
@@ -45,6 +48,7 @@ export const ConfirmDialog = ({
       mobile="center"
       maxWidth="sm:max-w-sm"
       initialFocusRef={cancelRef}
+      returnFocusRef={returnFocusRef}
     >
       {children && <div className="mt-4">{children}</div>}
       <div className="mt-6 flex flex-col gap-3">
