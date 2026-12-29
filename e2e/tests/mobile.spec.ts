@@ -33,6 +33,24 @@ test.describe("Mobile viewport", () => {
     await expect(page).toHaveURL(/\/messages$/);
   });
 
+  test("a confirmation dialog fits the screen with equal margins", async ({ page }) => {
+    const nav = new AppNav(page);
+    await page.goto("/explore");
+    await nav.newPostButton().click();
+    const dialog = nav.composerDialog();
+    await dialog.getByLabel("Post content").fill("unfinished");
+    await page.keyboard.press("Escape");
+    const confirm = page.getByRole("alertdialog", { name: "Discard post?" });
+    await expect(confirm).toBeVisible();
+    // Polled: the dialog scales up while it opens.
+    await expect
+      .poll(async () => {
+        const box = await confirm.boundingBox();
+        return box && { left: Math.round(box.x), right: Math.round(390 - box.x - box.width) };
+      })
+      .toEqual({ left: 12, right: 12 });
+  });
+
   test("a conversation opens from the inbox and goes back to it", async ({ account, page }) => {
     const partner = await registerAccount("mobiledm");
     await sendMessageViaApi(partner, account, `hi from ${partner.handler}`);
