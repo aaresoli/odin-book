@@ -10,6 +10,8 @@ updates:
         update-types: [minor, patch]
       eslint:
         patterns: [eslint, "@eslint/js"]
+      vitest:
+        patterns: [vitest, "@vitest/*"]
     ignore:
       # Prisma 7 moves the connection URL and the generated client: a migration, not a version bump.
       - dependency-name: prisma
@@ -31,6 +33,8 @@ updates:
         update-types: [minor, patch]
       vite:
         patterns: [vite, "@vitejs/*"]
+      vitest:
+        patterns: [vitest, "@vitest/*"]
     ignore:
       # Vitest up to 5.1.2 cannot read this version's Blobs (vitest-dev/vitest#12288).
       - dependency-name: jsdom

@@ -25,5 +25,12 @@ export default defineConfig({
     setupFiles: ["./src/tests/setup.ts"],
     css: false,
     pool: "threads",
+    // Only with --coverage (CI).
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/tests/**", "src/**/*.test.{ts,tsx}", "src/**/*.d.ts"],
+      reporter: ["text-summary", "json-summary"],
+    },
   },
 });

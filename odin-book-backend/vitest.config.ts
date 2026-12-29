@@ -14,6 +14,8 @@ export default defineConfig({
     hookTimeout: 30_000,
     maxWorkers: workers,
     pool: "forks",
+    // Only with --coverage (CI).
+    coverage: { provider: "v8", include: ["src/**/*.ts"], reporter: ["text-summary", "json-summary"] },
     // Applied before any test module (and therefore src/config/env.ts) is evaluated.
     env: {
       NODE_ENV: "test",

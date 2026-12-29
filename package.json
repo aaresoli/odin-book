@@ -21,6 +21,7 @@
     "build:backend": "npm --prefix odin-book-backend run build",
     "build:frontend": "node .github/scripts/build-frontend.mjs",
     "e2e": "npm --prefix e2e test",
+    "check:bundle": "node .github/scripts/check-bundle-size.mjs",
     "check:csp": "node .github/scripts/check-csp.mjs",
     "test:all": "npm run lint && npm run typecheck && npm test && npm run build"
   },
