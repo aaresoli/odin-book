@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- provider + hooks belong together */
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import type { Post } from "@shared/types";
+import useAuth from "../../auth/context/useAuth";
 
 export interface ComposerState {
   isOpen: boolean;
@@ -31,10 +32,18 @@ const ActionsContext = createContext<ComposerActions | null>(null);
 
 /**
  * Global composer dialog state. Actions live in their own context so post cards (which only need
- * `open`) don't re-render when the dialog opens or closes.
+ * `open`) don't re-render when the dialog opens or closes. The composer closes when the session
+ * ends or another user signs in, so it never reopens with the previous user's quote or reply.
  */
 export const ComposerProvider = ({ children }: { children: ReactNode }) => {
   const [state, setState] = useState<ComposerState>(closedState);
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+  const [owner, setOwner] = useState(userId);
+  if (owner !== userId) {
+    setOwner(userId);
+    setState(closedState);
+  }
 
   const open = useCallback((options?: ComposerOpenOptions) => {
     const replyTo = options?.replyTo ?? null;
