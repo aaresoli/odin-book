@@ -3,7 +3,7 @@ import { useSessionMutation } from "../../../shared/api/useSessionMutation";
 import type { CountResponse, MarkReadResponse, Message } from "@shared/types";
 import { queryKeys } from "../../../shared/api/queryKeys";
 import * as messagesApi from "../api/messagesApi";
-import { appendMessage, clearConversationUnread, markThreadMessagesRead } from "../lib/threadCache";
+import { addSentMessage, clearConversationUnread, markThreadMessagesRead } from "../lib/threadCache";
 
 /** Conversation list (most recent first), cursor pages. */
 export const useConversationsQuery = () =>
@@ -45,16 +45,21 @@ export interface SendVariables {
 
 /**
  * Sends a DM. The caller shows the pending bubble (and its failure/retry state); on success the
- * server message is appended to the thread cache and the conversation list refreshes.
+ * server message is appended to the thread cache and the conversation list refreshes. `onError`
+ * also runs when the caller has unmounted, but not after the session ended.
  */
-export const useSendMessageMutation = (userId: string) => {
+export const useSendMessageMutation = (
+  userId: string,
+  { onError }: { onError?: (error: Error, variables: SendVariables) => void } = {},
+) => {
   const queryClient = useQueryClient();
   return useSessionMutation<Message, Error, SendVariables>({
     mutationFn: ({ content }) => messagesApi.sendMessage(userId, content),
     onSuccess: (message) => {
-      appendMessage(queryClient, userId, message);
       void queryClient.invalidateQueries({ queryKey: queryKeys.messages.conversations });
+      return addSentMessage(queryClient, userId, message);
     },
+    onError: (error, variables) => onError?.(error, variables),
   });
 };
 
