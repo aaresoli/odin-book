@@ -201,6 +201,19 @@ describe.runIf(enabled)("with Redis", () => {
     });
   });
 
+  describe("a stream that reopens while the last one is being released", () => {
+    it("keeps the user online", async () => {
+      expect(await registerPresence("p4")).toBe(true);
+      const released = releasePresence("p4");
+      const reopened = registerPresence("p4");
+      expect(await released).toBe(false);
+      await reopened;
+      expect(await getOnlineUsers(["p4"])).toEqual(["p4"]);
+      expect(await redis().hGet("presence:user:p4", INSTANCE_ID)).toBeTruthy();
+      expect(await releasePresence("p4")).toBe(true);
+    });
+  });
+
   describe("rate limiting", () => {
     it("counts in Redis so limits are shared across instances", async () => {
       const makeApp = () => {

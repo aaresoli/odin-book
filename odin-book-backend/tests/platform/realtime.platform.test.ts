@@ -1,7 +1,14 @@
 import request from "supertest";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import prisma from "../../src/db/prisma.js";
-import { publishRealtimeEvent, resetLocalRealtimeState } from "../../src/lib/realtime.js";
+import {
+  publishRealtimeEvent,
+  registerPresence,
+  releasePresence,
+  resetLocalRealtimeState,
+  subscribeToRealtimeEvents,
+} from "../../src/lib/realtime.js";
+import { broadcastPresence, filterDmPartners } from "../../src/modules/realtime/presence.js";
 import {
   MAX_STREAMS_PER_USER,
   closeAllRealtimeStreams,
@@ -156,6 +163,41 @@ describe("presence", () => {
     expect(
       strangerStream.events.some((e) => e.event === "presence" && (e.data as { userId: string }).userId === alice.id),
     ).toBe(false);
+  });
+
+  it("drops a broadcast that a reconnect or disconnect made out of date", async () => {
+    const alice = await createTestUser();
+    const seen: unknown[] = [];
+    const unsubscribe = subscribeToRealtimeEvents(alice.id, (message) => seen.push(message.payload));
+
+    // Reconnected while the audience was loading: "offline" must not follow the new "online".
+    const offline = broadcastPresence(alice.id, false);
+    await registerPresence(alice.id);
+    await offline;
+    expect(seen).toEqual([]);
+
+    const online = broadcastPresence(alice.id, true);
+    await releasePresence(alice.id);
+    await online;
+    expect(seen).toEqual([]);
+
+    await broadcastPresence(alice.id, false);
+    expect(seen).toEqual([{ userId: alice.id, online: false }]);
+    unsubscribe();
+  });
+
+  it("finds DM partners in either direction, keeping the order of the ids", async () => {
+    const [me, sentTo, receivedFrom, stranger] = await Promise.all([
+      createTestUser(),
+      createTestUser(),
+      createTestUser(),
+      createTestUser(),
+    ]);
+    await converse(me, sentTo);
+    await converse(receivedFrom, me);
+    await converse(stranger, sentTo);
+    const ids = [receivedFrom.id, stranger.id, me.id, sentTo.id];
+    expect(await filterDmPartners(me.id, ids)).toEqual([receivedFrom.id, me.id, sentTo.id]);
   });
 
   it("hides block-related users and validates ids", async () => {
