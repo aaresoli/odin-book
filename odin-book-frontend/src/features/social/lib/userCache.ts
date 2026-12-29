@@ -1,5 +1,6 @@
 import type { InfiniteData, QueryClient, QueryKey } from "@tanstack/react-query";
 import type { ProfileUser, Relationship, UserListItem } from "@shared/types";
+import { cancelRefetches } from "../../../shared/api/cancelRefetches";
 import { queryKeys } from "../../../shared/api/queryKeys";
 
 /**
@@ -77,8 +78,8 @@ const profileTabsFilter = { queryKey: [...queryKeys.posts.all, "user"] as const 
 /** Cancels in-flight user/profile reads so they can't overwrite an optimistic patch. */
 export const cancelUserQueries = async (queryClient: QueryClient): Promise<void> => {
   await Promise.all([
-    queryClient.cancelQueries({ queryKey: queryKeys.users.all }),
-    queryClient.cancelQueries(profileTabsFilter),
+    cancelRefetches(queryClient, queryKeys.users.all),
+    cancelRefetches(queryClient, profileTabsFilter.queryKey),
   ]);
 };
 
