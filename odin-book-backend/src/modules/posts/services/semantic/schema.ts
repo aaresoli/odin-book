@@ -101,11 +101,92 @@ export const toPgVectorLiteral = (vector: ArrayLike<number>, expectedDimensions?
   return `[${parts.join(",")}]`;
 };
 
+export type HnswCapabilities = {
+  efSearch: boolean;
+  iterativeScan: boolean;
+  maxScanTuples: boolean;
+};
+
+export const MAX_HNSW_EF_SEARCH = 1000;
+export const MAX_HNSW_SCAN_TUPLES = 5000;
+
 const SCHEMA_CHECK_TTL_MS = 60_000;
 let cachedSchemaStatus: { available: boolean; expiresAt: number } | undefined;
+let cachedHnswCaps: { caps: HnswCapabilities; expiresAt: number } | undefined;
 
 export const resetSemanticSchemaCache = (): void => {
   cachedSchemaStatus = undefined;
+  cachedHnswCaps = undefined;
+};
+
+/** Parses a pgvector `extversion` string (e.g. "0.8.1", "1.0.0") into numeric `[major, minor]`. */
+export const parseExtensionVersion = (version: string | null | undefined): [number, number] | null => {
+  if (!version) return null;
+  const match = /^(\d+)\.(\d+)/.exec(version.trim());
+  if (!match) return null;
+  return [Number(match[1]), Number(match[2])];
+};
+
+const isVersionAtLeast = (ver: [number, number], major: number, minor: number): boolean =>
+  ver[0] > major || (ver[0] === major && ver[1] >= minor);
+
+/**
+ * Detects which pgvector HNSW session GUCs exist on this server (cached).
+ * Reads `pg_extension.extversion` rather than `pg_settings`, because `hnsw.*` GUCs are only
+ * registered in `pg_settings` after `vector.so` has been loaded in that backend connection.
+ */
+export async function getHnswCapabilities(options: { db?: Db; fresh?: boolean } = {}): Promise<HnswCapabilities> {
+  const now = Date.now();
+  if (!options.fresh && !options.db && cachedHnswCaps && cachedHnswCaps.expiresAt > now) {
+    return cachedHnswCaps.caps;
+  }
+
+  const caps: HnswCapabilities = { efSearch: false, iterativeScan: false, maxScanTuples: false };
+  try {
+    const rows = await sql<{ extversion: string }>(
+      Prisma.sql`SELECT extversion FROM pg_extension WHERE extname = 'vector'`,
+      { db: options.db, pool: options.db ? undefined : "read" },
+    );
+    const parsed = parseExtensionVersion(rows[0]?.extversion);
+    if (parsed) {
+      caps.efSearch = isVersionAtLeast(parsed, 0, 5);
+      caps.iterativeScan = isVersionAtLeast(parsed, 0, 8);
+      caps.maxScanTuples = isVersionAtLeast(parsed, 0, 8);
+    }
+  } catch {
+    // Safe default: emit no SET LOCAL statements.
+  }
+
+  if (!options.db) {
+    cachedHnswCaps = { caps, expiresAt: now + SCHEMA_CHECK_TTL_MS };
+  }
+  return caps;
+}
+
+/**
+ * Builds transaction-scoped `SET LOCAL` statements for pgvector HNSW search so `LIMIT N`
+ * is never silently capped at the default `hnsw.ef_search = 40` and filtered scans
+ * (block/mute/deleted/model) stay bounded.
+ */
+export const buildHnswLocalSettingsSql = (
+  vectorCandidates: number,
+  caps: HnswCapabilities,
+  options: { maxScanTuples?: number } = {},
+): string[] => {
+  const statements: string[] = [];
+  const efSearch = Math.min(Math.max(Math.trunc(vectorCandidates), 40), MAX_HNSW_EF_SEARCH);
+  if (caps.efSearch) {
+    statements.push(`SET LOCAL hnsw.ef_search = ${efSearch}`);
+  }
+  if (caps.iterativeScan) {
+    statements.push(`SET LOCAL hnsw.iterative_scan = 'relaxed_order'`);
+  }
+  if (caps.maxScanTuples) {
+    const requested = options.maxScanTuples ?? Math.max(efSearch * 10, 2000);
+    const maxScanTuples = Math.min(Math.max(Math.trunc(requested), efSearch), MAX_HNSW_SCAN_TUPLES);
+    statements.push(`SET LOCAL hnsw.max_scan_tuples = ${maxScanTuples}`);
+  }
+  return statements;
 };
 
 /** Checks whether `vector` extension and both `odin_semantic` tables exist in the database. */

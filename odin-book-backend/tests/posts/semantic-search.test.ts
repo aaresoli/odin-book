@@ -11,6 +11,7 @@ import {
   processEmbeddingJobsBatch,
 } from "../../src/modules/posts/services/semantic/embeddingQueue.js";
 import {
+  buildHnswLocalSettingsSql,
   ensureSemanticSearchSchema,
   hasSemanticSearchSchema,
   hashPostContent,
@@ -18,7 +19,8 @@ import {
   resetSemanticSchemaCache,
   toPgVectorLiteral,
 } from "../../src/modules/posts/services/semantic/schema.js";
-import { computeRrfScore } from "../../src/modules/posts/services/search.service.js";
+import { withSqlClient } from "../../src/db/sql.js";
+import { computeRrfScore, searchPostsHybridWithVector } from "../../src/modules/posts/services/search.service.js";
 import { api, authHeader, block, createTestUser, mute, post, prisma } from "./support.js";
 
 const DIMS = 384;
@@ -130,6 +132,23 @@ describe("semantic search helpers (unit)", () => {
     expect(() => toPgVectorLiteral([1, 0], 3)).toThrow(/Expected embedding of length 3/);
     expect(() => toPgVectorLiteral([1, Number.NaN, 0], 3)).toThrow(/non-finite/);
     expect(() => toPgVectorLiteral([1, Number.POSITIVE_INFINITY, 0], 3)).toThrow(/non-finite/);
+  });
+
+  it("builds bounded HNSW SET LOCAL statements only for supported GUCs", () => {
+    expect(buildHnswLocalSettingsSql(150, { efSearch: true, iterativeScan: true, maxScanTuples: true })).toEqual([
+      "SET LOCAL hnsw.ef_search = 150",
+      "SET LOCAL hnsw.iterative_scan = 'relaxed_order'",
+      "SET LOCAL hnsw.max_scan_tuples = 2000",
+    ]);
+    expect(buildHnswLocalSettingsSql(5000, { efSearch: true, iterativeScan: true, maxScanTuples: true })).toEqual([
+      "SET LOCAL hnsw.ef_search = 1000",
+      "SET LOCAL hnsw.iterative_scan = 'relaxed_order'",
+      "SET LOCAL hnsw.max_scan_tuples = 5000",
+    ]);
+    expect(buildHnswLocalSettingsSql(150, { efSearch: true, iterativeScan: false, maxScanTuples: false })).toEqual([
+      "SET LOCAL hnsw.ef_search = 150",
+    ]);
+    expect(buildHnswLocalSettingsSql(150, { efSearch: false, iterativeScan: false, maxScanTuples: false })).toEqual([]);
   });
 });
 
@@ -355,5 +374,139 @@ describe("hybrid semantic search (pgvector + RRF)", () => {
       created.id,
     );
     expect(remaining).toHaveLength(0);
+  });
+
+  it("returns full results under forced HNSW scan even when >40 nearest posts are blocked/muted, without leaking GUCs", async () => {
+    if (!pgvectorAvailable) return;
+    setEnv({ SEMANTIC_SEARCH_ENABLED: "true" });
+
+    const [me, alice, blocked, muted] = await Promise.all([
+      createTestUser(),
+      createTestUser(),
+      createTestUser(),
+      createTestUser(),
+    ]);
+    await block(me.id, blocked.id);
+    await mute(me.id, muted.id);
+
+    // Deterministic pseudo-random helper so HNSW graph connects hidden and visible clusters realistically.
+    let seed = 42;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296 - 0.5;
+    };
+    const jittered = (base0: number, spread: number) => {
+      const w: Record<number, number> = { 0: base0 };
+      for (let d = 1; d <= 16; d += 1) w[d] = rand() * spread;
+      return unitVec(w);
+    };
+
+    // 60 nearest posts authored by blocked (40) or muted (20) accounts — enough to completely
+    // starve the default hnsw.ef_search=40 when iterative_scan is off.
+    const hiddenPosts: Array<{ id: string; content: string; authorId: string }> = [];
+    for (let i = 0; i < 60; i += 1) {
+      hiddenPosts.push({
+        id: `hnsw_hidden_${i}`,
+        content: `hidden semantic vector target ${i}`,
+        authorId: i < 40 ? blocked.id : muted.id,
+      });
+    }
+    // 60 slightly further live visible posts (still well above minSimilarity=0.15).
+    const visiblePosts: Array<{ id: string; content: string; authorId: string }> = [];
+    for (let i = 0; i < 60; i += 1) {
+      visiblePosts.push({
+        id: `hnsw_visible_${i}`,
+        content: `visible semantic match ${i}`,
+        authorId: alice.id,
+      });
+    }
+    await prisma.post.createMany({ data: [...hiddenPosts, ...visiblePosts] });
+
+    // Interleave inserts so the HNSW graph connects both groups naturally.
+    for (let i = 0; i < 60; i += 1) {
+      await insertEmbedding(hiddenPosts[i].id, jittered(1.0, 0.05));
+      await insertEmbedding(visiblePosts[i].id, jittered(0.75, 0.25));
+    }
+    await prisma.$executeRawUnsafe(`ANALYZE public."Post", odin_semantic.post_embedding`);
+
+    const queryVec = unitVec({ 0: 1 });
+    const vecLit = toPgVectorLiteral(queryVec, DIMS);
+
+    // Confirm the bug reproduction: with default ef_search=40 and iterative_scan=off under forced
+    // HNSW index scan (enable_seqscan=off, enable_sort=off), all 40 visited rows are blocked/muted
+    // so zero visible rows survive.
+    const beforeFix = await withSqlClient("search", async (client) => {
+      await client.query(
+        "BEGIN; SET LOCAL enable_seqscan = off; SET LOCAL enable_sort = off; SET LOCAL hnsw.ef_search = 40; SET LOCAL hnsw.iterative_scan = 'off'",
+      );
+      const explain = await client.query<{ "QUERY PLAN": string }>(
+        `EXPLAIN (FORMAT TEXT)
+         SELECT e."postId", p."authorId"
+         FROM odin_semantic.post_embedding e
+         JOIN public."Post" p ON p.id = e."postId"
+         WHERE e."model" = 'Xenova/all-MiniLM-L6-v2'
+           AND p."deletedAt" IS NULL
+           AND p."parentId" IS NULL
+           AND NOT EXISTS (
+             SELECT 1 FROM "Block" b
+             WHERE (b."blockerId" = $1 AND b."blockedUserId" = p."authorId")
+                OR (b."blockerId" = p."authorId" AND b."blockedUserId" = $1)
+           )
+           AND NOT EXISTS (SELECT 1 FROM "Mute" m WHERE m."muterId" = $1 AND m."mutedUserId" = p."authorId")
+         ORDER BY e."embedding" <=> $2::vector ASC
+         LIMIT 150`,
+        [me.id, vecLit],
+      );
+      const res = await client.query<{ postId: string }>(
+        `SELECT e."postId", p."authorId"
+         FROM odin_semantic.post_embedding e
+         JOIN public."Post" p ON p.id = e."postId"
+         WHERE e."model" = 'Xenova/all-MiniLM-L6-v2'
+           AND p."deletedAt" IS NULL
+           AND p."parentId" IS NULL
+           AND NOT EXISTS (
+             SELECT 1 FROM "Block" b
+             WHERE (b."blockerId" = $1 AND b."blockedUserId" = p."authorId")
+                OR (b."blockerId" = p."authorId" AND b."blockedUserId" = $1)
+           )
+           AND NOT EXISTS (SELECT 1 FROM "Mute" m WHERE m."muterId" = $1 AND m."mutedUserId" = p."authorId")
+         ORDER BY e."embedding" <=> $2::vector ASC
+         LIMIT 150`,
+        [me.id, vecLit],
+      );
+      await client.query("ROLLBACK");
+      return {
+        usesHnsw: explain.rows.some((r) => r["QUERY PLAN"].includes("post_embedding_hnsw_idx")),
+        count: res.rowCount ?? 0,
+      };
+    });
+    expect(beforeFix.usesHnsw).toBe(true);
+    expect(beforeFix.count).toBeLessThan(10);
+
+    // With our fix (scoped SET LOCAL ef_search >= vectorCandidates + iterative_scan + max_scan_tuples),
+    // the viewer still gets a full page of 50 visible results under forced HNSW index scan.
+    const page = await searchPostsHybridWithVector(me.id, "unrelatedkeywordxyz", 0, 50, {
+      model: "Xenova/all-MiniLM-L6-v2",
+      vector: queryVec,
+      dimensions: DIMS,
+      minSimilarity: 0.15,
+      rrfK: 60,
+      semWeight: 1.0,
+      vectorCandidates: 150,
+      forceHnswIndex: true,
+    });
+    expect(page.posts).toHaveLength(50);
+    expect(page.posts.every((p) => p.authorId === alice.id)).toBe(true);
+
+    // Verify SET LOCAL did NOT leak to subsequent queries on the pooled search connection.
+    const settingsAfter = await withSqlClient("search", async (client) => {
+      const res = await client.query<{ name: string; setting: string }>(
+        `SELECT name, setting FROM pg_settings WHERE name IN ('hnsw.ef_search', 'enable_seqscan', 'enable_sort') ORDER BY name`,
+      );
+      return Object.fromEntries(res.rows.map((r) => [r.name, r.setting]));
+    });
+    expect(settingsAfter.enable_seqscan).toBe("on");
+    expect(settingsAfter.enable_sort).toBe("on");
+    expect(settingsAfter["hnsw.ef_search"]).toBe("40");
   });
 });

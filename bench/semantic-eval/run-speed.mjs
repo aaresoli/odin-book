@@ -328,6 +328,8 @@ try {
   const mb = (bytes) => round(Number(bytes) / (1024 * 1024), 2);
   const output = {
     at: new Date().toISOString(),
+    hardware:
+      "NVIDIA DGX Spark (aarch64, 20 CPUs: Cortex-X925/Cortex-A725); much faster than a 1-CPU shared Fly machine, so Fly latency will be slower.",
     model: MODEL,
     dataset: { users: USER_COUNT, topLevelPosts: POST_COUNT },
     backfill: {

@@ -1,0 +1,505 @@
+{
+  "disclosure": "Curated 160 posts, 80 queries, and relevance labels were written by Gemini Helium (NOT human-reviewed). Unlabeled filler posts among the 10,000 background posts may also be relevant to some queries.",
+  "at": "2027-01-02T08:31:15.890Z",
+  "hardware": "NVIDIA DGX Spark (aarch64, 20 CPUs: Cortex-X925/Cortex-A725); much faster than a 1-CPU shared Fly machine.",
+  "model": "Xenova/all-MiniLM-L6-v2",
+  "dataset": {
+    "curatedPosts": 160,
+    "fillerPosts": 10000,
+    "totalPosts": 10160
+  },
+  "usesHnswIndex": true,
+  "params": {
+    "minSimilarity": 0.15,
+    "semWeight": 1,
+    "rrfK": 60,
+    "vectorCandidates": 150,
+    "topK": 10
+  },
+  "dev": {
+    "byType": {
+      "all": {
+        "n": 40,
+        "lexicalRecall10": {
+          "mean": 0.3,
+          "low": 0.175,
+          "high": 0.45
+        },
+        "hybridRecall10": {
+          "mean": 0.5354,
+          "low": 0.3917,
+          "high": 0.6917
+        },
+        "deltaRecall10": {
+          "mean": 0.2354,
+          "low": 0.1188,
+          "high": 0.3625
+        },
+        "lexicalNdcg10": {
+          "mean": 0.3,
+          "low": 0.175,
+          "high": 0.45
+        },
+        "hybridNdcg10": {
+          "mean": 0.498,
+          "low": 0.3659,
+          "high": 0.6412
+        },
+        "deltaNdcg10": {
+          "mean": 0.198,
+          "low": 0.0743,
+          "high": 0.3335
+        }
+      },
+      "paraphrase": {
+        "n": 14,
+        "lexicalRecall10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "hybridRecall10": {
+          "mean": 0.5298,
+          "low": 0.3095,
+          "high": 0.7381
+        },
+        "deltaRecall10": {
+          "mean": 0.5298,
+          "low": 0.3095,
+          "high": 0.7381
+        },
+        "lexicalNdcg10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "hybridNdcg10": {
+          "mean": 0.5345,
+          "low": 0.3253,
+          "high": 0.7365
+        },
+        "deltaNdcg10": {
+          "mean": 0.5345,
+          "low": 0.3253,
+          "high": 0.7365
+        }
+      },
+      "exact": {
+        "n": 10,
+        "lexicalRecall10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "hybridRecall10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "deltaRecall10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "lexicalNdcg10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "hybridNdcg10": {
+          "mean": 0.8893,
+          "low": 0.7785,
+          "high": 1
+        },
+        "deltaNdcg10": {
+          "mean": -0.1107,
+          "low": -0.2215,
+          "high": 0
+        }
+      },
+      "typo": {
+        "n": 8,
+        "lexicalRecall10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "hybridRecall10": {
+          "mean": 0.25,
+          "low": 0,
+          "high": 0.625
+        },
+        "deltaRecall10": {
+          "mean": 0.25,
+          "low": 0,
+          "high": 0.625
+        },
+        "lexicalNdcg10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "hybridNdcg10": {
+          "mean": 0.25,
+          "low": 0,
+          "high": 0.625
+        },
+        "deltaNdcg10": {
+          "mean": 0.25,
+          "low": 0,
+          "high": 0.625
+        }
+      },
+      "hashtag": {
+        "n": 8,
+        "lexicalRecall10": {
+          "mean": 0.25,
+          "low": 0,
+          "high": 0.5
+        },
+        "hybridRecall10": {
+          "mean": 0.25,
+          "low": 0,
+          "high": 0.5
+        },
+        "deltaRecall10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "lexicalNdcg10": {
+          "mean": 0.25,
+          "low": 0,
+          "high": 0.5
+        },
+        "hybridNdcg10": {
+          "mean": 0.193,
+          "low": 0,
+          "high": 0.4173
+        },
+        "deltaNdcg10": {
+          "mean": -0.057,
+          "low": -0.1347,
+          "high": 0
+        }
+      }
+    },
+    "regressions": [
+      {
+        "id": "q30",
+        "type": "exact",
+        "query": "fillfactor 90",
+        "lexNdcg": 1,
+        "hybNdcg": 0.6309,
+        "deltaNdcg": -0.3691,
+        "lexRecall": 1,
+        "hybRecall": 1,
+        "deltaRecall": 0,
+        "hybTop3": ["fp_008916", "p002", "fp_009108"]
+      },
+      {
+        "id": "q32",
+        "type": "exact",
+        "query": "Radix keyboard trap",
+        "lexNdcg": 1,
+        "hybNdcg": 0.6309,
+        "deltaNdcg": -0.3691,
+        "lexRecall": 1,
+        "hybRecall": 1,
+        "deltaRecall": 0,
+        "hybTop3": ["fp_001422", "p009", "fp_009950"]
+      },
+      {
+        "id": "q35",
+        "type": "exact",
+        "query": "leucotape blister",
+        "lexNdcg": 1,
+        "hybNdcg": 0.6309,
+        "deltaNdcg": -0.3691,
+        "lexRecall": 1,
+        "hybRecall": 1,
+        "deltaRecall": 0,
+        "hybTop3": ["fp_006115", "p050", "fp_000051"]
+      },
+      {
+        "id": "q70",
+        "type": "hashtag",
+        "query": "#accessibility",
+        "lexNdcg": 1,
+        "hybNdcg": 0.7094,
+        "deltaNdcg": -0.2906,
+        "lexRecall": 1,
+        "hybRecall": 1,
+        "deltaRecall": 0,
+        "hybTop3": ["fp_001070", "p149", "p142"]
+      },
+      {
+        "id": "q72",
+        "type": "hashtag",
+        "query": "#sre",
+        "lexNdcg": 1,
+        "hybNdcg": 0.8346,
+        "deltaNdcg": -0.1654,
+        "lexRecall": 1,
+        "hybRecall": 1,
+        "deltaRecall": 0,
+        "hybTop3": ["p130", "fp_006278", "p129"]
+      }
+    ]
+  },
+  "test": {
+    "byType": {
+      "all": {
+        "n": 40,
+        "lexicalRecall10": {
+          "mean": 0.325,
+          "low": 0.2,
+          "high": 0.475
+        },
+        "hybridRecall10": {
+          "mean": 0.5875,
+          "low": 0.4375,
+          "high": 0.7375
+        },
+        "deltaRecall10": {
+          "mean": 0.2625,
+          "low": 0.1375,
+          "high": 0.4
+        },
+        "lexicalNdcg10": {
+          "mean": 0.325,
+          "low": 0.2,
+          "high": 0.475
+        },
+        "hybridNdcg10": {
+          "mean": 0.5623,
+          "low": 0.423,
+          "high": 0.7022
+        },
+        "deltaNdcg10": {
+          "mean": 0.2373,
+          "low": 0.0978,
+          "high": 0.3884
+        }
+      },
+      "paraphrase": {
+        "n": 14,
+        "lexicalRecall10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "hybridRecall10": {
+          "mean": 0.4286,
+          "low": 0.2143,
+          "high": 0.6786
+        },
+        "deltaRecall10": {
+          "mean": 0.4286,
+          "low": 0.2143,
+          "high": 0.6786
+        },
+        "lexicalNdcg10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "hybridNdcg10": {
+          "mean": 0.4712,
+          "low": 0.2143,
+          "high": 0.7321
+        },
+        "deltaNdcg10": {
+          "mean": 0.4712,
+          "low": 0.2143,
+          "high": 0.7321
+        }
+      },
+      "exact": {
+        "n": 10,
+        "lexicalRecall10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "hybridRecall10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "deltaRecall10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "lexicalNdcg10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "hybridNdcg10": {
+          "mean": 0.8524,
+          "low": 0.7416,
+          "high": 0.9631
+        },
+        "deltaNdcg10": {
+          "mean": -0.1476,
+          "low": -0.2584,
+          "high": -0.0369
+        }
+      },
+      "typo": {
+        "n": 8,
+        "lexicalRecall10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "hybridRecall10": {
+          "mean": 0.5,
+          "low": 0.125,
+          "high": 0.875
+        },
+        "deltaRecall10": {
+          "mean": 0.5,
+          "low": 0.125,
+          "high": 0.875
+        },
+        "lexicalNdcg10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "hybridNdcg10": {
+          "mean": 0.5,
+          "low": 0.125,
+          "high": 0.875
+        },
+        "deltaNdcg10": {
+          "mean": 0.5,
+          "low": 0.125,
+          "high": 0.875
+        }
+      },
+      "hashtag": {
+        "n": 8,
+        "lexicalRecall10": {
+          "mean": 0.375,
+          "low": 0,
+          "high": 0.75
+        },
+        "hybridRecall10": {
+          "mean": 0.4375,
+          "low": 0.125,
+          "high": 0.75
+        },
+        "deltaRecall10": {
+          "mean": 0.0625,
+          "low": 0,
+          "high": 0.1875
+        },
+        "lexicalNdcg10": {
+          "mean": 0.375,
+          "low": 0,
+          "high": 0.75
+        },
+        "hybridNdcg10": {
+          "mean": 0.4214,
+          "low": 0.1131,
+          "high": 0.7223
+        },
+        "deltaNdcg10": {
+          "mean": 0.0463,
+          "low": -0.0616,
+          "high": 0.2318
+        }
+      }
+    },
+    "regressions": [
+      {
+        "id": "q39",
+        "type": "exact",
+        "query": "EXPLAIN ANALYZE",
+        "lexNdcg": 1,
+        "hybNdcg": 0.6309,
+        "deltaNdcg": -0.3691,
+        "lexRecall": 1,
+        "hybRecall": 1,
+        "deltaRecall": 0,
+        "hybTop3": ["p007", "p003", "fp_002448"]
+      },
+      {
+        "id": "q40",
+        "type": "exact",
+        "query": "WCAG AA contrast",
+        "lexNdcg": 1,
+        "hybNdcg": 0.6309,
+        "deltaNdcg": -0.3691,
+        "lexRecall": 1,
+        "hybRecall": 1,
+        "deltaRecall": 0,
+        "hybTop3": ["fp_001932", "p010", "fp_000188"]
+      },
+      {
+        "id": "q41",
+        "type": "exact",
+        "query": "noUncheckedIndexedAccess",
+        "lexNdcg": 1,
+        "hybNdcg": 0.6309,
+        "deltaNdcg": -0.3691,
+        "lexRecall": 1,
+        "hybRecall": 1,
+        "deltaRecall": 0,
+        "hybTop3": ["fp_004048", "p017", "fp_004224"]
+      },
+      {
+        "id": "q43",
+        "type": "exact",
+        "query": "hojicha",
+        "lexNdcg": 1,
+        "hybNdcg": 0.6309,
+        "deltaNdcg": -0.3691,
+        "lexRecall": 1,
+        "hybRecall": 1,
+        "deltaRecall": 0,
+        "hybTop3": ["fp_000077", "p042", "fp_000669"]
+      },
+      {
+        "id": "q76",
+        "type": "hashtag",
+        "query": "#career",
+        "lexNdcg": 1,
+        "hybNdcg": 0.9047,
+        "deltaNdcg": -0.0953,
+        "lexRecall": 1,
+        "hybRecall": 1,
+        "deltaRecall": 0,
+        "hybTop3": ["p106", "fp_009788", "p105"]
+      },
+      {
+        "id": "q78",
+        "type": "hashtag",
+        "query": "#buildinpublic",
+        "lexNdcg": 1,
+        "hybNdcg": 0.8855,
+        "deltaNdcg": -0.1145,
+        "lexRecall": 1,
+        "hybRecall": 1,
+        "deltaRecall": 0,
+        "hybTop3": ["p152", "p033", "p125"]
+      },
+      {
+        "id": "q79",
+        "type": "hashtag",
+        "query": "#cycling",
+        "lexNdcg": 1,
+        "hybNdcg": 0.9439,
+        "deltaNdcg": -0.0561,
+        "lexRecall": 1,
+        "hybRecall": 1,
+        "deltaRecall": 0,
+        "hybTop3": ["p048", "p157", "fp_000390"]
+      }
+    ]
+  }
+}

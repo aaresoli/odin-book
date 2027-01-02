@@ -22,7 +22,7 @@
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { getEnv } from "../../../config/env.js";
-import { rethrowSearchError } from "../../../db/sql.js";
+import { rethrowSearchError, withSqlClient } from "../../../db/sql.js";
 import logger from "../../../lib/logger.js";
 import { decodeCursor, encodeCursor } from "../../../lib/pagination.js";
 import { limitSql, visibleAuthorSql } from "../../../lib/sql.js";
@@ -30,6 +30,8 @@ import { queryPosts } from "../post.serializer.js";
 import type { Page, PostPage } from "./feed.service.js";
 import { embedQuery, recordSemanticFallback } from "./semantic/embedder.js";
 import {
+  buildHnswLocalSettingsSql,
+  getHnswCapabilities,
   hasSemanticSearchSchema,
   isSemanticSchemaError,
   resetSemanticSchemaCache,
@@ -141,11 +143,18 @@ export type HybridSearchParams = {
   rrfK: number;
   semWeight: number;
   vectorCandidates: number;
+  maxScanTuples?: number;
+  /** Test helper: forces HNSW index usage via `SET LOCAL enable_seqscan = off`. */
+  forceHnswIndex?: boolean;
 };
 
 /**
  * Runs lexical + semantic candidate retrieval and merges them with Reciprocal Rank Fusion in one
  * Postgres statement on the `search` bulkhead pool.
+ *
+ * Uses a short transaction so `SET LOCAL hnsw.ef_search` (and `hnsw.iterative_scan` /
+ * `hnsw.max_scan_tuples` when supported by pgvector) are strictly scoped to this query and
+ * cannot leak onto pooled connections. `sem_ranked` re-sorts by exact distance after `relaxed_order`.
  */
 export async function searchPostsHybridWithVector(
   viewerId: string,
@@ -157,50 +166,67 @@ export async function searchPostsHybridWithVector(
   const like = `%${escapeLike(query)}%`;
   const tsquery = Prisma.sql`websearch_to_tsquery('simple', ${query})`;
   const vecLiteral = toPgVectorLiteral(params.vector, params.dimensions);
+  const caps = await getHnswCapabilities();
+  const localSettings = buildHnswLocalSettingsSql(params.vectorCandidates, caps, {
+    maxScanTuples: params.maxScanTuples,
+  });
+  if (params.forceHnswIndex) {
+    localSettings.push("SET LOCAL enable_seqscan = off", "SET LOCAL enable_sort = off");
+  }
 
-  const rows = await queryPosts(
-    viewerId,
-    Prisma.sql`
-      WITH ${lexicalRankedCteSql(viewerId, like, tsquery)},
-      sem_raw AS MATERIALIZED (
-        SELECT e."postId" AS id,
-               p."createdAt",
-               (e."embedding" <=> ${vecLiteral}::vector) AS dist
-        FROM odin_semantic.post_embedding e
-        JOIN "Post" p ON p.id = e."postId"
-        WHERE e."model" = ${params.model}
-          AND p."deletedAt" IS NULL
-          AND p."parentId" IS NULL
-          AND ${visibleAuthorSql(viewerId, Prisma.sql`p."authorId"`)}
-        ORDER BY e."embedding" <=> ${vecLiteral}::vector ASC
-        LIMIT ${limitSql(params.vectorCandidates)}
-      ),
-      sem_ranked AS (
-        SELECT s.id,
-               s."createdAt",
-               row_number() OVER (ORDER BY s.dist ASC, s."createdAt" DESC, s.id DESC) AS rnk
-        FROM sem_raw s
-        WHERE (1.0 - s.dist) >= ${params.minSimilarity}::double precision
-      ),
-      fused AS (
-        SELECT COALESCE(l.id, s.id) AS id,
-               COALESCE(l."createdAt", s."createdAt") AS "createdAt",
-               (
-                 COALESCE(1.0 / (${params.rrfK}::double precision + l.rnk), 0.0)
-                 + COALESCE(${params.semWeight}::double precision / (${params.rrfK}::double precision + s.rnk), 0.0)
-               ) AS score
-        FROM lex_ranked l
-        FULL OUTER JOIN sem_ranked s ON s.id = l.id
-      )
-      SELECT f.id AS "postId",
-             row_number() OVER (ORDER BY f.score DESC, f."createdAt" DESC, f.id DESC) AS rank
-      FROM fused f
-      ORDER BY rank
-      LIMIT ${limitSql(limit + 1)}
-      OFFSET ${limitSql(offset)}`,
-    Prisma.sql`src.rank`,
-    { pool: "search", prepare: false },
-  );
+  const rows = await withSqlClient("search", async (client) => {
+    await client.query(["BEGIN", ...localSettings].join("; "));
+    try {
+      const result = await queryPosts(
+        viewerId,
+        Prisma.sql`
+          WITH ${lexicalRankedCteSql(viewerId, like, tsquery)},
+          sem_raw AS MATERIALIZED (
+            SELECT e."postId" AS id,
+                   p."createdAt",
+                   (e."embedding" <=> ${vecLiteral}::vector) AS dist
+            FROM odin_semantic.post_embedding e
+            JOIN "Post" p ON p.id = e."postId"
+            WHERE e."model" = ${params.model}
+              AND p."deletedAt" IS NULL
+              AND p."parentId" IS NULL
+              AND ${visibleAuthorSql(viewerId, Prisma.sql`p."authorId"`)}
+            ORDER BY e."embedding" <=> ${vecLiteral}::vector ASC
+            LIMIT ${limitSql(params.vectorCandidates)}
+          ),
+          sem_ranked AS (
+            SELECT s.id,
+                   s."createdAt",
+                   row_number() OVER (ORDER BY s.dist ASC, s."createdAt" DESC, s.id DESC) AS rnk
+            FROM sem_raw s
+            WHERE (1.0 - s.dist) >= ${params.minSimilarity}::double precision
+          ),
+          fused AS (
+            SELECT COALESCE(l.id, s.id) AS id,
+                   COALESCE(l."createdAt", s."createdAt") AS "createdAt",
+                   (
+                     COALESCE(1.0 / (${params.rrfK}::double precision + l.rnk), 0.0)
+                     + COALESCE(${params.semWeight}::double precision / (${params.rrfK}::double precision + s.rnk), 0.0)
+                   ) AS score
+            FROM lex_ranked l
+            FULL OUTER JOIN sem_ranked s ON s.id = l.id
+          )
+          SELECT f.id AS "postId",
+                 row_number() OVER (ORDER BY f.score DESC, f."createdAt" DESC, f.id DESC) AS rank
+          FROM fused f
+          ORDER BY rank
+          LIMIT ${limitSql(limit + 1)}
+          OFFSET ${limitSql(offset)}`,
+        Prisma.sql`src.rank`,
+        { client, prepare: false },
+      );
+      await client.query("COMMIT");
+      return result;
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    }
+  });
 
   return buildPage(rows, offset, limit);
 }
