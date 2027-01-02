@@ -1,0 +1,58 @@
+{
+  "at": "2027-01-02T08:21:50.609Z",
+  "model": "Xenova/all-MiniLM-L6-v2",
+  "dataset": {
+    "users": 500,
+    "topLevelPosts": 10000
+  },
+  "backfill": {
+    "done": true,
+    "model": "Xenova/all-MiniLM-L6-v2",
+    "scanned": 10000,
+    "embedded": 10000,
+    "skipped": 0,
+    "elapsedMs": 24482,
+    "rssMb": 383,
+    "nextCursor": "sp_010000",
+    "wallMs": 24677,
+    "postsPerSec": 405.2
+  },
+  "sizes": {
+    "postHeapMB": 4.63,
+    "postIndexesMB": 11.8,
+    "embeddingTableMB": 19.56,
+    "hnswIndexMB": 19.54,
+    "embeddingTotalMB": 39.42
+  },
+  "memoryRssMB": {
+    "flagOffIdle": 33.2,
+    "flagOffAfterLoad": null,
+    "flagOnIdleBeforeFirstQuery": 162.4,
+    "flagOnAfterWarmup": 279.3,
+    "flagOnAfterLoad": 299.5
+  },
+  "latency": {
+    "coldFirstQueryMs": 278.93,
+    "lexicalBefore": {
+      "samples": 100,
+      "p50Ms": 14.11,
+      "p95Ms": 15.73,
+      "p99Ms": 15.95,
+      "meanMs": 14.17
+    },
+    "hybridUncached": {
+      "samples": 60,
+      "p50Ms": 22.72,
+      "p95Ms": 53.18,
+      "p99Ms": 57.43,
+      "meanMs": 28.5
+    },
+    "hybridCached": {
+      "samples": 100,
+      "p50Ms": 15.55,
+      "p95Ms": 16.85,
+      "p99Ms": 17.83,
+      "meanMs": 15.59
+    }
+  }
+}
