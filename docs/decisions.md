@@ -21,6 +21,7 @@ Short records of the choices that shape security, scale and developer experience
 | [015](#adr-015-migrations-are-append-only-and-the-message-table-hazard)                 | Migrations are append-only (and the `Message` table hazard)                          |
 | [016](#adr-016-deferred-major-upgrades)                                                 | Deferred major upgrades                                                              |
 | [017](#adr-017-performance-architecture)                                                | Performance architecture: one-statement reads, speculative auth, waterfall-free boot |
+| [018](#adr-018-hybrid-semantic-post-search-with-pgvector-and-rrf)                       | Hybrid semantic post search with pgvector, CPU worker embeddings, and RRF            |
 
 ## ADR-001: Server-sent events with single-use tickets
 
@@ -191,3 +192,52 @@ Dependabot (`.github/dependabot.yml`) proposes grouped minor and patch updates.
 - **Less first-render work.** `InfiniteList` starts with six rows on timelines. A thread starts with its focal post, composer and first reply, then renders the rest of the replies. Lists use an intersection sentinel to fetch the next page. Plain tab panels avoid Radix's per-panel `Presence` style recalculations. The en-US date and count paths avoid initialising `Intl` for common formats. Inter is split into a 19 KiB core and a Latin remainder loaded via `unicode-range`.
 
 **Consequences.** For-you feed p50 fell from 58.5 ms to 6.5 ms, and the sum of 24 API median latencies fell from 1,188 ms to 140 ms, with 2.6× the throughput. The browser results are recorded in [the benchmark report](../bench/README.md). Read queries are maintained in SQL. Read handlers need to call `currentUser(req)` before using profile fields or triggering side effects. Keep the boot request list in sync with the routes it mirrors. Tunnelled reads rely on the client's in-memory `ETag` cache. Long scrolls keep loaded rows in the DOM, and transaction-mode connection poolers need `DB_PREPARE=0` when they lack prepared-statement tracking.
+
+## ADR-018: Hybrid semantic post search with pgvector and RRF
+
+**Context.** Post search ([ADR-002](#adr-002-postgres-full-text--trigram-search)) matches exact tokens (`to_tsvector('simple', …)`), substrings (`ILIKE` with `pg_trgm`), and author handles/names. Paraphrases and synonym queries miss relevant posts (for example, searching "slow database queries" misses a post about "optimizing Postgres latency with indexes"). At the same time:
+
+- Local development and CI run plain `postgres:16-alpine` without the `pgvector` extension, and `npm run db:check-drift` enforces an empty diff between `prisma/migrations/` and `prisma/schema.prisma`.
+- Hot writes on `"Post"` rely on `fillfactor = 90` HOT updates for every like, repost, bookmark, reply, and view (`20261229000200_database_growth`).
+- The API must run without paid APIs, Hugging Face tokens, GPUs, or a required extra server, and the Express event loop must stay responsive for feeds, DMs, and SSE.
+- The frontend bundle is tightly budgeted (`npm run check:bundle`), so no embedding code or weights may enter the browser bundle.
+
+**Decision.** Add optional hybrid semantic post search behind `SEMANTIC_SEARCH_ENABLED` (default `false`):
+
+1. **Embedding model and runtime.** Use a small openly licensed English sentence-embedding model running locally on CPU in a dedicated Node `worker_threads` worker, loaded lazily only when `SEMANTIC_SEARCH_ENABLED=true`. Default model: `Xenova/all-MiniLM-L6-v2` (Apache-2.0, 384 dimensions, quantized int8 ONNX, ~23 MB, no API key or token). Running inference in a worker thread instead of on the main thread keeps tokenization and ONNX execution from blocking Express request handling, allows strict per-query timeouts by falling back immediately if the worker is slow, and keeps memory overhead at zero when the flag is off. The package lives only in `odin-book-backend/package.json` — never in `shared/` or `odin-book-frontend/`.
+   - **Alternative considered:** a separate embedding service (e.g. Hugging Face TEI). Rejected as the default because it adds a second required runtime service and cost to Fly.io deployments; an in-process worker thread keeps deployment single-service while staying off the event loop.
+   - **Runtime backend:** prefer `@huggingface/transformers` on Node with CPU inference; if Alpine/musl lacks prebuilt native `onnxruntime-node` binaries, either switch the backend Docker stage to `node:22.24-slim` (glibc, keeping the Node minor version aligned with `.nvmrc`) or use the WASM backend where native binaries are unavailable.
+2. **Database layout in a separate `odin_semantic` schema.** Keep vectors out of `"Post"` and out of `public` by creating:
+   - `odin_semantic.post_embedding` (`postId` PK FK → `public."Post"(id) ON DELETE CASCADE`, `embedding vector(384) NOT NULL`, `model text NOT NULL`, `contentHash text NOT NULL`, `embeddedAt timestamptz NOT NULL DEFAULT now()`), indexed with HNSW (`vector_cosine_ops`, `m = 16`, `ef_construction = 64`).
+   - `odin_semantic.embedding_job` (`postId` PK FK → `public."Post"(id) ON DELETE CASCADE`, `attempts int NOT NULL DEFAULT 0`, `nextAttemptAt timestamptz NOT NULL DEFAULT now()`, `lastError text`, `createdAt`/`updatedAt timestamptz`), with a partial index on `"nextAttemptAt" WHERE "attempts" < 5`.
+   - **Why a separate table instead of a column on `"Post"`?** A 384-dim `float4` vector is ~1.5 KB per row. Storing it on `"Post"` would bloat heap pages and defeat HOT updates for counter increments. A side table keeps `"Post"` compact, lets embeddings be rebuilt or dropped independently, and leaves feed/profile/DM queries untouched.
+   - **Why a Postgres-backed job table instead of Redis?** Redis is optional ([ADR-004](#adr-004-redis-is-optional-and-failures-degrade-instead-of-erroring)), and durable retries with `FOR UPDATE SKIP LOCKED` work safely across multiple API instances without extra infrastructure.
+3. **Migrations that work with and without pgvector.** Add a guarded migration that checks `pg_extension` / `pg_available_extensions` for `vector`:
+   - On plain `postgres:16-alpine` (local dev, CI), the migration records cleanly as applied and creates nothing.
+   - On Postgres with `pgvector` available, it enables `vector` (handling insufficient privilege cleanly if an admin must enable it) and creates the `odin_semantic` schema, tables, and indexes.
+   - Because Prisma's `migrate diff` inspects `public` by default and `odin_semantic` is separate, `npm run db:check-drift` remains empty on **both** plain Postgres and pgvector Postgres.
+   - The exact same idempotent DDL lives in a shared helper invoked by `npm run embeddings:setup` (and documented for databases that gain `pgvector` after migrations were already applied).
+4. **Background embedding, edits, deletes, and backfill.**
+   - Only live top-level posts (`"parentId" IS NULL AND "deletedAt" IS NULL`) with non-empty content are embedded, matching the scope of `GET /api/post/search`.
+   - `createPost` and `editPost` enqueue the post in `odin_semantic.embedding_job` best-effort after commit (never failing the write if enqueue fails or the schema is absent). Edits reset `attempts = 0` and `nextAttemptAt = now()`; the worker hashes normalized content (`sha256`) and skips re-embedding when `(model, contentHash)` already matches.
+   - If a post is edited while an embedding is in flight, the job deletion checks `"updatedAt"` so the newer edit is still processed.
+   - Soft deletes (`deletePost`) remove rows from `post_embedding` and `embedding_job` best-effort; search always enforces `p."deletedAt" IS NULL` regardless.
+   - Failures retry with exponential backoff up to 5 attempts, storing `lastError`.
+   - A bounded, resumable CLI (`npm run embeddings:backfill`) processes posts in `id ASC` keyset order with `--batch-size`, `--limit`, `--cursor`, `--model`, and `--force`.
+5. **Hybrid search with Reciprocal Rank Fusion (RRF) and safe fallback.**
+   - `GET /api/post/search` keeps its existing request validation, pagination contract (offset cursor capped at `MAX_SEARCH_OFFSET = 500`), visibility rules (`deletedAt IS NULL`, `parentId IS NULL`, bidirectional blocks, mutes), and `search` pool (`statement_timeout = 2s`, `prepare: false`).
+   - When `SEMANTIC_SEARCH_ENABLED=false`, `searchPosts` runs the exact existing SQL query without loading the worker or touching `odin_semantic`.
+   - When enabled, query embeddings are cached briefly in a small bounded LRU (helping pagination and repeats) and computed in the worker with a strict timeout (`EMBEDDING_QUERY_TIMEOUT_MS`, default 250 ms).
+   - If embedding fails, times out, or `odin_semantic.post_embedding` is unavailable, search falls back transparently to today's lexical query.
+   - When a query embedding succeeds, one SQL statement runs both bounded branches:
+     - **Lexical branch:** existing FTS + `pg_trgm` `ILIKE` + author match query, newest `SEARCH_CANDIDATES` (600) visible live top-level posts, ranked as today.
+     - **Semantic branch:** HNSW cosine lookup on `odin_semantic.post_embedding` filtered to the current `model`, live top-level posts, visible authors, and similarity ≥ `SEMANTIC_SEARCH_MIN_SIMILARITY`, capped at a bounded candidate limit (150).
+     - **Fusion:** Reciprocal Rank Fusion `score = 1 / (k + rank_lex) + w_sem / (k + rank_sem)` (with `k` and `w_sem` configurable and tuned on a held-out dev split only), tie-broken by `createdAt DESC, id DESC`.
+   - **Trade-off vs reranking/blending raw scores:** RRF uses only ranks, so incompatible score scales (`ts_rank + engagement - recency` vs cosine similarity) do not need fragile min-max normalization, and pure semantic matches still surface when lexical recall is zero.
+6. **Evaluation discipline.** Quality is measured on a committed corpus and ≥60 pre-registered queries (paraphrases, exact words, typos, hashtags) split into `dev` and `test`, tuning only on `dev` and reporting recall@10 and nDCG@10 with confidence intervals and per-type breakdowns (including regressions). AI-written labels are explicitly disclosed as not human-reviewed.
+
+**Consequences.**
+- Default deployments behave identically to before, with zero extra RAM, startup time, or DB objects on plain `postgres:16-alpine`.
+- Enabling semantic search requires `pgvector` on Postgres, running `npm run embeddings:backfill` for existing posts, sufficient container memory for the ONNX runtime (measured before recommending a Fly VM size), and `SEMANTIC_SEARCH_ENABLED=true`.
+- When the embedding worker is cold, slow, or failing, or when Postgres lacks `pgvector`, users still get existing full-text and trigram search instead of errors.
+- Rolling back is a single env change (`SEMANTIC_SEARCH_ENABLED=false`).
