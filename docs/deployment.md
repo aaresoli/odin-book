@@ -7,15 +7,17 @@ Odin Book ships as two pieces:
 
 `compose.yml` runs the whole stack locally in production mode.
 
+> **Status:** The planned addresses `odin-book-api.fly.dev` and `odin-book.vercel.app` do **not** currently serve this app; treat them as target names to configure when deploying. For the ordered launch checklist, see [go-live.md](go-live.md).
+
 ## Environment variables
 
 ### API
 
 | Variable                                                               | Required    | Notes                                                                                                            |
 | ---------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                                                         | yes         | PostgreSQL 16 connection string                                                                                  |
+| `DATABASE_URL`                                                         | yes         | PostgreSQL 16 connection string (`pgvector` required only if `SEMANTIC_SEARCH_ENABLED=true`)                     |
 | `JWT_SECRET`                                                           | yes         | ≥ 32 random characters (`openssl rand -hex 32`); the API refuses weak secrets in production                      |
-| `CLIENT_URL`                                                           | yes (prod)  | Comma-separated allowed CORS origins, e.g. `https://odin-book.vercel.app`                                        |
+| `CLIENT_URL`                                                           | yes (prod)  | Comma-separated allowed CORS origins (exact origins, no wildcards), e.g. planned `https://odin-book.vercel.app`  |
 | `REDIS_URL`                                                            | recommended | Rate-limit store, realtime fan-out across machines, view counters. Without it the API runs single-instance       |
 | `TRUST_PROXY`                                                          | no          | Express `trust proxy`; default `loopback`. Fly: `1` (set in `fly.toml`)                                          |
 | `NODE_ENV`                                                             | no          | `production` in the Docker image; default `development`                                                          |
@@ -32,6 +34,18 @@ Odin Book ships as two pieces:
 | `DB_READ_POOL_SIZE`                                                    | no          | connections of the lean read pool (default `20`), in addition to Prisma's pool                                   |
 | `DB_SEARCH_POOL_SIZE`                                                  | no          | connections reserved for search (default `3`, each with a 2 s statement timeout)                                 |
 | `DB_PREPARE`                                                           | no          | `0` turns off named prepared statements on the read pools (needed behind a transaction-mode pooler); default `1` |
+| `SEMANTIC_SEARCH_ENABLED`                                              | no          | `true` enables hybrid semantic post search (ADR-018); default `false` (lexical only, zero embedding overhead)    |
+| `EMBEDDING_MODEL`                                                      | no          | Hugging Face ONNX model ID (default `Xenova/all-MiniLM-L6-v2`, Apache-2.0, 384-dim)                              |
+| `EMBEDDING_DIMENSIONS`                                                 | no          | Vector dimension matching migration `vector(384)` (default `384`)                                                |
+| `EMBEDDING_CACHE_DIR`                                                  | no          | Local directory to cache/persist downloaded ONNX model files                                                     |
+| `EMBEDDING_ALLOW_REMOTE_DOWNLOAD`                                      | no          | `false` disables network model downloads (fails closed to lexical fallback); default `true`                      |
+| `EMBEDDING_QUERY_TIMEOUT_MS`                                           | no          | Max wait for query embedding before falling back to lexical search (default `250`, range `10`–`2000`)            |
+| `EMBEDDING_JOB_INTERVAL_MS`                                            | no          | Background embedding queue poll interval in ms (default `2000`)                                                  |
+| `EMBEDDING_JOB_BATCH_SIZE`                                             | no          | Max posts claimed per background embedding poll (default `16`)                                                   |
+| `SEMANTIC_SEARCH_MIN_SIMILARITY`                                       | no          | Minimum cosine similarity for semantic candidates (default `0.25`)                                               |
+| `SEMANTIC_SEARCH_RRF_K`                                                | no          | Reciprocal Rank Fusion constant `k` (default `60`)                                                               |
+| `SEMANTIC_SEARCH_WEIGHT`                                               | no          | Relative weight of semantic rank vs lexical rank `1.0` (default `1.0`)                                           |
+| `SEMANTIC_SEARCH_VECTOR_CANDIDATES`                                    | no          | Max HNSW semantic candidates fetched per query (default `150`)                                                   |
 
 Each API instance opens up to `DB_WRITE_POOL_SIZE` + `DB_READ_POOL_SIZE` + `DB_SEARCH_POOL_SIZE` Postgres connections: 10 + 20 + 3 = **33** by default. Keep the total across instances, plus the release command's migration, under the server's `max_connections` (PostgreSQL's default of 100 leaves headroom for two default-size instances), or put PgBouncer in front.
 
@@ -39,7 +53,7 @@ Each API instance opens up to `DB_WRITE_POOL_SIZE` + `DB_READ_POOL_SIZE` + `DB_S
 
 | Variable             | Required | Notes                                                             |
 | -------------------- | -------- | ----------------------------------------------------------------- |
-| `VITE_API_URL`       | yes      | API base URL, e.g. `https://odin-book-api.fly.dev`                |
+| `VITE_API_URL`       | yes      | API base URL, e.g. planned `https://odin-book-api.fly.dev`        |
 | `VITE_TOKEN`         | no       | localStorage key for the JWT; use `odin_book_token`               |
 | `VITE_SENTRY_DSN`    | no       | browser Sentry                                                    |
 | `VITE_GIPHY_API_KEY` | no       | GIF picker; without a key the GIF button is disabled and says why |
@@ -70,7 +84,7 @@ fly deploy
 
 What happens:
 
-1. The image is built from `odin-book-backend/Dockerfile` (multi-stage; production dependencies only; runs as the `node` user under `tini`).
+1. The image is built from `odin-book-backend/Dockerfile` (multi-stage on `node:22.24-slim` / Debian glibc so optional native `onnxruntime-node` works on both `amd64` and `arm64`; production dependencies only; runs as the `node` user under `tini`).
 2. **Release command** (`[deploy] release_command`) runs once in a temporary machine:
    `node_modules/.bin/prisma migrate deploy && node dist/odin-book-backend/scripts/ensure-demo-user.js`.
    If it fails, the deploy stops and the running machines keep serving the old version. The app container itself never migrates.
@@ -82,6 +96,7 @@ Notes:
 - `[http_service.concurrency]` uses `type = "connections"` with soft/hard limits 500/800, because every open realtime stream (SSE) holds a connection. Fly's defaults (20/25) would saturate with about 25 logged-in tabs.
 - `auto_stop_machines = "off"` and `min_machines_running = 1`: scheduled jobs and presence live in the process.
 - `GET /health` is liveness only (also the Docker `HEALTHCHECK`); `GET /health/ready` checks dependencies.
+- **Memory sizing for semantic search:** Docker smoke tests measured `123.5 MiB` with `SEMANTIC_SEARCH_ENABLED=false` and `232.5 MiB` with `SEMANTIC_SEARCH_ENABLED=true` (`299.5 MB` RSS under load in the 10k-post benchmark). The API image (`node:22.24-slim`) is `956 MB` due to `onnxruntime-node`/`onnxruntime-web`. Keep `512mb` only when semantic search is off; raise the Fly VM to `1gb` before enabling it.
 - Check effective settings after a deploy with `fly config show` and `fly checks list`.
 
 ## SPA on Vercel
@@ -109,7 +124,7 @@ docker build -f odin-book-frontend/Dockerfile \
 docker run -d -p 8080:8080 odin-book-web          # optional: -e API_ORIGIN=https://api.example.com
 ```
 
-The image is `nginxinc/nginx-unprivileged` (runs as uid 101, listens on **8080**), hides the nginx version, serves the precompressed (gzip -9) text assets the build writes (`gzip_static`), uses the same caching rules as Vercel (except that a 404 under `/assets/` is sent with `no-cache`), and has a `HEALTHCHECK` on `/healthz`. Put it behind a TLS-terminating proxy, and let that proxy add HSTS.
+The image is `nginxinc/nginx-unprivileged` (runs as uid 101, listens on **8080**), hides the nginx version, serves the precompressed (gzip -9) text assets the build writes (`gzip_static`; Vite also writes `.br` level-11 siblings, which stock nginx ignores unless a brotli module is added), uses the same caching rules as Vercel (except that a 404 under `/assets/` is sent with `no-cache`), and has a `HEALTHCHECK` on `/healthz`. Put it behind a TLS-terminating proxy, and let that proxy add HSTS.
 
 ## Content-Security-Policy
 

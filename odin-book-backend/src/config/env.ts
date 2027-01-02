@@ -23,6 +23,24 @@ const poolSize = (fallback: number) =>
     z.coerce.number().int().min(1).default(fallback),
   );
 
+const envBool = (fallback: "true" | "false") =>
+  z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.enum(["true", "false"]).default(fallback),
+  );
+
+const envInt = (min: number, max: number, fallback: number) =>
+  z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.coerce.number().int().min(min).max(max).default(fallback),
+  );
+
+const envNumber = (min: number, max: number, fallback: number) =>
+  z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.coerce.number().min(min).max(max).default(fallback),
+  );
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -49,6 +67,22 @@ const envSchema = z
     CLOUDINARY_CLOUD_NAME: optionalString,
     CLOUDINARY_API_KEY: optionalString,
     CLOUDINARY_API_SECRET: optionalString,
+    /** Hybrid semantic search (ADR-018): off by default. */
+    SEMANTIC_SEARCH_ENABLED: envBool("false"),
+    EMBEDDING_MODEL: z.preprocess(
+      (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+      z.string().trim().min(1).default("Xenova/all-MiniLM-L6-v2"),
+    ),
+    EMBEDDING_DIMENSIONS: envInt(1, 4096, 384),
+    EMBEDDING_CACHE_DIR: optionalString,
+    EMBEDDING_ALLOW_REMOTE_DOWNLOAD: envBool("true"),
+    EMBEDDING_QUERY_TIMEOUT_MS: envInt(10, 2000, 250),
+    EMBEDDING_JOB_INTERVAL_MS: envInt(500, 60_000, 2000),
+    EMBEDDING_JOB_BATCH_SIZE: envInt(1, 128, 16),
+    SEMANTIC_SEARCH_MIN_SIMILARITY: envNumber(0, 1, 0.15),
+    SEMANTIC_SEARCH_RRF_K: envInt(1, 1000, 60),
+    SEMANTIC_SEARCH_WEIGHT: envNumber(0, 10, 1.0),
+    SEMANTIC_SEARCH_VECTOR_CANDIDATES: envInt(10, 600, 150),
   })
   .superRefine((env, ctx) => {
     if (!env.DATABASE_URL) {
@@ -85,6 +119,10 @@ export type Env = Omit<ParsedEnv, "DATABASE_URL" | "JWT_SECRET" | "CLIENT_URL" |
   redisUrl: string | null;
   /** Effective rate-limit switch (RATE_LIMITS=off is ignored in production). */
   rateLimitsEnabled: boolean;
+  /** Effective hybrid semantic search switch (ADR-018). */
+  semanticSearchEnabled: boolean;
+  /** Whether the embedding worker may download model files from Hugging Face. */
+  embeddingAllowRemoteDownload: boolean;
   isProduction: boolean;
   isDevelopment: boolean;
   isTest: boolean;
@@ -129,6 +167,8 @@ export const loadEnv = (source: NodeJS.ProcessEnv = process.env): Env => {
       .filter(Boolean),
     redisUrl: parsed.REDIS_URL && parsed.SKIP_REDIS !== "true" ? parsed.REDIS_URL : null,
     rateLimitsEnabled: isProduction || parsed.RATE_LIMITS !== "off",
+    semanticSearchEnabled: parsed.SEMANTIC_SEARCH_ENABLED === "true",
+    embeddingAllowRemoteDownload: parsed.EMBEDDING_ALLOW_REMOTE_DOWNLOAD === "true",
     isProduction,
     isDevelopment: parsed.NODE_ENV === "development",
     isTest: parsed.NODE_ENV === "test",

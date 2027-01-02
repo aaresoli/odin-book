@@ -26,6 +26,7 @@ import {
   type RealtimeOutbox,
 } from "../../notifications/notify.js";
 import { loadPostsByIds } from "../post.serializer.js";
+import { enqueuePostEmbedding, removePostEmbedding } from "./semantic/embeddingQueue.js";
 
 /** The actor's post as returned after a write (one statement). */
 const loadOwnPost = async (actorId: string, postId: string): Promise<Post> => {
@@ -176,6 +177,10 @@ export async function createPost(actor: Actor, input: CreatePostInput): Promise<
     return post.id;
   });
 
+  if (!parent && content) {
+    void enqueuePostEmbedding(postId);
+  }
+
   return loadOwnPost(actor.id, postId);
 }
 
@@ -213,6 +218,9 @@ export async function editPost(actor: Actor, postId: string, content: string): P
       }
       await notifyMentions(tx, outbox, actor, postId, added, exclude);
     });
+    if (existing.parentId === null) {
+      void enqueuePostEmbedding(postId);
+    }
   }
 
   return loadOwnPost(actor.id, postId);
@@ -241,6 +249,7 @@ export async function deletePost(actorId: string, postId: string): Promise<void>
   if (!deleted) return;
 
   destroyAssetsInBackground(postMediaTargets(post.media, actorId));
+  void removePostEmbedding(postId);
 }
 
 /** Idempotent report of a visible post by someone else. */

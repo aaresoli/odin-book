@@ -1,12 +1,27 @@
+import { getEnv } from "../config/env.js";
 import logger from "./logger.js";
 import { flushPendingViews } from "./views.js";
+import { processEmbeddingJobsBatch } from "../modules/posts/services/semantic/embeddingQueue.js";
 
 type Job = { name: string; intervalMs: number; run: () => Promise<unknown> };
 
 /** Views reach `Post.viewCount` within this interval (reads don't merge pending Redis counts). */
 export const VIEW_FLUSH_INTERVAL_MS = 5_000;
 
-const JOBS: Job[] = [{ name: "views:flush", intervalMs: VIEW_FLUSH_INTERVAL_MS, run: flushPendingViews }];
+const VIEWS_JOB: Job = { name: "views:flush", intervalMs: VIEW_FLUSH_INTERVAL_MS, run: flushPendingViews };
+
+const buildJobs = (): Job[] => {
+  const jobs: Job[] = [VIEWS_JOB];
+  const env = getEnv();
+  if (env.semanticSearchEnabled) {
+    jobs.push({
+      name: "embeddings:process",
+      intervalMs: env.EMBEDDING_JOB_INTERVAL_MS,
+      run: () => processEmbeddingJobsBatch(),
+    });
+  }
+  return jobs;
+};
 
 const timers = new Set<NodeJS.Timeout>();
 const running = new Map<string, Promise<unknown>>();
@@ -25,7 +40,7 @@ const runJob = (job: Job): Promise<unknown> => {
 /** Starts the periodic background jobs (each guarded by a Redis lock where relevant). */
 export const startJobs = (): void => {
   if (timers.size > 0) return;
-  for (const job of JOBS) {
+  for (const job of buildJobs()) {
     const timer = setInterval(() => void runJob(job), job.intervalMs);
     timer.unref();
     timers.add(timer);
@@ -38,6 +53,6 @@ export const stopJobs = async (options: { finalFlush?: boolean } = {}): Promise<
   timers.clear();
   await Promise.allSettled(running.values());
   if (options.finalFlush) {
-    await runJob(JOBS[0]);
+    await runJob(VIEWS_JOB);
   }
 };

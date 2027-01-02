@@ -311,3 +311,19 @@ export class HashtagPage {
     return this.page.getByRole("heading", { level: 1, name: `#${tag}` });
   }
 }
+
+export class ExplorePage {
+  constructor(private readonly page: Page) {}
+
+  async goto(query?: string) {
+    await this.page.goto(query ? `/explore?q=${encodeURIComponent(query)}` : "/explore");
+  }
+
+  get searchInput() {
+    return this.page.getByRole("searchbox", { name: "Search people and posts" });
+  }
+
+  get clearButton() {
+    return this.page.getByRole("button", { name: "Clear search" });
+  }
+}

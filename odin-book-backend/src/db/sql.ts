@@ -79,6 +79,8 @@ const getPool = (name: PoolName): pg.Pool => {
 export interface SqlOptions {
   /** Run on this Prisma client/transaction instead of the read pool. */
   db?: Db;
+  /** Run on this already checked-out `pg` client (e.g. inside a scoped `BEGIN … SET LOCAL … COMMIT`). */
+  client?: pg.PoolClient;
   pool?: PoolName;
   /** Named prepared statement (parsed and planned once per connection). Text must be constant. */
   name?: string;
@@ -93,12 +95,23 @@ export interface SqlOptions {
 /** Statement name for a query text: the same text always maps to the same prepared statement. */
 const statementName = (text: string): string => `q${createHash("sha1").update(text).digest("base64url").slice(0, 20)}`;
 
+/** Runs a callback with a checked-out client from the named pool (always released). */
+export async function withSqlClient<T>(name: PoolName, fn: (client: pg.PoolClient) => Promise<T>): Promise<T> {
+  const client = await getPool(name).connect();
+  try {
+    return await fn(client);
+  } finally {
+    client.release();
+  }
+}
+
 /** Runs a `Prisma.sql` query and returns its rows. */
 export async function sql<T>(query: Prisma.Sql, options: SqlOptions = {}): Promise<T[]> {
   if (options.db) return options.db.$queryRawUnsafe<T[]>(query.text, ...query.values);
   const prepare = options.prepare !== false && getEnv().DB_PREPARE === "1";
   const name = prepare ? (options.name ?? statementName(query.text)) : undefined;
-  const result = await getPool(options.pool ?? "read").query<T & pg.QueryResultRow>({
+  const target = options.client ?? getPool(options.pool ?? "read");
+  const result = await target.query<T & pg.QueryResultRow>({
     text: query.text,
     values: query.values,
     ...(name ? { name } : {}),

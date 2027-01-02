@@ -51,6 +51,8 @@ kill_timeout = "20s"
     path = "/health/ready"
 
 [[vm]]
+  # 512mb suits the default SEMANTIC_SEARCH_ENABLED=false. Raise to at least 1gb (and
+  # pre-warm or cache the model) before enabling semantic search (ADR-018).
   memory = "512mb"
   cpu_kind = "shared"
   cpus = 1

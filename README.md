@@ -138,7 +138,25 @@ How to run each suite: [CONTRIBUTING.md](CONTRIBUTING.md#testing).
 
 ## Deployment
 
-The API ships as a Docker image to **Fly.io**; its release command runs migrations and creates the demo account. The SPA deploys to **Vercel**, or anywhere as the nginx image. Step-by-step instructions, environment variables and the CSP setup are in **[docs/deployment.md](docs/deployment.md)**.
+The API ships as a Docker image to **Fly.io**; its release command runs migrations and creates the demo account. The SPA deploys to **Vercel**, or anywhere as the nginx image. Step-by-step instructions, environment variables and the CSP setup are in **[docs/deployment.md](docs/deployment.md)**; the ordered launch checklist is in **[docs/go-live.md](docs/go-live.md)**. The planned addresses `odin-book-api.fly.dev` and `odin-book.vercel.app` do not currently serve this app.
+
+## Optional semantic post search (ADR-018)
+
+Post search supports opt-in hybrid semantic search behind `SEMANTIC_SEARCH_ENABLED=true` (default `false`; with it off, search runs the existing Postgres full-text and trigram query unchanged and never loads the embedding model). When enabled, a CPU worker thread runs `Xenova/all-MiniLM-L6-v2` (Apache-2.0, 384-dim quantized ONNX, no API key or token), stores vectors in a separate `odin_semantic.post_embedding` table (pgvector HNSW), sets transaction-scoped `hnsw.ef_search` / `hnsw.iterative_scan` / `hnsw.max_scan_tuples` so filtered scans stay complete and bounded without leaking across pooled connections, and fuses lexical and semantic ranks with Reciprocal Rank Fusion (falling back to lexical search on timeout, error, or Postgres without `pgvector`). Migrations stay safe on plain `postgres:16-alpine`.
+
+> **Evaluation caveat:** The 160-post corpus and 80 queries are small, were **written by the same AI (Gemini Helium) that built the feature** (not human-reviewed), and were deliberately constructed with paraphrase and typo queries that keyword search cannot match — so the 160-post jump from `0.45` to `0.99` **overstates the gain on real posts**.
+
+- **Quality — 160-post curated corpus** (40 dev / 40 test; tuned on `dev` only to `minSimilarity=0.15, semWeight=1.0, rrfK=60`, [results](bench/semantic-eval/results-final.json)):
+  - **Test (n=40):** `recall@10` **0.4500 [0.30, 0.60] → 0.9875 [0.9625, 1.00]**, `nDCG@10` **0.4394 [0.2894, 0.5894] → 0.9722 [0.9456, 0.9913]** (+0.5328 [+0.3851, +0.6806]). By type: paraphrase (14) R@10 `0 → 0.9643`, nDCG@10 `0 → 0.9360`; exact (10) `1 → 1` on both; typo (8) `0 → 1` on both; hashtag (8) R@10 `1 → 1`, nDCG@10 `0.9468 → 0.9727`. Zero regressions on `test`.
+  - **Dev (n=40):** `recall@10` `0.4423 → 0.9821`, `nDCG@10` `0.4476 → 0.9418`, with **1 regression**: `#postgres` (`q65`, nDCG `0.9052 → 0.8643`, R@10 `0.6923 → 0.6154`).
+- **Quality at scale — 10,160 posts** (the same 160 curated posts hidden among 10,000 filler posts with the HNSW index active, same frozen settings, no tuning; unlabeled filler posts can also be relevant to some queries, [results](bench/semantic-eval/results-scale.json)):
+  - **Test (n=40):** `recall@10` **0.3250 [0.20, 0.475] → 0.5875 [0.4375, 0.7375]** (`+0.2625 [+0.1375, +0.40]`), `nDCG@10` **0.3250 [0.20, 0.475] → 0.5623 [0.4230, 0.7022]** (`+0.2373 [+0.0978, +0.3884]`). By type: paraphrase (14) R@10 `0 → 0.4286`, nDCG@10 `0 → 0.4712`; **exact (10) R@10 `1 → 1`, nDCG@10 `1 → 0.8524` (`-0.1476 [-0.2584, -0.0369]`)**; typo (8) R@10 `0 → 0.50`, nDCG@10 `0 → 0.50`; hashtag (8) R@10 `0.375 → 0.4375`, nDCG@10 `0.375 → 0.4214`. **7 test regressions** (4 exact: `q39`, `q40`, `q41`, `q43`; 3 hashtag: `q76`, `q78`, `q79`).
+  - **Dev (n=40):** `recall@10` `0.30 → 0.5354`, `nDCG@10` `0.30 → 0.4980`, **5 regressions**.
+- **Speed, backfill, storage, and memory** (10,000 top-level posts, 500 users, PostgreSQL 16.16 + pgvector 1.0.0, post-fix with `hnsw.ef_search=150`, `iterative_scan=relaxed_order`, `max_scan_tuples=2000`; measured on an **NVIDIA DGX Spark CPU** — aarch64, 20 CPUs: Cortex-X925/Cortex-A725, much faster than a 1-CPU shared Fly machine, so Fly latency will be slower; [results](bench/semantic-eval/speed-results.json)):
+  - Search latency: lexical before `p50 13.98 / p95 15.29 ms` → hybrid uncached `p50 23.57 / p95 50.31 ms`, hybrid cached (LRU hit) `p50 17.78 / p95 20.13 ms` (cold first query `261.69 ms`).
+  - Backfill: `23.8 s` (`420.7 posts/s`, peak RSS `373 MB`).
+  - Storage: `19.56 MB` embedding table + `19.54 MB` HNSW index (`39.42 MB` total for 10k posts).
+  - Memory (Docker smoke test): `123.5 MiB` (flag off) vs `232.5 MiB` (flag on after cold query); under 10k-post load `302.1 MB` RSS (flag on). Backend Docker image (`node:22.24-slim`): `956 MB`.
 
 ## Roadmap
 

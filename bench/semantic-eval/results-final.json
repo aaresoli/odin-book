@@ -1,0 +1,687 @@
+{
+  "disclosure": "Written by Gemini Helium; NOT human-reviewed.",
+  "at": "2027-01-02T07:45:16.671Z",
+  "model": "Xenova/all-MiniLM-L6-v2",
+  "corpusPosts": 160,
+  "corpusEmbedMs": 868,
+  "params": {
+    "minSimilarity": 0.15,
+    "semWeight": 1,
+    "rrfK": 60,
+    "vectorCandidates": 150,
+    "topK": 10
+  },
+  "dev": {
+    "byType": {
+      "all": {
+        "n": 40,
+        "lexicalRecall10": {
+          "mean": 0.4423,
+          "low": 0.2923,
+          "high": 0.5923
+        },
+        "hybridRecall10": {
+          "mean": 0.9821,
+          "low": 0.9545,
+          "high": 1
+        },
+        "deltaRecall10": {
+          "mean": 0.5397,
+          "low": 0.3859,
+          "high": 0.6917
+        },
+        "lexicalNdcg10": {
+          "mean": 0.4476,
+          "low": 0.2976,
+          "high": 0.5976
+        },
+        "hybridNdcg10": {
+          "mean": 0.9418,
+          "low": 0.901,
+          "high": 0.976
+        },
+        "deltaNdcg10": {
+          "mean": 0.4941,
+          "low": 0.3449,
+          "high": 0.6353
+        }
+      },
+      "paraphrase": {
+        "n": 14,
+        "lexicalRecall10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "hybridRecall10": {
+          "mean": 0.9762,
+          "low": 0.9286,
+          "high": 1
+        },
+        "deltaRecall10": {
+          "mean": 0.9762,
+          "low": 0.9286,
+          "high": 1
+        },
+        "lexicalNdcg10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "hybridNdcg10": {
+          "mean": 0.8798,
+          "low": 0.7941,
+          "high": 0.9585
+        },
+        "deltaNdcg10": {
+          "mean": 0.8798,
+          "low": 0.7941,
+          "high": 0.9585
+        }
+      },
+      "exact": {
+        "n": 10,
+        "lexicalRecall10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "hybridRecall10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "deltaRecall10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "lexicalNdcg10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "hybridNdcg10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "deltaNdcg10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        }
+      },
+      "typo": {
+        "n": 8,
+        "lexicalRecall10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "hybridRecall10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "deltaRecall10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "lexicalNdcg10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "hybridNdcg10": {
+          "mean": 0.9362,
+          "low": 0.8439,
+          "high": 1
+        },
+        "deltaNdcg10": {
+          "mean": 0.9362,
+          "low": 0.8439,
+          "high": 1
+        }
+      },
+      "hashtag": {
+        "n": 8,
+        "lexicalRecall10": {
+          "mean": 0.9615,
+          "low": 0.8846,
+          "high": 1
+        },
+        "hybridRecall10": {
+          "mean": 0.9519,
+          "low": 0.8558,
+          "high": 1
+        },
+        "deltaRecall10": {
+          "mean": -0.0096,
+          "low": -0.0288,
+          "high": 0
+        },
+        "lexicalNdcg10": {
+          "mean": 0.9882,
+          "low": 0.9645,
+          "high": 1
+        },
+        "hybridNdcg10": {
+          "mean": 0.983,
+          "low": 0.9491,
+          "high": 1
+        },
+        "deltaNdcg10": {
+          "mean": -0.0051,
+          "low": -0.0153,
+          "high": 0
+        }
+      }
+    },
+    "regressions": [
+      {
+        "id": "q65",
+        "type": "hashtag",
+        "query": "#postgres",
+        "lexNdcg": 0.9052,
+        "hybNdcg": 0.8643,
+        "deltaNdcg": -0.0409,
+        "lexRecall": 0.6923,
+        "hybRecall": 0.6154,
+        "deltaRecall": -0.0769,
+        "lexTop3": ["p119", "p111", "p001"],
+        "hybTop3": ["p145", "p111", "p001"]
+      }
+    ],
+    "improvements": [
+      {
+        "id": "q01",
+        "type": "paraphrase",
+        "query": "speeding up slow database queries",
+        "deltaNdcg": 0.644,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q02",
+        "type": "paraphrase",
+        "query": "preventing browser crashes from bad fonts or slow page load",
+        "deltaNdcg": 0.9597,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q03",
+        "type": "paraphrase",
+        "query": "making bread rise better with airy holes",
+        "deltaNdcg": 0.659,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q04",
+        "type": "paraphrase",
+        "query": "trouble falling asleep at night",
+        "deltaNdcg": 0.9475,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q05",
+        "type": "paraphrase",
+        "query": "keeping houseplants alive without rotting the roots",
+        "deltaNdcg": 0.5697,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q06",
+        "type": "paraphrase",
+        "query": "cutting down useless status calls at work",
+        "deltaNdcg": 0.649,
+        "deltaRecall": 0.6667
+      },
+      {
+        "id": "q07",
+        "type": "paraphrase",
+        "query": "flowers that can poison my pet",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q08",
+        "type": "paraphrase",
+        "query": "fixing choppy video calls on wireless internet",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q09",
+        "type": "paraphrase",
+        "query": "protecting logins against phone number hijacking",
+        "deltaNdcg": 0.9639,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q10",
+        "type": "paraphrase",
+        "query": "avoiding sore knees while trekking downhill",
+        "deltaNdcg": 0.9243,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q11",
+        "type": "paraphrase",
+        "query": "building emergency cash without thinking about it",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q12",
+        "type": "paraphrase",
+        "query": "calming an anxious newly adopted dog",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q13",
+        "type": "paraphrase",
+        "query": "reducing harsh shadows when photographing people outside",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q14",
+        "type": "paraphrase",
+        "query": "keeping roasted herbs vibrant green",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q49",
+        "type": "typo",
+        "query": "sourdogh fermentaton",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q50",
+        "type": "typo",
+        "query": "postgrs indexs",
+        "deltaNdcg": 0.8587,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q51",
+        "type": "typo",
+        "query": "monstera perilte",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q52",
+        "type": "typo",
+        "query": "kettelbell squats",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q53",
+        "type": "typo",
+        "query": "espreso burr grnder",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q54",
+        "type": "typo",
+        "query": "polyurethene wood",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q55",
+        "type": "typo",
+        "query": "clikcer training dog",
+        "deltaNdcg": 0.6309,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q56",
+        "type": "typo",
+        "query": "brcypt 72 bytes",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      }
+    ]
+  },
+  "test": {
+    "byType": {
+      "all": {
+        "n": 40,
+        "lexicalRecall10": {
+          "mean": 0.45,
+          "low": 0.3,
+          "high": 0.6
+        },
+        "hybridRecall10": {
+          "mean": 0.9875,
+          "low": 0.9625,
+          "high": 1
+        },
+        "deltaRecall10": {
+          "mean": 0.5375,
+          "low": 0.3875,
+          "high": 0.6875
+        },
+        "lexicalNdcg10": {
+          "mean": 0.4394,
+          "low": 0.2894,
+          "high": 0.5894
+        },
+        "hybridNdcg10": {
+          "mean": 0.9722,
+          "low": 0.9456,
+          "high": 0.9913
+        },
+        "deltaNdcg10": {
+          "mean": 0.5328,
+          "low": 0.3851,
+          "high": 0.6806
+        }
+      },
+      "paraphrase": {
+        "n": 14,
+        "lexicalRecall10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "hybridRecall10": {
+          "mean": 0.9643,
+          "low": 0.8929,
+          "high": 1
+        },
+        "deltaRecall10": {
+          "mean": 0.9643,
+          "low": 0.8929,
+          "high": 1
+        },
+        "lexicalNdcg10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "hybridNdcg10": {
+          "mean": 0.936,
+          "low": 0.8782,
+          "high": 0.9774
+        },
+        "deltaNdcg10": {
+          "mean": 0.936,
+          "low": 0.8782,
+          "high": 0.9774
+        }
+      },
+      "exact": {
+        "n": 10,
+        "lexicalRecall10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "hybridRecall10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "deltaRecall10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "lexicalNdcg10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "hybridNdcg10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "deltaNdcg10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        }
+      },
+      "typo": {
+        "n": 8,
+        "lexicalRecall10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "hybridRecall10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "deltaRecall10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "lexicalNdcg10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "hybridNdcg10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "deltaNdcg10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        }
+      },
+      "hashtag": {
+        "n": 8,
+        "lexicalRecall10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "hybridRecall10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1
+        },
+        "deltaRecall10": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        },
+        "lexicalNdcg10": {
+          "mean": 0.9468,
+          "low": 0.8403,
+          "high": 1
+        },
+        "hybridNdcg10": {
+          "mean": 0.9727,
+          "low": 0.9181,
+          "high": 1
+        },
+        "deltaNdcg10": {
+          "mean": 0.0259,
+          "low": 0,
+          "high": 0.0778
+        }
+      }
+    },
+    "regressions": [],
+    "improvements": [
+      {
+        "id": "q15",
+        "type": "paraphrase",
+        "query": "database runs out of open connections during incidents",
+        "deltaNdcg": 0.9091,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q16",
+        "type": "paraphrase",
+        "query": "reverting UI changes when an API call errors out",
+        "deltaNdcg": 0.9328,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q17",
+        "type": "paraphrase",
+        "query": "stopping mobile double clicks from undoing an action",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q18",
+        "type": "paraphrase",
+        "query": "avoiding white flash before dark mode renders",
+        "deltaNdcg": 0.9639,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q19",
+        "type": "paraphrase",
+        "query": "why my espresso tastes sour and bitter",
+        "deltaNdcg": 0.9448,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q20",
+        "type": "paraphrase",
+        "query": "easy weeknight dinner without lots of dirty dishes",
+        "deltaNdcg": 0.6309,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q21",
+        "type": "paraphrase",
+        "query": "how to handle lower back pain from sitting all day",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q22",
+        "type": "paraphrase",
+        "query": "getting a shy kitty to hydrate more",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q23",
+        "type": "paraphrase",
+        "query": "improving stereo sound without buying pricier gear",
+        "deltaNdcg": 0.9328,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q24",
+        "type": "paraphrase",
+        "query": "segregating smart home gadgets for network safety",
+        "deltaNdcg": 0.8262,
+        "deltaRecall": 0.5
+      },
+      {
+        "id": "q25",
+        "type": "paraphrase",
+        "query": "preparing for annual performance reviews ahead of time",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q26",
+        "type": "paraphrase",
+        "query": "keeping hands warm while biking in freezing weather",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q27",
+        "type": "paraphrase",
+        "query": "practicing speaking a foreign language aloud",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q28",
+        "type": "paraphrase",
+        "query": "stopping wood panels from warping as glue cures",
+        "deltaNdcg": 0.9639,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q57",
+        "type": "typo",
+        "query": "kimchy cabbage",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q58",
+        "type": "typo",
+        "query": "mernio wool hiking",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q59",
+        "type": "typo",
+        "query": "raspbery pi dns",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q60",
+        "type": "typo",
+        "query": "avalanche becon",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q61",
+        "type": "typo",
+        "query": "cloudinry upload",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q62",
+        "type": "typo",
+        "query": "hireagana flashcards",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q63",
+        "type": "typo",
+        "query": "chiken brine grill",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q64",
+        "type": "typo",
+        "query": "fungus gnatts soil",
+        "deltaNdcg": 1,
+        "deltaRecall": 1
+      },
+      {
+        "id": "q73",
+        "type": "hashtag",
+        "query": "#coffee",
+        "deltaNdcg": 0.2075,
+        "deltaRecall": 0
+      }
+    ]
+  }
+}

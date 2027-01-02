@@ -1,0 +1,59 @@
+{
+  "at": "2027-01-02T08:31:47.718Z",
+  "hardware": "NVIDIA DGX Spark (aarch64, 20 CPUs: Cortex-X925/Cortex-A725); much faster than a 1-CPU shared Fly machine, so Fly latency will be slower.",
+  "model": "Xenova/all-MiniLM-L6-v2",
+  "dataset": {
+    "users": 500,
+    "topLevelPosts": 10000
+  },
+  "backfill": {
+    "done": true,
+    "model": "Xenova/all-MiniLM-L6-v2",
+    "scanned": 10000,
+    "embedded": 10000,
+    "skipped": 0,
+    "elapsedMs": 23580,
+    "rssMb": 373,
+    "nextCursor": "sp_010000",
+    "wallMs": 23770,
+    "postsPerSec": 420.7
+  },
+  "sizes": {
+    "postHeapMB": 4.63,
+    "postIndexesMB": 11.8,
+    "embeddingTableMB": 19.56,
+    "hnswIndexMB": 19.54,
+    "embeddingTotalMB": 39.42
+  },
+  "memoryRssMB": {
+    "flagOffIdle": 32.2,
+    "flagOffAfterLoad": null,
+    "flagOnIdleBeforeFirstQuery": 157.8,
+    "flagOnAfterWarmup": 273.4,
+    "flagOnAfterLoad": 302.1
+  },
+  "latency": {
+    "coldFirstQueryMs": 261.69,
+    "lexicalBefore": {
+      "samples": 100,
+      "p50Ms": 13.98,
+      "p95Ms": 15.29,
+      "p99Ms": 22.54,
+      "meanMs": 14.04
+    },
+    "hybridUncached": {
+      "samples": 60,
+      "p50Ms": 23.57,
+      "p95Ms": 50.31,
+      "p99Ms": 51.74,
+      "meanMs": 28.11
+    },
+    "hybridCached": {
+      "samples": 100,
+      "p50Ms": 17.78,
+      "p95Ms": 20.13,
+      "p99Ms": 20.92,
+      "meanMs": 17.88
+    }
+  }
+}

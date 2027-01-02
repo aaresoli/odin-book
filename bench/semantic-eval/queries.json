@@ -1,0 +1,588 @@
+{
+  "metadata": {
+    "disclosure": "Written by Gemini Helium; NOT human-reviewed.",
+    "createdAt": "2027-01-02",
+    "version": 1,
+    "splits": { "dev": 40, "test": 40 },
+    "relevanceScale": {
+      "2": "primary match directly answering the query",
+      "1": "relevant supporting match"
+    }
+  },
+  "queries": [
+    {
+      "id": "q01",
+      "split": "dev",
+      "type": "paraphrase",
+      "query": "speeding up slow database queries",
+      "expected": { "p001": 2, "p003": 2, "p006": 1, "p007": 1 }
+    },
+    {
+      "id": "q02",
+      "split": "dev",
+      "type": "paraphrase",
+      "query": "preventing browser crashes from bad fonts or slow page load",
+      "expected": { "p012": 2, "p011": 1, "p150": 1 }
+    },
+    {
+      "id": "q03",
+      "split": "dev",
+      "type": "paraphrase",
+      "query": "making bread rise better with airy holes",
+      "expected": { "p031": 2, "p032": 1 }
+    },
+    {
+      "id": "q04",
+      "split": "dev",
+      "type": "paraphrase",
+      "query": "trouble falling asleep at night",
+      "expected": { "p055": 2, "p057": 2, "p059": 1, "p056": 1 }
+    },
+    {
+      "id": "q05",
+      "split": "dev",
+      "type": "paraphrase",
+      "query": "keeping houseplants alive without rotting the roots",
+      "expected": { "p071": 2, "p072": 1 }
+    },
+    {
+      "id": "q06",
+      "split": "dev",
+      "type": "paraphrase",
+      "query": "cutting down useless status calls at work",
+      "expected": { "p081": 2, "p082": 2, "p084": 1 }
+    },
+    {
+      "id": "q07",
+      "split": "dev",
+      "type": "paraphrase",
+      "query": "flowers that can poison my pet",
+      "expected": { "p064": 2 }
+    },
+    {
+      "id": "q08",
+      "split": "dev",
+      "type": "paraphrase",
+      "query": "fixing choppy video calls on wireless internet",
+      "expected": { "p086": 2, "p088": 2 }
+    },
+    {
+      "id": "q09",
+      "split": "dev",
+      "type": "paraphrase",
+      "query": "protecting logins against phone number hijacking",
+      "expected": { "p140": 2, "p154": 1 }
+    },
+    {
+      "id": "q10",
+      "split": "dev",
+      "type": "paraphrase",
+      "query": "avoiding sore knees while trekking downhill",
+      "expected": { "p051": 2, "p050": 1 }
+    },
+    {
+      "id": "q11",
+      "split": "dev",
+      "type": "paraphrase",
+      "query": "building emergency cash without thinking about it",
+      "expected": { "p076": 2, "p077": 1 }
+    },
+    {
+      "id": "q12",
+      "split": "dev",
+      "type": "paraphrase",
+      "query": "calming an anxious newly adopted dog",
+      "expected": { "p061": 2, "p066": 1 }
+    },
+    {
+      "id": "q13",
+      "split": "dev",
+      "type": "paraphrase",
+      "query": "reducing harsh shadows when photographing people outside",
+      "expected": { "p092": 2, "p094": 1 }
+    },
+    {
+      "id": "q14",
+      "split": "dev",
+      "type": "paraphrase",
+      "query": "keeping roasted herbs vibrant green",
+      "expected": { "p036": 2 }
+    },
+    {
+      "id": "q15",
+      "split": "test",
+      "type": "paraphrase",
+      "query": "database runs out of open connections during incidents",
+      "expected": { "p005": 2, "p004": 1 }
+    },
+    {
+      "id": "q16",
+      "split": "test",
+      "type": "paraphrase",
+      "query": "reverting UI changes when an API call errors out",
+      "expected": { "p013": 2, "p160": 1 }
+    },
+    {
+      "id": "q17",
+      "split": "test",
+      "type": "paraphrase",
+      "query": "stopping mobile double clicks from undoing an action",
+      "expected": { "p023": 2 }
+    },
+    {
+      "id": "q18",
+      "split": "test",
+      "type": "paraphrase",
+      "query": "avoiding white flash before dark mode renders",
+      "expected": { "p025": 2, "p015": 1 }
+    },
+    {
+      "id": "q19",
+      "split": "test",
+      "type": "paraphrase",
+      "query": "why my espresso tastes sour and bitter",
+      "expected": { "p040": 2, "p039": 1 }
+    },
+    {
+      "id": "q20",
+      "split": "test",
+      "type": "paraphrase",
+      "query": "easy weeknight dinner without lots of dirty dishes",
+      "expected": { "p034": 2 }
+    },
+    {
+      "id": "q21",
+      "split": "test",
+      "type": "paraphrase",
+      "query": "how to handle lower back pain from sitting all day",
+      "expected": { "p058": 2, "p060": 1 }
+    },
+    {
+      "id": "q22",
+      "split": "test",
+      "type": "paraphrase",
+      "query": "getting a shy kitty to hydrate more",
+      "expected": { "p063": 2 }
+    },
+    {
+      "id": "q23",
+      "split": "test",
+      "type": "paraphrase",
+      "query": "improving stereo sound without buying pricier gear",
+      "expected": { "p068": 2, "p067": 1 }
+    },
+    {
+      "id": "q24",
+      "split": "test",
+      "type": "paraphrase",
+      "query": "segregating smart home gadgets for network safety",
+      "expected": { "p089": 2, "p148": 1 }
+    },
+    {
+      "id": "q25",
+      "split": "test",
+      "type": "paraphrase",
+      "query": "preparing for annual performance reviews ahead of time",
+      "expected": { "p105": 2 }
+    },
+    {
+      "id": "q26",
+      "split": "test",
+      "type": "paraphrase",
+      "query": "keeping hands warm while biking in freezing weather",
+      "expected": { "p122": 2 }
+    },
+    {
+      "id": "q27",
+      "split": "test",
+      "type": "paraphrase",
+      "query": "practicing speaking a foreign language aloud",
+      "expected": { "p128": 2, "p127": 1 }
+    },
+    {
+      "id": "q28",
+      "split": "test",
+      "type": "paraphrase",
+      "query": "stopping wood panels from warping as glue cures",
+      "expected": { "p098": 2, "p097": 1 }
+    },
+    {
+      "id": "q29",
+      "split": "dev",
+      "type": "exact",
+      "query": "PgBouncer prepared statements",
+      "expected": { "p004": 2 }
+    },
+    {
+      "id": "q30",
+      "split": "dev",
+      "type": "exact",
+      "query": "fillfactor 90",
+      "expected": { "p002": 2 }
+    },
+    {
+      "id": "q31",
+      "split": "dev",
+      "type": "exact",
+      "query": "57014 statement_timeout",
+      "expected": { "p008": 2 }
+    },
+    {
+      "id": "q32",
+      "split": "dev",
+      "type": "exact",
+      "query": "Radix keyboard trap",
+      "expected": { "p009": 2 }
+    },
+    {
+      "id": "q33",
+      "split": "dev",
+      "type": "exact",
+      "query": "TRUST_PROXY",
+      "expected": { "p027": 2 }
+    },
+    {
+      "id": "q34",
+      "split": "dev",
+      "type": "exact",
+      "query": "San Marzano tomatoes",
+      "expected": { "p033": 2 }
+    },
+    {
+      "id": "q35",
+      "split": "dev",
+      "type": "exact",
+      "query": "leucotape blister",
+      "expected": { "p050": 2 }
+    },
+    {
+      "id": "q36",
+      "split": "dev",
+      "type": "exact",
+      "query": "Bill Evans",
+      "expected": { "p067": 2 }
+    },
+    {
+      "id": "q37",
+      "split": "dev",
+      "type": "exact",
+      "query": "Reciprocal Rank Fusion",
+      "expected": { "p112": 2 }
+    },
+    {
+      "id": "q38",
+      "split": "dev",
+      "type": "exact",
+      "query": "tabular-nums",
+      "expected": { "p134": 2 }
+    },
+    {
+      "id": "q39",
+      "split": "test",
+      "type": "exact",
+      "query": "EXPLAIN ANALYZE",
+      "expected": { "p003": 2 }
+    },
+    {
+      "id": "q40",
+      "split": "test",
+      "type": "exact",
+      "query": "WCAG AA contrast",
+      "expected": { "p010": 2 }
+    },
+    {
+      "id": "q41",
+      "split": "test",
+      "type": "exact",
+      "query": "noUncheckedIndexedAccess",
+      "expected": { "p017": 2 }
+    },
+    {
+      "id": "q42",
+      "split": "test",
+      "type": "exact",
+      "query": "JWT_SECRET",
+      "expected": { "p141": 2 }
+    },
+    {
+      "id": "q43",
+      "split": "test",
+      "type": "exact",
+      "query": "hojicha",
+      "expected": { "p042": 2 }
+    },
+    {
+      "id": "q44",
+      "split": "test",
+      "type": "exact",
+      "query": "FIDO2 dongle",
+      "expected": { "p140": 2 }
+    },
+    {
+      "id": "q45",
+      "split": "test",
+      "type": "exact",
+      "query": "Designing Data-Intensive Applications",
+      "expected": { "p099": 2 }
+    },
+    {
+      "id": "q46",
+      "split": "test",
+      "type": "exact",
+      "query": "35mm prime lens",
+      "expected": { "p091": 2 }
+    },
+    {
+      "id": "q47",
+      "split": "test",
+      "type": "exact",
+      "query": "HTTP 304 Not Modified",
+      "expected": { "p135": 2 }
+    },
+    {
+      "id": "q48",
+      "split": "test",
+      "type": "exact",
+      "query": "systemd timers",
+      "expected": { "p155": 2 }
+    },
+    {
+      "id": "q49",
+      "split": "dev",
+      "type": "typo",
+      "query": "sourdogh fermentaton",
+      "expected": { "p031": 2 }
+    },
+    {
+      "id": "q50",
+      "split": "dev",
+      "type": "typo",
+      "query": "postgrs indexs",
+      "expected": { "p001": 1, "p002": 1, "p003": 2, "p145": 2 }
+    },
+    {
+      "id": "q51",
+      "split": "dev",
+      "type": "typo",
+      "query": "monstera perilte",
+      "expected": { "p071": 2 }
+    },
+    {
+      "id": "q52",
+      "split": "dev",
+      "type": "typo",
+      "query": "kettelbell squats",
+      "expected": { "p049": 2 }
+    },
+    {
+      "id": "q53",
+      "split": "dev",
+      "type": "typo",
+      "query": "espreso burr grnder",
+      "expected": { "p040": 2, "p043": 1 }
+    },
+    {
+      "id": "q54",
+      "split": "dev",
+      "type": "typo",
+      "query": "polyurethene wood",
+      "expected": { "p096": 2 }
+    },
+    {
+      "id": "q55",
+      "split": "dev",
+      "type": "typo",
+      "query": "clikcer training dog",
+      "expected": { "p066": 2 }
+    },
+    {
+      "id": "q56",
+      "split": "dev",
+      "type": "typo",
+      "query": "brcypt 72 bytes",
+      "expected": { "p029": 2 }
+    },
+    {
+      "id": "q57",
+      "split": "test",
+      "type": "typo",
+      "query": "kimchy cabbage",
+      "expected": { "p037": 2 }
+    },
+    {
+      "id": "q58",
+      "split": "test",
+      "type": "typo",
+      "query": "mernio wool hiking",
+      "expected": { "p052": 2 }
+    },
+    {
+      "id": "q59",
+      "split": "test",
+      "type": "typo",
+      "query": "raspbery pi dns",
+      "expected": { "p087": 2 }
+    },
+    {
+      "id": "q60",
+      "split": "test",
+      "type": "typo",
+      "query": "avalanche becon",
+      "expected": { "p138": 2 }
+    },
+    {
+      "id": "q61",
+      "split": "test",
+      "type": "typo",
+      "query": "cloudinry upload",
+      "expected": { "p116": 2 }
+    },
+    {
+      "id": "q62",
+      "split": "test",
+      "type": "typo",
+      "query": "hireagana flashcards",
+      "expected": { "p127": 2 }
+    },
+    {
+      "id": "q63",
+      "split": "test",
+      "type": "typo",
+      "query": "chiken brine grill",
+      "expected": { "p136": 2 }
+    },
+    {
+      "id": "q64",
+      "split": "test",
+      "type": "typo",
+      "query": "fungus gnatts soil",
+      "expected": { "p072": 2 }
+    },
+    {
+      "id": "q65",
+      "split": "dev",
+      "type": "hashtag",
+      "query": "#postgres",
+      "expected": {
+        "p001": 2,
+        "p002": 2,
+        "p004": 2,
+        "p005": 2,
+        "p007": 2,
+        "p028": 2,
+        "p111": 2,
+        "p112": 2,
+        "p114": 2,
+        "p119": 2,
+        "p131": 2,
+        "p132": 2,
+        "p145": 2
+      }
+    },
+    {
+      "id": "q66",
+      "split": "dev",
+      "type": "hashtag",
+      "query": "#woodworking",
+      "expected": { "p095": 2, "p096": 2, "p097": 2, "p098": 2 }
+    },
+    {
+      "id": "q67",
+      "split": "dev",
+      "type": "hashtag",
+      "query": "#baking",
+      "expected": { "p031": 2, "p032": 2, "p038": 2 }
+    },
+    {
+      "id": "q68",
+      "split": "dev",
+      "type": "hashtag",
+      "query": "#cats",
+      "expected": { "p063": 2, "p064": 2, "p065": 2, "p146": 2 }
+    },
+    {
+      "id": "q69",
+      "split": "dev",
+      "type": "hashtag",
+      "query": "#networking",
+      "expected": { "p086": 2, "p087": 2, "p088": 2, "p089": 2 }
+    },
+    {
+      "id": "q70",
+      "split": "dev",
+      "type": "hashtag",
+      "query": "#accessibility",
+      "expected": { "p009": 2, "p010": 2, "p133": 2, "p142": 2, "p149": 2 }
+    },
+    {
+      "id": "q71",
+      "split": "dev",
+      "type": "hashtag",
+      "query": "#sleep",
+      "expected": { "p055": 2, "p056": 2, "p057": 2, "p059": 2 }
+    },
+    {
+      "id": "q72",
+      "split": "dev",
+      "type": "hashtag",
+      "query": "#sre",
+      "expected": { "p005": 2, "p024": 2, "p026": 2, "p129": 2, "p130": 2 }
+    },
+    {
+      "id": "q73",
+      "split": "test",
+      "type": "hashtag",
+      "query": "#coffee",
+      "expected": { "p039": 2, "p040": 2, "p041": 2, "p043": 2, "p044": 2 }
+    },
+    {
+      "id": "q74",
+      "split": "test",
+      "type": "hashtag",
+      "query": "#gardening",
+      "expected": { "p071": 2, "p073": 2, "p074": 2, "p075": 2 }
+    },
+    {
+      "id": "q75",
+      "split": "test",
+      "type": "hashtag",
+      "query": "#photography",
+      "expected": { "p091": 2, "p092": 2, "p093": 2, "p094": 2, "p156": 2 }
+    },
+    {
+      "id": "q76",
+      "split": "test",
+      "type": "hashtag",
+      "query": "#career",
+      "expected": { "p103": 2, "p104": 2, "p105": 2, "p106": 2 }
+    },
+    {
+      "id": "q77",
+      "split": "test",
+      "type": "hashtag",
+      "query": "#remotework",
+      "expected": { "p081": 2, "p082": 2, "p084": 2, "p147": 2 }
+    },
+    {
+      "id": "q78",
+      "split": "test",
+      "type": "hashtag",
+      "query": "#buildinpublic",
+      "expected": { "p124": 2, "p125": 2, "p152": 2 }
+    },
+    {
+      "id": "q79",
+      "split": "test",
+      "type": "hashtag",
+      "query": "#cycling",
+      "expected": { "p048": 2, "p121": 2, "p122": 2, "p157": 2 }
+    },
+    {
+      "id": "q80",
+      "split": "test",
+      "type": "hashtag",
+      "query": "#dogs",
+      "expected": { "p061": 2, "p062": 2, "p066": 2 }
+    }
+  ]
+}
