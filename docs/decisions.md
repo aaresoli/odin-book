@@ -237,6 +237,7 @@ Dependabot (`.github/dependabot.yml`) proposes grouped minor and patch updates.
 6. **Evaluation discipline.** Quality is measured on a committed corpus and ≥60 pre-registered queries (paraphrases, exact words, typos, hashtags) split into `dev` and `test`, tuning only on `dev` and reporting recall@10 and nDCG@10 with confidence intervals and per-type breakdowns (including regressions). AI-written labels are explicitly disclosed as not human-reviewed.
 
 **Consequences.**
+
 - Default deployments behave identically to before, with zero extra RAM, startup time, or DB objects on plain `postgres:16-alpine`.
 - Enabling semantic search requires `pgvector` on Postgres, running `npm run embeddings:backfill` for existing posts, sufficient container memory for the ONNX runtime (measured before recommending a Fly VM size), and `SEMANTIC_SEARCH_ENABLED=true`.
 - When the embedding worker is cold, slow, or failing, or when Postgres lacks `pgvector`, users still get existing full-text and trigram search instead of errors.

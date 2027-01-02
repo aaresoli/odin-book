@@ -19,6 +19,8 @@ x-backend-env: &backend-env
 
 services:
   postgres:
+    # Plain postgres:16-alpine works with the default SEMANTIC_SEARCH_ENABLED=false.
+    # To test semantic search (ADR-018), swap this image to pgvector/pgvector:pg16.
     image: postgres:16-alpine
     restart: unless-stopped
     environment:

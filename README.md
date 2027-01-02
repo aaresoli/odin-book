@@ -138,7 +138,20 @@ How to run each suite: [CONTRIBUTING.md](CONTRIBUTING.md#testing).
 
 ## Deployment
 
-The API ships as a Docker image to **Fly.io**; its release command runs migrations and creates the demo account. The SPA deploys to **Vercel**, or anywhere as the nginx image. Step-by-step instructions, environment variables and the CSP setup are in **[docs/deployment.md](docs/deployment.md)**.
+The API ships as a Docker image to **Fly.io**; its release command runs migrations and creates the demo account. The SPA deploys to **Vercel**, or anywhere as the nginx image. Step-by-step instructions, environment variables and the CSP setup are in **[docs/deployment.md](docs/deployment.md)**; the ordered launch checklist is in **[docs/go-live.md](docs/go-live.md)**. The planned addresses `odin-book-api.fly.dev` and `odin-book.vercel.app` do not currently serve this app.
+
+## Optional semantic post search (ADR-018)
+
+Post search supports opt-in hybrid semantic search behind `SEMANTIC_SEARCH_ENABLED=true` (default `false`; with it off, search runs the existing Postgres full-text and trigram query unchanged and never loads the embedding model). When enabled, a CPU worker thread runs `Xenova/all-MiniLM-L6-v2` (Apache-2.0, 384-dim quantized ONNX, no API key or token), stores vectors in a separate `odin_semantic.post_embedding` table (pgvector HNSW), and fuses lexical and semantic ranks with Reciprocal Rank Fusion (falling back to lexical search on timeout, error, or Postgres without `pgvector`). Migrations stay safe on plain `postgres:16-alpine`.
+
+- **Quality** (pre-registered 160-post corpus, 40 dev / 40 test queries; **queries and labels were written by Gemini Helium and not human-reviewed**, tuned on `dev` only to `minSimilarity=0.15, semWeight=1.0, rrfK=60`, [data and script](bench/semantic-eval/)):
+  - **Test split (n=40):** `recall@10` **0.4500 [0.30, 0.60] → 0.9875 [0.9625, 1.00]**, `nDCG@10` **0.4394 [0.2894, 0.5894] → 0.9722 [0.9456, 0.9913]** (+0.5328 [+0.3851, +0.6806]). By type: paraphrase (14) R@10 `0 → 0.9643`, nDCG@10 `0 → 0.9360`; exact (10) `1 → 1` on both; typo (8) `0 → 1` on both; hashtag (8) R@10 `1 → 1`, nDCG@10 `0.9468 → 0.9727`. Zero regressions on `test`.
+  - **Dev split (n=40):** `recall@10` `0.4423 → 0.9821`, `nDCG@10` `0.4476 → 0.9418`, with **1 regression**: `#postgres` (`q65`, nDCG `0.9052 → 0.8643`, R@10 `0.6923 → 0.6154`), because semantically related non-hashtag Postgres posts ranked ahead of a few `#postgres` posts.
+- **Speed, backfill, storage, and memory** (10,000 top-level posts, 500 users, PostgreSQL 16.16 + pgvector 1.0.0, [results](bench/semantic-eval/speed-results.json)):
+  - Search latency: lexical before `p50 14.11 / p95 15.73 ms` → hybrid uncached `p50 22.72 / p95 53.18 ms`, hybrid cached (LRU hit) `p50 15.55 / p95 16.85 ms` (cold first query `278.93 ms`).
+  - Backfill: `24.7 s` (`405.2 posts/s`, peak RSS `383 MB`).
+  - Storage: `19.56 MB` embedding table + `19.54 MB` HNSW index (`39.42 MB` total for 10k posts).
+  - Memory (Docker smoke test): `123.5 MiB` (flag off) vs `232.5 MiB` (flag on after cold query); under 10k-post load `299.5 MB` RSS (flag on). Backend Docker image (`node:22.24-slim`): `956 MB`.
 
 ## Roadmap
 
