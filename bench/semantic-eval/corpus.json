@@ -1,0 +1,802 @@
+[
+  {
+    "id": "p001",
+    "author": "priya_sql",
+    "content": "Cut our feed latency from 58ms to 6ms by rewriting the ORM N+1 into a single LATERAL query and turning off Postgres JIT for short OLTP reads. #postgres #sql"
+  },
+  {
+    "id": "p002",
+    "author": "priya_sql",
+    "content": "Remember fillfactor = 90 on tables that get constant counter updates. Leaving headroom on heap pages lets HOT updates skip touching every index. #postgres"
+  },
+  {
+    "id": "p003",
+    "author": "priya_sql",
+    "content": "When EXPLAIN ANALYZE shows a sequential scan on a 5M-row table, check whether your predicate wraps the indexed column in lower() or coalesce(). Classic trap."
+  },
+  {
+    "id": "p004",
+    "author": "sam_rivera",
+    "content": "Transaction-mode PgBouncer will silently break named prepared statements unless your driver disables them or you switch to session pooling. Got bitten hard today. #postgres #devops"
+  },
+  {
+    "id": "p005",
+    "author": "ben_oncall",
+    "content": "Connection pool exhaustion at 2am usually means someone forgot a timeout on an outbound HTTP call inside a database transaction. Keep transactions tiny! #postgres #sre"
+  },
+  {
+    "id": "p006",
+    "author": "priya_sql",
+    "content": "Keyset pagination beats OFFSET for infinite scroll every single time. OFFSET 50000 still walks and throws away fifty thousand rows before returning twenty. #sql"
+  },
+  {
+    "id": "p007",
+    "author": "marcus_t",
+    "content": "Running VACUUM (ANALYZE) right after a huge bulk delete cleared up the stale planner stats that were making our lookup crawl. Boring maintenance pays off. #postgres"
+  },
+  {
+    "id": "p008",
+    "author": "priya_sql",
+    "content": "If a Postgres query hits error 57014, your statement_timeout fired and canceled it. Better to fail fast in a bulkhead pool than starve the whole API."
+  },
+  {
+    "id": "p009",
+    "author": "maya_codes",
+    "content": "Switched our modal dialog to Radix primitives so keyboard trap, Escape handling, and focus return work out of the box without brittle custom code. #accessibility #react"
+  },
+  {
+    "id": "p010",
+    "author": "maya_codes",
+    "content": "Our yellow accent color looks great as a button fill with dark text, but fails WCAG AA contrast on a white background. Using a darker ink token fixed it. #accessibility #css"
+  },
+  {
+    "id": "p011",
+    "author": "ravi_js",
+    "content": "Lazy-loading the emoji picker and GIF search shaved 62 kB brotli off the initial JS bundle. Only download heavy widgets when someone actually opens them. #webperf #javascript"
+  },
+  {
+    "id": "p012",
+    "author": "ravi_js",
+    "content": "Tip: set font-display: swap and subset Inter to Latin core glyphs so mobile browsers stop hiding headlines while waiting for unused Cyrillic characters. #webperf #css"
+  },
+  {
+    "id": "p013",
+    "author": "lena_react",
+    "content": "Optimistic UI updates feel magical until a request fails. Always snapshot the previous TanStack Query cache entry in onMutate so onError can roll it back cleanly. #react"
+  },
+  {
+    "id": "p014",
+    "author": "lena_react",
+    "content": "Stop putting derived state into useEffect. Compute it straight during render and your component suddenly drops half its bugs and extra paint cycles. #react"
+  },
+  {
+    "id": "p015",
+    "author": "ada_designs",
+    "content": "Prefer CSS custom properties for light and dark themes instead of scattering conditional classes across fifty components. One token swap updates everything. #css #design"
+  },
+  {
+    "id": "p016",
+    "author": "maya_codes",
+    "content": "Just hit a weird layout shift on iOS Safari when the virtual keyboard pops up. Using dvh instead of vh kept the bottom composer bar anchored where it belongs. #css #mobile"
+  },
+  {
+    "id": "p017",
+    "author": "jonas_b",
+    "content": "Strict TypeScript caught a subtle undefined crash in our cursor decoder before code review even started. noUncheckedIndexedAccess is annoying for a day and priceless forever. #typescript"
+  },
+  {
+    "id": "p018",
+    "author": "jonas_b",
+    "content": "Rewrote our log parser from regex backtracking to a tiny state machine in Rust. Memory dropped 10x and throughput went straight through the roof. #rust"
+  },
+  {
+    "id": "p019",
+    "author": "aisha_oss",
+    "content": "Pinned every GitHub Action to its full commit SHA instead of @v4 tags. Tags are mutable; commit hashes are how you sleep better about supply chain risk. #security #devops"
+  },
+  {
+    "id": "p020",
+    "author": "tom_ops",
+    "content": "Graceful shutdown checklist: stop accepting new sockets, tell open SSE streams to reconnect, drain in-flight HTTP calls, then close DB and Redis pools. #devops #nodejs"
+  },
+  {
+    "id": "p021",
+    "author": "ben_oncall",
+    "content": "Never put a long-lived JWT in a query string. Access logs, browser history, and proxy referrers keep URLs forever. Exchange it for a 60-second single-use ticket instead. #security"
+  },
+  {
+    "id": "p022",
+    "author": "marcus_t",
+    "content": "Make your Docker runtime stage run as a non-root user and drop build tooling with a multi-stage build. Smaller image, way smaller blast radius. #docker #security"
+  },
+  {
+    "id": "p023",
+    "author": "sam_rivera",
+    "content": "Idempotent PUT endpoints solved our mobile double-tap bug completely. Retrying a like or follow twice on a flaky train connection should never flip state back off. #api"
+  },
+  {
+    "id": "p024",
+    "author": "ben_oncall",
+    "content": "Our Redis cache went down during a node rotation and nothing broke because rate limits failed open and pub/sub degraded gracefully to in-process events. #redis #sre"
+  },
+  {
+    "id": "p025",
+    "author": "elena_docs",
+    "content": "If your CSP header blocks inline scripts, move theme initialization into a tiny external file in head so dark mode applies before first paint without flashing white. #security #webperf"
+  },
+  {
+    "id": "p026",
+    "author": "tom_ops",
+    "content": "Liveness and readiness probes are different contracts. /health should only prove the event loop responds; /health/ready checks Postgres and reports Redis status. #devops #sre"
+  },
+  {
+    "id": "p027",
+    "author": "marcus_t",
+    "content": "Rate limiting behind a reverse proxy broke until we configured TRUST_PROXY = 1. Otherwise every visitor looked like the load balancer's IP address. #security #nodejs"
+  },
+  {
+    "id": "p028",
+    "author": "sam_rivera",
+    "content": "Advisory locks sorted by ascending UUID prevent deadlocks when two users block or follow each other at the exact same millisecond. #postgres #concurrency"
+  },
+  {
+    "id": "p029",
+    "author": "noah_learns",
+    "content": "TIL bcrypt silently ignores bytes past 72 characters. Always validate password byte length on the server, not just JS string .length, especially with emoji! #security"
+  },
+  {
+    "id": "p030",
+    "author": "aisha_oss",
+    "content": "Running npm audit --omit=dev in CI is useful signal, while dependency-review blocks newly introduced high-severity CVEs on pull requests. #security #devops"
+  },
+  {
+    "id": "p031",
+    "author": "hana_s",
+    "content": "Sourdough breakthrough: dropping bulk fermentation temp to 23C and stretching every 30 minutes finally gave me an open lacy crumb instead of a dense brick. #baking #cooking"
+  },
+  {
+    "id": "p032",
+    "author": "hana_s",
+    "content": "Always weigh flour on a kitchen scale instead of scooping with measuring cups. One packed cup can sneak in 30 extra grams and ruin cookie texture. #baking"
+  },
+  {
+    "id": "p033",
+    "author": "sofia_r",
+    "content": "Made Sunday ragu by simmering crushed San Marzano tomatoes with garlic, basil, and a parmesan rind for three hours. The whole apartment smells incredible. #cooking"
+  },
+  {
+    "id": "p034",
+    "author": "grace_ok",
+    "content": "Weeknight lifesaver: roast chickpeas, sweet potato, and broccoli on one sheet pan at 215C with smoked paprika and olive oil. Zero pile of pots afterward. #cooking"
+  },
+  {
+    "id": "p035",
+    "author": "kai_outside",
+    "content": "Cast iron skillet care is simpler than Reddit claims. Scrub hot with a splash of water, dry on the burner for a minute, wipe a whisper of oil on it. Done. #cooking"
+  },
+  {
+    "id": "p036",
+    "author": "hana_s",
+    "content": "If your homemade pesto turns brown an hour later, blanch the basil leaves for ten seconds and shock them in ice water before blending. Stays electric green! #cooking"
+  },
+  {
+    "id": "p037",
+    "author": "sofia_r",
+    "content": "Fermented my own kimchi last weekend using napa cabbage, gochugaru, ginger, and radish. Day four is the tangy sweet spot on top of steamed rice and eggs. #cooking"
+  },
+  {
+    "id": "p038",
+    "author": "grace_ok",
+    "content": "Tried browning the butter before whisking into banana bread batter. That toasted nutty aroma makes it taste like a bakery loaf with almost zero extra effort. #baking"
+  },
+  {
+    "id": "p039",
+    "author": "hana_s",
+    "content": "Dialed in a light-roast Ethiopian pour-over at 94C with a 1:16 ratio and a 45-second bloom. Bright blueberry notes and clean finish, zero bitterness. #coffee"
+  },
+  {
+    "id": "p040",
+    "author": "sam_rivera",
+    "content": "Burr grinders make a night-and-day difference over blade choppers. Uniform particle size stops your morning espresso from tasting both sour and burnt at once. #coffee"
+  },
+  {
+    "id": "p041",
+    "author": "hana_s",
+    "content": "Cold brew tip: steep coarse grounds in filtered water inside the fridge for 16 hours, then strain through a paper filter for super smooth concentrate. #coffee"
+  },
+  {
+    "id": "p042",
+    "author": "leo_builds",
+    "content": "Replaced my afternoon double shot with roasted hojicha green tea and my jittery 4pm anxiety vanished completely. Still cozy and warm at the desk. #tea"
+  },
+  {
+    "id": "p043",
+    "author": "zoe_draws",
+    "content": "Descaled the espresso machine for the first time in six months and the pump sounds half as loud. Hard water quietly murders boiler valves. #coffee"
+  },
+  {
+    "id": "p044",
+    "author": "maya_codes",
+    "content": "Oat milk foams best for latte art when you stop steaming around 58C. Go hotter and the microfoam collapses into flat bubbles right away. #coffee"
+  },
+  {
+    "id": "p045",
+    "author": "kai_outside",
+    "content": "First 10K under 50 minutes! Slowing down on my easy weekday jogs so my heart rate stayed conversational paid off way more than smashing intervals every day. #running #fitness"
+  },
+  {
+    "id": "p046",
+    "author": "kai_outside",
+    "content": "Rotating two pairs of running shoes lets the midsole foam rebound between workouts and actually makes both pairs last longer before losing cushion. #running"
+  },
+  {
+    "id": "p047",
+    "author": "leo_builds",
+    "content": "Shin splints knocked me out for two weeks until a physio had me do calf raises and cut my weekly mileage bump to 10% max. Boring recovery works. #running #fitness"
+  },
+  {
+    "id": "p048",
+    "author": "jonas_b",
+    "content": "Swapped my stationary trainer for gravel cycling along the river trail. Two hours pass in a blink when there are trees and wind instead of a basement wall. #cycling #fitness"
+  },
+  {
+    "id": "p049",
+    "author": "grace_ok",
+    "content": "Twenty minutes of kettlebell swings and goblet squats before breakfast gives me more steady focus than scrolling news with my eyes half shut. #fitness"
+  },
+  {
+    "id": "p050",
+    "author": "kai_outside",
+    "content": "Always pack a tiny blister kit and leucotape on multi-day mountain hikes. Fixing a hot spot at mile three saves you from limping back to the trailhead. #hiking"
+  },
+  {
+    "id": "p051",
+    "author": "kai_outside",
+    "content": "Started carrying trekking poles on steep alpine descents and my knees stopped aching the morning after. Wish I had swallowed my pride years ago. #hiking"
+  },
+  {
+    "id": "p052",
+    "author": "ada_designs",
+    "content": "Layered merino wool base layer under a wind shell keeps you warm on a ridge without turning into a clammy swamp on the climb up. Cotton is a trap. #hiking"
+  },
+  {
+    "id": "p053",
+    "author": "sofia_r",
+    "content": "Camping in the desert in October: warm sunny afternoons, freezing midnight stars, and zero mosquitoes. A sleeping pad with R-value 4+ makes all the difference. #camping #travel"
+  },
+  {
+    "id": "p054",
+    "author": "kai_outside",
+    "content": "Leaving the trailhead before sunrise meant having the entire alpine lake to ourselves for an hour before the crowds arrived from the parking lot. #hiking #travel"
+  },
+  {
+    "id": "p055",
+    "author": "grace_ok",
+    "content": "Moving my phone charger across the bedroom stopped the midnight doomscroll immediately. Falling asleep takes ten minutes instead of an hour now. #sleep"
+  },
+  {
+    "id": "p056",
+    "author": "ben_oncall",
+    "content": "Ten minutes of bright outdoor sunlight right after waking up fixed my stubborn winter grogginess better than any supplement I ever bought. #sleep #health"
+  },
+  {
+    "id": "p057",
+    "author": "elena_docs",
+    "content": "Cooling the bedroom to 18C and swapping a heavy polyester duvet for breathable cotton cut out my 3am wakeups completely. #sleep"
+  },
+  {
+    "id": "p058",
+    "author": "ravi_js",
+    "content": "Set a strict 20-minute walking break timer every afternoon. My stubborn lower back tightness from sitting at a desk eight hours basically disappeared. #health"
+  },
+  {
+    "id": "p059",
+    "author": "ada_designs",
+    "content": "Blue-light glasses felt mostly placebo, but dimming overhead lamps after 9pm genuinely helps my brain wind down for bedtime. #sleep"
+  },
+  {
+    "id": "p060",
+    "author": "sofia_r",
+    "content": "Switching to a standing desk only helped once I got an anti-fatigue mat and kept alternating sitting and standing every hour instead of locking my knees. #health"
+  },
+  {
+    "id": "p061",
+    "author": "zoe_draws",
+    "content": "Adopted a nervous rescue hound last month. Teaching her to decompress with sniff walks in quiet parks built way more confidence than crowded dog parks. #dogs #pets"
+  },
+  {
+    "id": "p062",
+    "author": "maya_codes",
+    "content": "Freezing plain pumpkin puree and kibble inside a rubber toy buys me 25 peaceful minutes during video calls without my puppy chewing speaker cables. #dogs"
+  },
+  {
+    "id": "p063",
+    "author": "elena_docs",
+    "content": "Moved the cat's water fountain across the room from her food bowl and she suddenly started drinking twice as much every day. Whiskers hate cramped spots too. #cats #pets"
+  },
+  {
+    "id": "p064",
+    "author": "noah_learns",
+    "content": "PSA: lilies are dangerously toxic to felines — even a tiny speck of pollen groomed off fur can cause sudden kidney failure. Keep bouquets lily-free! #cats"
+  },
+  {
+    "id": "p065",
+    "author": "zoe_draws",
+    "content": "Bought a stainless steel litter box after getting tired of scratched plastic absorbing odor. Zero lingering smell and wipes clean in thirty seconds. #cats"
+  },
+  {
+    "id": "p066",
+    "author": "marcus_t",
+    "content": "Positive reinforcement clicker training taught our terrier mix to stay calmly on his mat while delivery drivers knock. Took three weeks of tiny treats. #dogs"
+  },
+  {
+    "id": "p067",
+    "author": "ada_designs",
+    "content": "Cleaned twenty thrift-store jazz LPs with distilled water and a microfiber brush. The crackle vanished and Bill Evans sounds like he is in the living room. #vinyl #music"
+  },
+  {
+    "id": "p068",
+    "author": "ravi_js",
+    "content": "Pulling speakers half a meter away from the rear wall tightened up muddy bass way more than spending $400 on a fancier amplifier. Room acoustics win again. #audio #music"
+  },
+  {
+    "id": "p069",
+    "author": "jonas_b",
+    "content": "Learning bass guitar finally made me hear how drummers lock into chord changes. Suddenly every song I thought I knew sounds twice as deep. #music"
+  },
+  {
+    "id": "p070",
+    "author": "leo_builds",
+    "content": "Made a zero-lyrics ambient playlist for deep coding sessions. My brain stops trying to finish sentences from vocals while I debug async races. #music"
+  },
+  {
+    "id": "p071",
+    "author": "zoe_draws",
+    "content": "Repotted my yellowing monstera into chunky bark and perlite mix because the dense peat soil stayed soggy for two weeks straight. New fenestrated leaf already! #plants #gardening"
+  },
+  {
+    "id": "p072",
+    "author": "sofia_r",
+    "content": "Fungus gnats drove me crazy until I started bottom-watering houseplants and dusting cinnamon on top of the soil. Dry topsoil breaks their lifecycle. #plants"
+  },
+  {
+    "id": "p073",
+    "author": "grace_ok",
+    "content": "Starting tomato seeds indoors under a cheap shop light hung five centimeters above the trays prevented spindly leggy stems this spring. #gardening"
+  },
+  {
+    "id": "p074",
+    "author": "elena_docs",
+    "content": "Mulching raised beds with shredded autumn leaves cut my summer watering in half and kept the squash roots cool during a brutal heatwave. #gardening"
+  },
+  {
+    "id": "p075",
+    "author": "kai_outside",
+    "content": "Planting marigolds and nasturtiums around the veggie patch lured aphids away from the peppers and brought in tons of hovering bees. #gardening"
+  },
+  {
+    "id": "p076",
+    "author": "sam_rivera",
+    "content": "Automating a transfer straight to a high-yield savings account on payday makes emergency fund growth painless. You never miss money that never sits in checking. #finance"
+  },
+  {
+    "id": "p077",
+    "author": "leo_builds",
+    "content": "Cancelled four forgotten SaaS subscriptions during my quarterly bank statement audit and saved $140 a month. Calendar reminders before free trials end are gold. #finance"
+  },
+  {
+    "id": "p078",
+    "author": "grace_ok",
+    "content": "Low-fee broad index funds beat my friends' stock-picking spreadsheets over a ten-year stretch. Time in the market plus low expense ratios is boring and effective. #investing #finance"
+  },
+  {
+    "id": "p079",
+    "author": "noah_learns",
+    "content": "Tracked every single coffee, takeout, and impulse gadget for 30 days in a plain spreadsheet. Seeing the real monthly total beat any budgeting app guilt trip. #finance"
+  },
+  {
+    "id": "p080",
+    "author": "ben_oncall",
+    "content": "A 401k employer match is literally instant guaranteed return before market gains even start. Contribute at least enough to capture every dollar of it. #investing"
+  },
+  {
+    "id": "p081",
+    "author": "sofia_r",
+    "content": "Turned half of our weekly status meetings into short written Loom-style updates and Friday threads. Everyone reclaimed six hours of uninterrupted maker time. #remotework"
+  },
+  {
+    "id": "p082",
+    "author": "grace_ok",
+    "content": "Meeting agenda rule that changed our team: no written doc and clear decision prompt 24 hours ahead, no calendar invite stays on the books. #remotework"
+  },
+  {
+    "id": "p083",
+    "author": "elena_docs",
+    "content": "Writing architecture decision records (ADRs) right when choices happen saves new hires from guessing why a weird workaround exists two years later. #engineering"
+  },
+  {
+    "id": "p084",
+    "author": "sofia_r",
+    "content": "Distributed teams across five time zones work best when decisions live in public channels instead of disappearing inside private DMs. #remotework"
+  },
+  {
+    "id": "p085",
+    "author": "maya_codes",
+    "content": "Good code review feedback asks questions and separates blocking bugs from tiny style nits. Nobody learns faster when they feel ambushed in comments. #engineering"
+  },
+  {
+    "id": "p086",
+    "author": "tom_ops",
+    "content": "Running an Ethernet cable through the wall for my office desk killed every single Zoom audio stutter. Wi-Fi mesh is great for phones, wire beats it for work. #networking"
+  },
+  {
+    "id": "p087",
+    "author": "ben_oncall",
+    "content": "Set up a local DNS blocker on a Raspberry Pi and home page loads immediately felt cleaner with far fewer creepy ad trackers phoning home. #networking #homelab"
+  },
+  {
+    "id": "p088",
+    "author": "tom_ops",
+    "content": "If your apartment Wi-Fi drops every evening at 7pm, scan nearby routers and switch the 5GHz channel off the congested default. Night-and-day stability. #networking"
+  },
+  {
+    "id": "p089",
+    "author": "marcus_t",
+    "content": "Isolated all my cheap smart plugs and cameras onto a separate guest VLAN so a buggy IoT firmware update can never scan my laptop or NAS. #security #networking"
+  },
+  {
+    "id": "p090",
+    "author": "tom_ops",
+    "content": "Tested restoring my automated home server backup onto a blank drive today. An untested backup is just a comforting fairy tale until hardware dies. #homelab #devops"
+  },
+  {
+    "id": "p091",
+    "author": "zoe_draws",
+    "content": "Shooting exclusively with a 35mm prime lens forced me to zoom with my feet and notice framing instead of twisting a zoom ring all afternoon. #photography"
+  },
+  {
+    "id": "p092",
+    "author": "ada_designs",
+    "content": "Overcast afternoons are secretly the best portrait lighting. Huge diffused sky gives soft skin tones with zero harsh squinting shadows under the eyes. #photography"
+  },
+  {
+    "id": "p093",
+    "author": "kai_outside",
+    "content": "Expose slightly to the right on snowy landscapes so your camera meter doesn't turn bright white snowdrifts into muddy gray mush. #photography"
+  },
+  {
+    "id": "p094",
+    "author": "zoe_draws",
+    "content": "Shooting RAW saved a sunset photo where the foreground cliffs were totally black. Pulling up shadows cleanly without banding is magic. #photography"
+  },
+  {
+    "id": "p095",
+    "author": "jonas_b",
+    "content": "Sharpening my hand plane iron on a 1000/6000 water stone turned tear-out misery into whisper-thin translucent curls of walnut. Sharp blades are safer too. #woodworking"
+  },
+  {
+    "id": "p096",
+    "author": "jonas_b",
+    "content": "Wipe-on polyurethane beats thick brushed coats for beginners — zero brush streaks and dust nibs sand right off between thin layers. #woodworking"
+  },
+  {
+    "id": "p097",
+    "author": "marcus_t",
+    "content": "Measure twice, mark with a knife line instead of a fat carpenter pencil, and suddenly mitered picture-frame corners close without ugly gaps. #woodworking"
+  },
+  {
+    "id": "p098",
+    "author": "jonas_b",
+    "content": "Always put clamps on both the top and bottom of a panel glue-up to keep boards from cupping like potato chips while the PVA dries overnight. #woodworking"
+  },
+  {
+    "id": "p099",
+    "author": "elena_docs",
+    "content": "Finished reading Designing Data-Intensive Applications for the second time. The replication lag chapter still explains half of all production bugs I see. #books"
+  },
+  {
+    "id": "p100",
+    "author": "ada_designs",
+    "content": "A tiny indie cinema downtown screened Arrival in 35mm last night. The sound design and slow quiet tension hit so much harder off a laptop screen. #movies"
+  },
+  {
+    "id": "p101",
+    "author": "ravi_js",
+    "content": "Started carrying a paperback instead of scrolling on the subway. Read twelve novels this year and my commute actually feels relaxing. #books"
+  },
+  {
+    "id": "p102",
+    "author": "zoe_draws",
+    "content": "Ghibli movies nail visual pacing — letting characters sit silently watching rain on a porch builds more emotion than five minutes of frantic dialogue. #movies"
+  },
+  {
+    "id": "p103",
+    "author": "noah_learns",
+    "content": "Before technical interviews, narrating my brute-force solution out loud first stops me from freezing up and lets the interviewer steer me toward the optimal path. #career #interviews"
+  },
+  {
+    "id": "p104",
+    "author": "grace_ok",
+    "content": "Hiring managers love hearing about a real mistake you made, how you caught it, and what guardrail you added afterward. Own the outage instead of blaming tools. #career #interviews"
+  },
+  {
+    "id": "p105",
+    "author": "maya_codes",
+    "content": "Keep a brag doc updated every Friday with shipped metrics, bugs prevented, and teammates helped. Annual review season goes from panic to copy-paste. #career"
+  },
+  {
+    "id": "p106",
+    "author": "leo_builds",
+    "content": "When negotiating a job offer, ask about the full band including equity refreshers, signing bonus, and remote stipend rather than fixating only on base salary. #career"
+  },
+  {
+    "id": "p107",
+    "author": "sofia_r",
+    "content": "Packing carry-on only for a ten-day Europe trip using merino tees and packing cubes saved me from a lost-luggage disaster at Heathrow. #travel"
+  },
+  {
+    "id": "p108",
+    "author": "hana_s",
+    "content": "Riding overnight sleeper trains between cities beats budget airport security lines every time. Fall asleep in one downtown and wake up with coffee in another. #travel"
+  },
+  {
+    "id": "p109",
+    "author": "kai_outside",
+    "content": "Download offline transit and street maps before boarding international flights. Landing at midnight with no cell signal is zero fun otherwise. #travel"
+  },
+  {
+    "id": "p110",
+    "author": "ada_designs",
+    "content": "Best travel souvenir is skipping the airport magnet and buying a notebook or kitchen towel from a tiny neighborhood shop people actually use. #travel"
+  },
+  {
+    "id": "p111",
+    "author": "noah_learns",
+    "content": "Postgres full-text search with to_tsvector('simple', ...) is super fast, though it doesn't do stemming or understand synonyms out of the box. #postgres #search"
+  },
+  {
+    "id": "p112",
+    "author": "priya_sql",
+    "content": "Combining lexical BM25 or FTS ranks with dense vector cosine similarity using Reciprocal Rank Fusion avoids fragile score normalization. #search #postgres"
+  },
+  {
+    "id": "p113",
+    "author": "ravi_js",
+    "content": "A tiny 384-dim quantized embedding model runs surprisingly fast on CPU inside a Node worker thread without blocking Express request handling. #nodejs #search"
+  },
+  {
+    "id": "p114",
+    "author": "tom_ops",
+    "content": "Always put an explicit memory limit on HNSW vector index builds and measure RSS before choosing a 512MB container size in production. #postgres #devops"
+  },
+  {
+    "id": "p115",
+    "author": "sam_rivera",
+    "content": "SSE with EventSource automatically reconnects, so send a shutdown event on SIGTERM and jitter reconnect backoff so a deploy doesn't thundering-herd your API. #nodejs #api"
+  },
+  {
+    "id": "p116",
+    "author": "marcus_t",
+    "content": "Never trust client-supplied upload URLs. Have the backend sign a direct Cloudinary upload under the user's own prefix and validate the returned publicId. #security #api"
+  },
+  {
+    "id": "p117",
+    "author": "elena_docs",
+    "content": "CORS errors usually boil down to a trailing slash or exact origin mismatch between CLIENT_URL and the browser's Origin header. Wildcards break credentials. #api #webdev"
+  },
+  {
+    "id": "p118",
+    "author": "lena_react",
+    "content": "Debouncing the Explore search input by 300ms and syncing it to the ?q= URL parameter keeps Back navigation working and avoids hammering the backend on every keystroke. #react #search"
+  },
+  {
+    "id": "p119",
+    "author": "aisha_oss",
+    "content": "Vitest parallel workers feel instant once each worker clones its own template Postgres database instead of fighting over shared TRUNCATE locks. #testing #postgres"
+  },
+  {
+    "id": "p120",
+    "author": "maya_codes",
+    "content": "Playwright caught a real Content-Security-Policy violation on our production nginx image that Vite dev server completely hid. Always test the real headers! #testing #security"
+  },
+  {
+    "id": "p121",
+    "author": "hana_s",
+    "content": "My bicycle chain squeaked like a haunted door until I wiped off the thick black grease and switched to dry drip wax lube. Drivetrain looks brand new. #cycling"
+  },
+  {
+    "id": "p122",
+    "author": "jonas_b",
+    "content": "Winter morning ride tip: bar mitts look goofy on handlebars, but they keep your fingers totally toastier than bulky ski gloves where you can't reach brake levers. #cycling"
+  },
+  {
+    "id": "p123",
+    "author": "grace_ok",
+    "content": "Switched my morning smoothie from fruit juice to plain Greek yogurt, frozen berries, spinach, and flax seeds. No 10am sugar crash anymore. #cooking #health"
+  },
+  {
+    "id": "p124",
+    "author": "leo_builds",
+    "content": "Bootstrapped a tiny invoicing tool to $2k MRR by answering real questions in niche forums instead of burning cash on cold social ads. #buildinpublic"
+  },
+  {
+    "id": "p125",
+    "author": "leo_builds",
+    "content": "Shipped the ugly v1 to five paying customers before building settings, dark mode, or billing webhooks. Real feedback beat six weeks of imaginary architecture. #buildinpublic"
+  },
+  {
+    "id": "p126",
+    "author": "aisha_oss",
+    "content": "Writing clear migration notes and breaking-change examples in CHANGELOG.md prevents half of all angry GitHub issues on major releases. #opensource"
+  },
+  {
+    "id": "p127",
+    "author": "noah_learns",
+    "content": "Spaced repetition flashcards helped me memorize Japanese hiragana and basic kanji in a month with fifteen minutes on the bus every morning. #learning"
+  },
+  {
+    "id": "p128",
+    "author": "elena_docs",
+    "content": "Shadowing native podcast hosts out loud felt ridiculous in my kitchen, yet it improved my Spanish pronunciation faster than months of grammar drills. #learning"
+  },
+  {
+    "id": "p129",
+    "author": "ben_oncall",
+    "content": "Blameless postmortems only work when leadership fixes the systemic gaps they uncover instead of quietly archiving the Google Doc next sprint. #sre #engineering"
+  },
+  {
+    "id": "p130",
+    "author": "tom_ops",
+    "content": "Alert fatigue killed our pager response times. Deleted every warning notification that didn't require a human to take action within thirty minutes. #sre"
+  },
+  {
+    "id": "p131",
+    "author": "priya_sql",
+    "content": "Remember that citext columns handle case-insensitive unique emails and usernames cleanly, though migration should check for existing case collisions first. #postgres"
+  },
+  {
+    "id": "p132",
+    "author": "marcus_t",
+    "content": "Soft deleting posts via deletedAt preserves reply threads from other users while hiding the removed content everywhere. Quotes simply show unavailable. #api #postgres"
+  },
+  {
+    "id": "p133",
+    "author": "maya_codes",
+    "content": "Prefer semantic HTML buttons over clickable divs. Free keyboard activation, focus ring, and screen reader announcement with zero extra ARIA attributes. #accessibility"
+  },
+  {
+    "id": "p134",
+    "author": "ada_designs",
+    "content": "Tabular numerals (font-variant-numeric: tabular-nums) stop counters and prices from jumping horizontally every time a digit ticks upward. #css #design"
+  },
+  {
+    "id": "p135",
+    "author": "ravi_js",
+    "content": "HTTP 304 Not Modified with ETags keeps polling and refetches almost free on cellular links — the browser reuses its cached payload after a tiny header check. #webperf #api"
+  },
+  {
+    "id": "p136",
+    "author": "hana_s",
+    "content": "Brining chicken breasts in salted water for thirty minutes before grilling keeps them ridiculously juicy even if you overshoot internal temp by two degrees. #cooking"
+  },
+  {
+    "id": "p137",
+    "author": "zoe_draws",
+    "content": "Switched from cheap acrylic paints to artist-grade tubes and suddenly mixing clean muted greens stopped turning into muddy brown gray. Pigment load matters. #art"
+  },
+  {
+    "id": "p138",
+    "author": "kai_outside",
+    "content": "Check avalanche beacons and shovel batteries every winter before heading into backcountry snow, not just the night of the first big storm. #hiking"
+  },
+  {
+    "id": "p139",
+    "author": "grace_ok",
+    "content": "Keeping a spare umbrella, phone battery pack, and granola bar permanently tucked in my commuter backpack has saved my week at least ten times. #travel"
+  },
+  {
+    "id": "p140",
+    "author": "ben_oncall",
+    "content": "Two-factor authentication with a hardware security key beats SMS codes hands down because attackers can't SIM-swap a physical FIDO2 dongle. #security"
+  },
+  {
+    "id": "p141",
+    "author": "sam_rivera",
+    "content": "Rotating JWT_SECRET immediately invalidates every active session — painful on a normal Tuesday, invaluable as a panic button during an incident. #security"
+  },
+  {
+    "id": "p142",
+    "author": "lena_react",
+    "content": "React keyset pagination components shouldn't flash empty skeletons while fetching page two. Keep previous rows visible and append a tiny spinner at the bottom. #react #accessibility"
+  },
+  {
+    "id": "p143",
+    "author": "jonas_b",
+    "content": "Cargo workspace caching in Docker BuildKit cut our Rust CI builds from seven minutes down to forty seconds. #rust #docker"
+  },
+  {
+    "id": "p144",
+    "author": "aisha_oss",
+    "content": "Semver is a promise about public contracts, not effort. Changing a single error code string can break downstream automation more than a thousand-line refactor. #opensource"
+  },
+  {
+    "id": "p145",
+    "author": "priya_sql",
+    "content": "A database coffee mug is fun, wait — actually let's talk indexes: pg_trgm GIN indexes speed up ILIKE '%substring%' queries dramatically compared to B-trees. #postgres #search"
+  },
+  {
+    "id": "p146",
+    "author": "noah_learns",
+    "content": "My cat keeps stepping straight onto the Enter key during git rebase and honestly she has better timing than most merge conflict tools. #cats"
+  },
+  {
+    "id": "p147",
+    "author": "sofia_r",
+    "content": "Asynchronous onboarding buddy docs help new teammates ship their first PR on day two without waiting awkwardly for someone across the ocean to wake up. #remotework"
+  },
+  {
+    "id": "p148",
+    "author": "marcus_t",
+    "content": "Putting Redis and Postgres on a private compose network instead of publishing 5432 and 6379 to 0.0.0.0 prevents accidental exposure to the whole coffee shop Wi-Fi. #docker #security"
+  },
+  {
+    "id": "p149",
+    "author": "maya_codes",
+    "content": "Reduced motion media queries (@media prefers-reduced-motion: reduce) are easy to forget and make a massive difference for folks sensitive to vestibular animations. #accessibility #css"
+  },
+  {
+    "id": "p150",
+    "author": "ravi_js",
+    "content": "Brotli level 11 precompression during Vite build beats nginx on-the-fly gzip for static JS chunks, saving roughly 15% over wire with zero runtime CPU cost. #webperf"
+  },
+  {
+    "id": "p151",
+    "author": "hana_s",
+    "content": "Toasting whole cumin and coriander seeds in a dry pan for two minutes before grinding unlocks aroma you will never get from a dusty two-year-old jar. #cooking"
+  },
+  {
+    "id": "p152",
+    "author": "leo_builds",
+    "content": "Price your software by the value of the headache it removes, not the number of weekend hours it took you to type the code. #buildinpublic"
+  },
+  {
+    "id": "p153",
+    "author": "grace_ok",
+    "content": "Setting up automatic bill pay for utilities cured my chronic fear of late fees, though I still glance at the monthly amounts for weird meter spikes. #finance"
+  },
+  {
+    "id": "p154",
+    "author": "ben_oncall",
+    "content": "Keep your SSH keys passphrase-protected and disable password logins on public servers. Brute-force bots hit port 22 within minutes of booting a VM. #security #linux"
+  },
+  {
+    "id": "p155",
+    "author": "tom_ops",
+    "content": "systemd timers beat cryptic crontab syntax because journald logs exit codes, stderr, and runtime duration automatically without extra mail spool chaos. #linux #devops"
+  },
+  {
+    "id": "p156",
+    "author": "zoe_draws",
+    "content": "Morning light hitting wet leaves after a thunderstorm is my favorite excuse to grab the camera before breakfast. #photography"
+  },
+  {
+    "id": "p157",
+    "author": "kai_outside",
+    "content": "Inflating gravel tires down to 35 psi stopped the wrist buzz on washboard dirt roads while still rolling fast on pavement connectors. #cycling"
+  },
+  {
+    "id": "p158",
+    "author": "ada_designs",
+    "content": "Good empty states teach people what to do next instead of staring back with a gloomy 'No data found' message. #design #ux"
+  },
+  {
+    "id": "p159",
+    "author": "elena_docs",
+    "content": "Reading error logs top-to-bottom without skipping the boring timestamp lines caught a timezone drift bug between UTC containers and a local dev machine. #debugging"
+  },
+  {
+    "id": "p160",
+    "author": "lena_react",
+    "content": "Never swallow promises silently in event handlers. Even a lightweight toast telling the user a network save failed beats pretending it succeeded. #react #ux"
+  }
+]
