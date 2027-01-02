@@ -34,6 +34,7 @@ const [
   { resetLocalRealtimeState },
   { closeSqlPools },
   { waitForPendingDestroys },
+  { shutdownEmbedder },
 ] = await Promise.all([
   import("./app.js"),
   import("./db/prisma.js"),
@@ -43,6 +44,7 @@ const [
   import("./lib/realtime.js"),
   import("./db/sql.js"),
   import("./lib/media.js"),
+  import("./modules/posts/services/semantic/embedder.js"),
 ]);
 
 initRedis();
@@ -87,6 +89,7 @@ const shutdown = async (signal: string, exitCode = 0) => {
     prisma.$disconnect(),
     closeSqlPools(),
     disconnectRedis(),
+    shutdownEmbedder(),
     waitForPendingDestroys(),
     Sentry.close(2_000),
   ]);
